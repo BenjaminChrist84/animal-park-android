@@ -32,6 +32,7 @@
     <string name="stand_elephant_greeting">Hallo %1$s! Ich bin der Elefant. Ein Elefant vergisst nie etwas! Spielst du mit mir Merkspiele?</string>
     <string name="stand_frog_greeting">Hallo %1$s! Ich bin der Frosch. Quak! Hör gut zu und spiel meine Töne nach!</string>
     <string name="stand_parrot_greeting">Hallo %1$s! Ich bin der Papagei. Ich kann zwei Sprachen! Willst du mit mir Schwedisch lernen?</string>
+    <string name="stand_octopus_greeting">Hallo %1$s! Ich bin die Oktopus-Mama. Mein Kleines hat sich im Labyrinth verirrt. Hilfst du ihm?</string>
     <string name="stand_play">Spielen</string>
     <string name="stand_repeat">Nochmal hören</string>
     <string name="stand_bye">Tschüss</string>
