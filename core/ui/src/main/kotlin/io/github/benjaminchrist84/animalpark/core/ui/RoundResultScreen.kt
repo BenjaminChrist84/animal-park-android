@@ -17,10 +17,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.benjaminchrist84.animalpark.core.designsystem.component.BigButton
@@ -52,9 +55,35 @@ fun RoundResultScreen(
     playAgainText: String? = null,
     detail: (@Composable () -> Unit)? = null,
 ) {
-    val compact = isCompactWidth() || isCompactHeight()
-    // Scrolls when the content does not fit (phones in landscape, large fonts), centred otherwise.
+    // Measured outside the scaled density below, which would make the screen look smaller.
+    val compactHeight = isCompactHeight()
+    val compact = isCompactWidth() || compactHeight
     BoxWithConstraints(modifier.fillMaxSize().safeDrawingPadding()) {
+        // Large screens: everything grows with the screen, so the result does not sit tiny in the middle.
+        val scale = if (compact) 1f else minOf(maxWidth / LargeBaseWidth, maxHeight / LargeBaseHeight).coerceIn(1f, MAX_SCALE)
+        val density = LocalDensity.current
+        CompositionLocalProvider(LocalDensity provides Density(density.density * scale, density.fontScale)) {
+            ResultContent(animal, message, stars, medalEarned, onPlayAgain, onDone, playAgainText, detail, compact, compactHeight)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ResultContent(
+    animal: Animal,
+    message: String,
+    stars: Int,
+    medalEarned: Boolean,
+    onPlayAgain: () -> Unit,
+    onDone: () -> Unit,
+    playAgainText: String?,
+    detail: (@Composable () -> Unit)?,
+    compact: Boolean,
+    compactHeight: Boolean,
+) {
+    // Scrolls when the content does not fit (phones in landscape, large fonts), centred otherwise.
+    BoxWithConstraints(Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -82,7 +111,7 @@ fun RoundResultScreen(
             val starRow = @Composable {
                 StarRow(filled = stars.coerceAtMost(MEDAL_STARS), total = MEDAL_STARS, starSize = if (compact) 32.dp else 36.dp)
             }
-            if (isCompactHeight()) {
+            if (compactHeight) {
                 // Phones in landscape: trophy and stars side by side, so everything fits without scrolling.
                 messageText()
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Spacing)) {
@@ -110,3 +139,8 @@ fun RoundResultScreen(
         }
     }
 }
+
+/** The size from which the result is scaled up on large screens, and the largest scale. */
+private val LargeBaseWidth = 640.dp
+private val LargeBaseHeight = 460.dp
+private const val MAX_SCALE = 1.6f

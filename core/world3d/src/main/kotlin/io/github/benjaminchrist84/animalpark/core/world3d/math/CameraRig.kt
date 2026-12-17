@@ -19,6 +19,13 @@ import kotlin.math.tan
  *   negative values move [target] below the middle of the viewport, into the middle of the part the HUD leaves free.
  */
 data class CameraPose(val eye: Vec3, val target: Vec3, val verticalFovDegrees: Double, val aspect: Double, val shiftY: Double = 0.0) {
+    /**
+     * The value for Filament's `Camera.setShift` that moves the picture by [shiftY]. Filament takes the shift as a
+     * fraction of the whole viewport (it doubles it before adding it in clip space, `FCamera::setShift`), so a shift
+     * of s moves the picture by s × the viewport's height, i.e. by 2s in normalized device coordinates.
+     */
+    val filamentShiftY: Double get() = shiftY / 2.0
+
     /** The ray through a pixel; [x], [y] are in pixels from the top-left of a [width] × [height] viewport. */
     fun rayThrough(x: Double, y: Double, width: Double, height: Double): Ray {
         val ndcX = 2.0 * x / width - 1.0
