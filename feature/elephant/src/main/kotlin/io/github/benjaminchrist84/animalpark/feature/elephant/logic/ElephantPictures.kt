@@ -2,14 +2,15 @@ package io.github.benjaminchrist84.animalpark.feature.elephant.logic
 
 import io.github.benjaminchrist84.animalpark.core.domain.pick
 import io.github.benjaminchrist84.animalpark.core.domain.shuffled
+import io.github.benjaminchrist84.animalpark.core.pictures.PictureWords
 import kotlin.random.Random
 
 /** The kinds of pictures. On higher steps a round uses only one kind, so the pictures look more alike. */
 enum class PictureKind { ANIMALS, FOOD, THINGS }
 
 /**
- * The pictures of the elephant's games (web `pictures.js`): emoji borrowed from the owl's words, sorted into
- * kinds. A picture is identified by the web's id, e.g. `"iceCream"`.
+ * The pictures of the elephant's games (web `pictures.js`): emoji of the shared picture words
+ * (`:core:pictures`), sorted into kinds. A picture is identified by the web's id, e.g. `"iceCream"`.
  */
 object ElephantPictures {
     val KINDS: Map<PictureKind, List<String>> = mapOf(
@@ -30,27 +31,8 @@ object ElephantPictures {
 
     val ALL: List<String> = KINDS.values.flatten()
 
-    /** The owl's emoji of the pictures used here (web `owl/pictures.js`). */
-    private val EMOJI: Map<String, String> = mapOf(
-        "dog" to "🐶", "cat" to "🐱", "mouse" to "🐭", "cow" to "🐮", "pig" to "🐷",
-        "horse" to "🐴", "sheep" to "🐑", "chicken" to "🐔", "duck" to "🦆", "fish" to "🐟",
-        "owl" to "🦉", "fox" to "🦊", "bear" to "🐻", "lion" to "🦁", "tiger" to "🐯",
-        "monkey" to "🐵", "frog" to "🐸", "snail" to "🐌", "rabbit" to "🐰", "turtle" to "🐢",
-        "whale" to "🐳", "penguin" to "🐧", "butterfly" to "🦋", "crab" to "🦀",
-        "apple" to "🍎", "banana" to "🍌", "pear" to "🍐", "cherry" to "🍒", "strawberry" to "🍓",
-        "grapes" to "🍇", "lemon" to "🍋", "carrot" to "🥕", "corn" to "🌽", "tomato" to "🍅",
-        "egg" to "🥚", "bread" to "🍞", "cheese" to "🧀", "milk" to "🥛", "cake" to "🎂",
-        "iceCream" to "🍦", "pizza" to "🍕", "mushroom" to "🍄",
-        "sun" to "☀️", "moon" to "🌙", "star" to "⭐", "rainbow" to "🌈", "tree" to "🌳",
-        "flower" to "🌸", "house" to "🏠", "car" to "🚗", "bus" to "🚌", "train" to "🚂",
-        "boat" to "⛵", "plane" to "✈️", "bike" to "🚲", "rocket" to "🚀", "ball" to "⚽",
-        "teddy" to "🧸", "balloon" to "🎈", "book" to "📖", "key" to "🔑", "clock" to "⏰",
-        "umbrella" to "☂️", "hat" to "🎩", "shoe" to "👟", "crown" to "👑", "drum" to "🥁",
-        "guitar" to "🎸", "gift" to "🎁", "snowman" to "⛄",
-    )
-
     /** The emoji of picture [id], or `null` for an unknown id. */
-    fun emojiOf(id: String): String? = EMOJI[id]
+    fun emojiOf(id: String): String? = PictureWords.emojiOf(id)
 
     fun kindOf(id: String): PictureKind? = KINDS.entries.firstOrNull { id in it.value }?.key
 

@@ -1,16 +1,17 @@
-package io.github.benjaminchrist84.animalpark.feature.owl.logic
+package io.github.benjaminchrist84.animalpark.core.pictures
 
 import io.github.benjaminchrist84.animalpark.core.model.Language
 
-/** One of the owl's words: its id (shared by all languages), its picture and the word in one language. */
-data class OwlWord(val id: String, val emoji: String, val word: String)
+/** One of the picture words: its id (shared by all languages), its picture and the word in one language. */
+data class PictureWord(val id: String, val emoji: String, val word: String)
 
 /**
- * The owl's 100 words with their pictures, per language (web `src/minigames/owl/pictures.js`, `words.js`
- * and `src/i18n/owl/<language>.json`). Kept as Kotlin data, not as string resources, so the pure task logic
- * and its JVM tests can use them without Android; they are content, not UI texts.
+ * The picture words: 100 words with their pictures, per language (web `src/minigames/owl/pictures.js`,
+ * `words.js` and `src/i18n/owl/<language>.json`). First made for the owl; the elephant borrows the pictures
+ * and the parrot the words. Kept as Kotlin data, not as string resources, so pure task logic and its JVM
+ * tests can use them without Android; they are content, not UI texts.
  */
-object OwlWords {
+object PictureWords {
     /** The picture of each word id, in the web's order. */
     val PICTURES: List<Pair<String, String>> = listOf(
         "dog" to "🐶",
@@ -321,6 +322,11 @@ object OwlWords {
         "gift" to "paket",
     )
 
+    private val emojiById: Map<String, String> = PICTURES.toMap()
+
+    /** The emoji of picture [id], or `null` for an unknown id. */
+    fun emojiOf(id: String): String? = emojiById[id]
+
     /** The letters the owl offers as options, upper case, per language. */
     val ALPHABETS: Map<Language, List<String>> = mapOf(
         Language.DE to "ABCDEFGHIJKLMNOPQRSTUVWZÄÖÜ".map(Char::toString),
@@ -334,9 +340,9 @@ object OwlWords {
     }
 
     /** All 100 words of [language] with their pictures. */
-    fun wordsFor(language: Language): List<OwlWord> {
+    fun wordsFor(language: Language): List<PictureWord> {
         val words = wordMap(language)
-        return PICTURES.map { (id, emoji) -> OwlWord(id, emoji, words.getValue(id)) }
+        return PICTURES.map { (id, emoji) -> PictureWord(id, emoji, words.getValue(id)) }
     }
 
     /** The letters of a word (the web's `Array.from(word)`); all words are made of single BMP letters. */

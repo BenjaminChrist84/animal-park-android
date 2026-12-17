@@ -12,6 +12,7 @@ import io.github.benjaminchrist84.animalpark.core.i18n.LocalizedStrings
 import io.github.benjaminchrist84.animalpark.core.i18n.medalNameRes
 import io.github.benjaminchrist84.animalpark.core.input.Command
 import io.github.benjaminchrist84.animalpark.core.model.Profile
+import io.github.benjaminchrist84.animalpark.core.pictures.PictureWords
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffect
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffects
 import io.github.benjaminchrist84.animalpark.core.speech.Speech
@@ -21,7 +22,6 @@ import io.github.benjaminchrist84.animalpark.feature.owl.logic.OwlPrompt
 import io.github.benjaminchrist84.animalpark.feature.owl.logic.OwlSteps
 import io.github.benjaminchrist84.animalpark.feature.owl.logic.OwlTask
 import io.github.benjaminchrist84.animalpark.feature.owl.logic.OwlTaskGenerator
-import io.github.benjaminchrist84.animalpark.feature.owl.logic.OwlWords
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -112,7 +112,7 @@ class OwlGameViewModel(
     private fun spellLetter(playing: OwlUiState.Playing, tile: Int, letter: String) {
         if (tile in playing.usedTiles) return
         val round = round ?: return
-        val word = OwlWords.lettersOf(playing.task.answer)
+        val word = PictureWords.lettersOf(playing.task.answer)
         if (letter != word[playing.spelled.size]) {
             round.miss()
             sound.play(SoundEffect.WRONG)

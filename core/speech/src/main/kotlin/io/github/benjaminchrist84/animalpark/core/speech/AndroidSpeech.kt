@@ -19,21 +19,34 @@ internal class AndroidSpeech(private val context: Context) :
     private val lock = Any()
     private var tts: TextToSpeech? = null
     private var ready = false
-    private var pending: Pair<String, Language>? = null
+    private var pending: List<SpeechPart>? = null
     private var utteranceCounter = 0
 
     init {
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
     }
 
-    override fun speak(text: String, language: Language) {
+    override fun speak(text: String, language: Language) = speakAll(listOf(SpeechPart(text, language)))
+
+    override fun speakAll(parts: List<SpeechPart>) {
         synchronized(lock) {
             if (!ready) {
-                pending = text to language
+                pending = parts
                 ensureEngine()
                 return
             }
-            speakNow(text, language)
+            speakNow(parts)
+        }
+    }
+
+    override fun hasVoice(language: Language): Boolean {
+        synchronized(lock) {
+            val engine = tts
+            if (!ready || engine == null) {
+                ensureEngine()
+                return false
+            }
+            return voiceFor(engine, language) != null
         }
     }
 
@@ -58,23 +71,24 @@ internal class AndroidSpeech(private val context: Context) :
                 }
                 ready = true
                 tts?.setSpeechRate(SPEECH_RATE)
-                pending?.let { (text, language) -> speakNow(text, language) }
+                pending?.let(::speakNow)
                 pending = null
             }
         }
     }
 
-    private fun speakNow(text: String, language: Language) {
+    /** Cancels what is being read, then queues each part that has a voice of its language. */
+    private fun speakNow(parts: List<SpeechPart>) {
         val engine = tts ?: return
-        val voice = voiceFor(engine, language)
-        if (voice == null) {
-            // Never read a text with a voice of another language.
-            engine.stop()
-            return
+        engine.stop()
+        for (part in parts) {
+            // Never read a text with a voice of another language: such a part is left out.
+            val voice = voiceFor(engine, part.language) ?: continue
+            // The voice is taken into the request when it is queued, so each part keeps its own.
+            engine.voice = voice
+            engine.setSpeechRate(SPEECH_RATE)
+            engine.speak(part.text, TextToSpeech.QUEUE_ADD, null, "utterance-${utteranceCounter++}")
         }
-        engine.voice = voice
-        engine.setSpeechRate(SPEECH_RATE)
-        engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "utterance-${utteranceCounter++}")
     }
 
     private fun voiceFor(engine: TextToSpeech, language: Language): Voice? {

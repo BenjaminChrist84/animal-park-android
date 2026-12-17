@@ -3,8 +3,10 @@ package io.github.benjaminchrist84.animalpark.feature.owl.logic
 import io.github.benjaminchrist84.animalpark.core.domain.pick
 import io.github.benjaminchrist84.animalpark.core.domain.shuffled
 import io.github.benjaminchrist84.animalpark.core.model.Language
-import io.github.benjaminchrist84.animalpark.feature.owl.logic.OwlWords.lettersOf
-import io.github.benjaminchrist84.animalpark.feature.owl.logic.OwlWords.startsClearly
+import io.github.benjaminchrist84.animalpark.core.pictures.PictureWord
+import io.github.benjaminchrist84.animalpark.core.pictures.PictureWords
+import io.github.benjaminchrist84.animalpark.core.pictures.PictureWords.lettersOf
+import io.github.benjaminchrist84.animalpark.core.pictures.PictureWords.startsClearly
 import java.text.Normalizer
 import kotlin.math.abs
 import kotlin.random.Random
@@ -16,7 +18,7 @@ import kotlin.random.Random
 class OwlTaskGenerator(private val random: Random) {
 
     fun generate(step: Int, language: Language): OwlTask {
-        val words = OwlWords.wordsFor(language)
+        val words = PictureWords.wordsFor(language)
         return when (step.coerceIn(OwlSteps.MIN_STEP, OwlSteps.MAX_STEP)) {
             1 -> firstLetterPicture(words, language)
             2 -> firstLetter(words, language)
@@ -37,8 +39,8 @@ class OwlTaskGenerator(private val random: Random) {
 
     private fun pictureTask(
         prompt: OwlPrompt,
-        answer: OwlWord,
-        distractors: List<OwlWord>,
+        answer: PictureWord,
+        distractors: List<PictureWord>,
         letter: String? = null,
         text: String?,
     ): OwlTask {
@@ -55,7 +57,7 @@ class OwlTaskGenerator(private val random: Random) {
     }
 
     // 1: "Which picture starts with B?" Pictures as answers, for children who cannot read yet.
-    private fun firstLetterPicture(words: List<OwlWord>, language: Language): OwlTask {
+    private fun firstLetterPicture(words: List<PictureWord>, language: Language): OwlTask {
         val pool = withLength(words, 2, 6).filter { startsClearly(it.word, language) }
         val answer = random.pick(pool)
         val letter = lettersOf(answer.word)[0].uppercase()
@@ -64,11 +66,11 @@ class OwlTaskGenerator(private val random: Random) {
     }
 
     // 2: a picture and its spoken word; "Which letter does Hund start with?"
-    private fun firstLetter(words: List<OwlWord>, language: Language): OwlTask {
+    private fun firstLetter(words: List<PictureWord>, language: Language): OwlTask {
         val pool = withLength(words, 2, 6).filter { startsClearly(it.word, language) }
         val entry = random.pick(pool)
         val letter = lettersOf(entry.word)[0].uppercase()
-        val others = OwlWords.ALPHABETS.getValue(language).filter { base(it) != base(letter) && it !in EXCLUDED_UPPER }
+        val others = PictureWords.ALPHABETS.getValue(language).filter { base(it) != base(letter) && it !in EXCLUDED_UPPER }
         return OwlTask(
             prompt = OwlPrompt.FIRST_LETTER,
             word = entry.word,
@@ -80,13 +82,13 @@ class OwlTaskGenerator(private val random: Random) {
     }
 
     // 3: a short written word, not read aloud; the child picks its picture.
-    private fun wordToPicture(words: List<OwlWord>): OwlTask {
+    private fun wordToPicture(words: List<PictureWord>): OwlTask {
         val answer = random.pick(withLength(words, 2, 4))
         return pictureTask(OwlPrompt.WORD_TO_PICTURE, answer, take(2, words.filter { it != answer }), text = answer.word)
     }
 
     // 4: a picture; the child picks its written word among words that look alike.
-    private fun pictureToWord(words: List<OwlWord>): OwlTask {
+    private fun pictureToWord(words: List<PictureWord>): OwlTask {
         val answer = random.pick(withLength(words, 2, 6))
         val rest = words.filter { it != answer }
         val start = base(answer.word[0].toString())
@@ -104,14 +106,14 @@ class OwlTaskGenerator(private val random: Random) {
 
     // 5 and 6: "H_nd". Never the first letter, which steps 1 and 2 practise.
     // A wrong letter must not make another word of the list ("M_us" → no "Haus").
-    private fun missingLetter(words: List<OwlWord>, language: Language, min: Int, max: Int, optionCount: Int): OwlTask {
+    private fun missingLetter(words: List<PictureWord>, language: Language, min: Int, max: Int, optionCount: Int): OwlTask {
         val entry = random.pick(withLength(words, min, max))
         val letters = lettersOf(entry.word)
         val position = 1 + random.nextInt(letters.size - 1)
         val answer = letters[position]
         val known = words.map { it.word.lowercase() }.toSet()
         fun makesWord(l: String) = letters.mapIndexed { i, x -> if (i == position) l else x }.joinToString("").lowercase() in known
-        val others = OwlWords.ALPHABETS.getValue(language)
+        val others = PictureWords.ALPHABETS.getValue(language)
             .map { it.lowercase() }
             .filter { it != answer.lowercase() && !makesWord(it) && it !in EXCLUDED_LOWER }
         val sameKind = others.filter { isVowel(it) == isVowel(answer) }
@@ -129,12 +131,12 @@ class OwlTaskGenerator(private val random: Random) {
 
     // 7 and 8: the child taps the letters in order. Options are tiles, answered by index,
     // so a word with the same letter twice ("Ball") has two tiles for it.
-    private fun spell(words: List<OwlWord>, language: Language, min: Int, max: Int, extra: Int): OwlTask {
+    private fun spell(words: List<PictureWord>, language: Language, min: Int, max: Int, extra: Int): OwlTask {
         val entry = random.pick(withLength(words, min, max))
         val letters = lettersOf(entry.word)
         val extras = take(
             extra,
-            OwlWords.ALPHABETS.getValue(language).map { it.lowercase() }.filter { it !in EXCLUDED_LOWER && it !in letters },
+            PictureWords.ALPHABETS.getValue(language).map { it.lowercase() }.filter { it !in EXCLUDED_LOWER && it !in letters },
         )
         var tiles = random.shuffled(letters + extras)
         var i = 0
@@ -160,9 +162,9 @@ class OwlTaskGenerator(private val random: Random) {
         private const val EXCLUDED_LOWER = "cqxy"
         private val VOWELS = "AEIOUYÄÖÜÅ".map(Char::toString).toSet()
 
-        private fun length(entry: OwlWord) = lettersOf(entry.word).size
+        private fun length(entry: PictureWord) = lettersOf(entry.word).size
 
-        private fun withLength(words: List<OwlWord>, min: Int, max: Int) = words.filter { length(it) in min..max }
+        private fun withLength(words: List<PictureWord>, min: Int, max: Int) = words.filter { length(it) in min..max }
 
         /** Ä and A, Å and A, Ö and O count as the same letter when they must be told apart by ear. */
         internal fun base(letter: String): Char = Normalizer.normalize(letter.uppercase(), Normalizer.Form.NFD)[0]

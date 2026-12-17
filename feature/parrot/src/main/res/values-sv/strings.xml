@@ -1,2 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources />
+<resources>
+    <!-- The parrot's texts (web keys parrot.*). -->
+    <string name="parrot_task_listen">Lyssna noga! Vilken bild är det?</string>
+    <string name="parrot_task_read">Vilken bild passar till ordet?</string>
+    <string name="parrot_task_picture_to_word">Vad heter %1$s på tyska?</string>
+    <string name="parrot_correct">Bra! Bra!</string>
+    <string name="parrot_wrong">Det var %1$s. På tyska säger man:</string>
+    <string name="parrot_no_voice">För föräldrar: Den här enheten har ingen tysk röst. Läs gärna upp ordet.</string>
+</resources>
