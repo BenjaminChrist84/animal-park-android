@@ -1,0 +1,134 @@
+package io.github.benjaminchrist84.animalpark.core.world3d.mesh
+
+import io.github.benjaminchrist84.animalpark.core.world3d.math.Vec3
+
+/**
+ * Collects the parts of a code-built model, one [MeshBuilder] per colour, under nested transforms, so that ports of
+ * the web's three.js models read like the original: every shape is centred like its three.js geometry and placed
+ * with a position, an Euler rotation (XYZ) and a scale. Pictures from the decoration atlas go to their own builder.
+ *
+ * Simplifications against three.js: rounded boxes are plain boxes, cylinders and cones have no bottom cap unless
+ * asked for.
+ */
+class Parts {
+    private val builders = LinkedHashMap<Int, MeshBuilder>()
+    private val pictureBuilder = MeshBuilder()
+    private var frame: Affine = Affine.IDENTITY
+
+    /** Adds shapes under the extra transform of a three.js group placed at [position], turned and scaled. */
+    fun group(position: Vec3 = Affine.ZERO, rotation: Vec3 = Affine.ZERO, scale: Vec3 = Affine.ONE, block: Parts.() -> Unit) {
+        val saved = frame
+        frame = frame * Affine.compose(position, rotation, scale)
+        block()
+        frame = saved
+    }
+
+    /** Adds [shape] (in the shape's own space) in [color], placed like a three.js mesh. */
+    fun shape(color: Int, position: Vec3, rotation: Vec3 = Affine.ZERO, scale: Vec3 = Affine.ONE, shape: MeshBuilder.() -> Unit) {
+        val builder = builders.getOrPut(color) { MeshBuilder() }
+        builder.transform = frame * Affine.compose(position, rotation, scale)
+        builder.shape()
+        builder.transform = null
+    }
+
+    fun sphere(
+        color: Int,
+        radius: Double,
+        at: Vec3,
+        scale: Vec3 = Affine.ONE,
+        rotation: Vec3 = Affine.ZERO,
+        segments: Int = 10,
+        rings: Int = 7,
+    ) = shape(color, at, rotation, scale) { sphere(Affine.ZERO, radius, segments, rings) }
+
+    /** The upper half of a sphere (three.js `thetaLength = PI / 2`). */
+    fun dome(color: Int, radius: Double, at: Vec3, scale: Vec3 = Affine.ONE, segments: Int = 10, rings: Int = 4) =
+        shape(color, at, scale = scale) { sphere(Affine.ZERO, radius, segments, rings, upperHalf = true) }
+
+    /** An icosphere with one subdivision (three.js `IcosahedronGeometry(r, 1)`): a low-poly ball. */
+    fun ball(color: Int, radius: Double, at: Vec3, scale: Vec3 = Affine.ONE, rotation: Vec3 = Affine.ZERO, detail: Int = 1) =
+        shape(color, at, rotation, scale) { icosphere(radius, detail) }
+
+    /** three.js `BoxGeometry` (and `roundedBox`, without the rounding). */
+    fun box(color: Int, width: Double, height: Double, depth: Double, at: Vec3, rotation: Vec3 = Affine.ZERO, scale: Vec3 = Affine.ONE) =
+        shape(color, at, rotation, scale) { box(Vec3(-width / 2, -height / 2, -depth / 2), Vec3(width / 2, height / 2, depth / 2)) }
+
+    /** three.js `CylinderGeometry(radiusTop, radiusBottom, height, segments)`, centred on [at]. */
+    fun cylinder(
+        color: Int,
+        radiusTop: Double,
+        radiusBottom: Double,
+        height: Double,
+        segments: Int,
+        at: Vec3,
+        rotation: Vec3 = Affine.ZERO,
+        scale: Vec3 = Affine.ONE,
+        bottomCap: Boolean = false,
+    ) = shape(color, at, rotation, scale) {
+        cylinder(radiusBottom, -height / 2, height / 2, segments, topRadius = radiusTop, bottomCap = bottomCap)
+    }
+
+    /** three.js `ConeGeometry(radius, height, segments)`: the tip at +y, centred on [at]. */
+    fun cone(color: Int, radius: Double, height: Double, segments: Int, at: Vec3, rotation: Vec3 = Affine.ZERO, scale: Vec3 = Affine.ONE) =
+        shape(color, at, rotation, scale) { cylinder(radius, -height / 2, height / 2, segments, topRadius = 0.0, bottomCap = true) }
+
+    /** three.js `TorusGeometry`: around the z axis, so `rotation.x = PI / 2` lays it flat. */
+    fun torus(
+        color: Int,
+        radius: Double,
+        tube: Double,
+        radial: Int,
+        tubular: Int,
+        at: Vec3,
+        rotation: Vec3 = Affine.ZERO,
+        scale: Vec3 = Affine.ONE,
+    ) = shape(color, at, rotation, scale) { torus(radius, tube, radial, tubular) }
+
+    /** three.js `CapsuleGeometry(radius, length)` along y. */
+    fun capsule(color: Int, radius: Double, length: Double, at: Vec3, rotation: Vec3 = Affine.ZERO) =
+        shape(color, at, rotation) { capsule(radius, length) }
+
+    /** A rod of [radius] and [length] along [axis] ('x', 'y' or 'z'), like the web decoration's `rod`. */
+    fun rod(color: Int, radius: Double, length: Double, at: Vec3, axis: Char = 'y', rotation: Vec3? = null) {
+        val turn = rotation ?: when (axis) {
+            'x' -> Vec3(0.0, 0.0, Math.PI / 2)
+            'z' -> Vec3(Math.PI / 2, 0.0, 0.0)
+            else -> Affine.ZERO
+        }
+        cylinder(color, radius, radius, length, 6, at, turn)
+    }
+
+    /** The web's `cartoonEye(size)`: a white ball, a big dark pupil and a highlight, looking along +z. */
+    fun cartoonEye(size: Double, at: Vec3, rotation: Vec3 = Affine.ZERO) = group(at, rotation) {
+        sphere(WHITE, size, Affine.ZERO, segments = 10, rings = 7)
+        sphere(INK, size * 0.6, Vec3(0.0, -size * 0.05, size * 0.55), segments = 8, rings = 5)
+        sphere(WHITE, size * 0.2, Vec3(size * 0.2, size * 0.2, size * 1.05), segments = 6, rings = 4)
+    }
+
+    /** A flat picture of [width] × [height] facing +z, showing the atlas [region] (see [DecorAtlas]). */
+    fun picture(region: DecorAtlas.Region, width: Double, height: Double, at: Vec3, rotation: Vec3 = Affine.ZERO) {
+        pictureBuilder.transform = frame * Affine.compose(at, rotation)
+        val (u0, v0, u1, v1) = region.uv()
+        pictureBuilder.picture(width, height, u0, v0, u1, v1)
+        pictureBuilder.transform = null
+    }
+
+    /** A pennant or other thin triangle, visible from both sides. */
+    fun flatTriangle(color: Int, a: Vec3, b: Vec3, c: Vec3) {
+        val builder = builders.getOrPut(color) { MeshBuilder() }
+        builder.transform = frame
+        builder.doubleSidedTriangle(a, b, c)
+        builder.transform = null
+    }
+
+    /** The collected triangles, one part per colour ([material] maps a colour to a material index). */
+    fun build(material: (Int) -> Int, pictureMaterial: Int): List<Pair<MeshData, Int>> =
+        builders.map { (color, builder) -> builder.build() to material(color) } + (pictureBuilder.build() to pictureMaterial)
+
+    companion object {
+        const val WHITE = 0xffffff
+        const val INK = 0x1d1d1d
+    }
+}
+
+internal fun v(x: Double, y: Double, z: Double) = Vec3(x, y, z)

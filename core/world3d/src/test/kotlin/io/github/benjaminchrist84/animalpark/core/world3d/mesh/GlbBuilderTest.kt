@@ -13,7 +13,7 @@ class GlbBuilderTest {
 
     @Test
     fun `island glb has a valid header and aligned chunks`() {
-        val glb = IslandModel.build()
+        val glb = IslandModel.build().bytes
         val buffer = le(glb)
         assertEquals(GlbBuilder.MAGIC, buffer.getInt(0))
         assertEquals(2, buffer.getInt(4))
