@@ -1,23 +1,38 @@
 package io.github.benjaminchrist84.animalpark.core.database
 
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.RoomDatabase
+import io.github.benjaminchrist84.animalpark.core.database.dao.CourseRecordDao
 import io.github.benjaminchrist84.animalpark.core.database.dao.ProfileDao
 import io.github.benjaminchrist84.animalpark.core.database.dao.ProgressDao
+import io.github.benjaminchrist84.animalpark.core.database.entity.CourseRecordEntity
 import io.github.benjaminchrist84.animalpark.core.database.entity.DifficultyStepEntity
 import io.github.benjaminchrist84.animalpark.core.database.entity.ProfileEntity
 import io.github.benjaminchrist84.animalpark.core.database.entity.StarCountEntity
 import io.github.benjaminchrist84.animalpark.core.database.entity.WornMedalEntity
 
 @Database(
-    entities = [ProfileEntity::class, DifficultyStepEntity::class, StarCountEntity::class, WornMedalEntity::class],
-    version = 1,
+    entities = [
+        ProfileEntity::class,
+        DifficultyStepEntity::class,
+        StarCountEntity::class,
+        WornMedalEntity::class,
+        CourseRecordEntity::class,
+    ],
+    version = 2,
     exportSchema = true,
+    autoMigrations = [
+        // 2: course records of the rabbit's courses (a new table only).
+        AutoMigration(from = 1, to = 2),
+    ],
 )
 abstract class AnimalParkDatabase : RoomDatabase() {
     abstract fun profileDao(): ProfileDao
 
     abstract fun progressDao(): ProgressDao
+
+    abstract fun courseRecordDao(): CourseRecordDao
 
     companion object {
         const val NAME = "animal-park.db"

@@ -1,2 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources />
+<resources>
+    <string name="rabbit_map_title">Välj en bana</string>
+    <string name="rabbit_map_prompt">Var ska vi springa? Tryck på en bana!</string>
+    <string name="rabbit_map_opened">Hurra, bana %1$d är öppen nu!</string>
+    <string name="rabbit_course_label">Bana %1$d</string>
+    <string name="rabbit_course_1">Ängen</string>
+    <string name="rabbit_course_2">Skogen</string>
+    <string name="rabbit_course_3">Grottan</string>
+    <string name="rabbit_course_4">Stranden</string>
+    <string name="rabbit_course_5">Molnbergen</string>
+    <string name="rabbit_locked">Låst</string>
+    <string name="rabbit_done">Klar</string>
+    <string name="rabbit_carrots">%1$d av %2$d morötter</string>
+    <string name="rabbit_golden">Guldmorot</string>
+    <string name="rabbit_time">Tid</string>
+    <string name="rabbit_ready">Tryck, så springer kaninen iväg!</string>
+    <string name="rabbit_paused">Paus. Tryck för att springa vidare!</string>
+    <string name="rabbit_intro">%1$s! Tryck, så hoppar kaninen. Håller du inne längre, hoppar den högre.</string>
+    <string name="rabbit_introTimer">%1$s! Tryck, så hoppar kaninen. Håller du inne längre, hoppar den högre. Hinner du innan tiden är slut?</string>
+    <string name="rabbit_hint_jump">Tryck, så hoppar kaninen!</string>
+    <string name="rabbit_goal">Hurra, i mål!</string>
+    <string name="rabbit_timeUp">Oj, tiden är slut!</string>
+    <string name="rabbit_result_star">Du klarade det, %1$s! Du får en stjärna!</string>
+    <string name="rabbit_result_again">Bra sprunget, %1$s! Stjärnan för den här banan har du redan.</string>
+    <string name="rabbit_result_timeUp">Tiden är slut. Försök igen!</string>
+    <string name="rabbit_result_record">Nytt rekord!</string>
+    <string name="rabbit_result_golden">Alla morötter! Du får guldmoroten!</string>
+    <string name="rabbit_toMap">Vidare</string>
+</resources>

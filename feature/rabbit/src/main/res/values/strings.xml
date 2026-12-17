@@ -1,2 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources />
+<resources>
+    <string name="rabbit_map_title">Wähle einen Parcours</string>
+    <string name="rabbit_map_prompt">Wo wollen wir laufen? Tippe auf einen Parcours!</string>
+    <string name="rabbit_map_opened">Hurra, Parcours %1$d ist jetzt offen!</string>
+    <string name="rabbit_course_label">Parcours %1$d</string>
+    <string name="rabbit_course_1">Die Wiese</string>
+    <string name="rabbit_course_2">Der Wald</string>
+    <string name="rabbit_course_3">Die Höhle</string>
+    <string name="rabbit_course_4">Der Strand</string>
+    <string name="rabbit_course_5">Die Wolkenberge</string>
+    <string name="rabbit_locked">Noch zu</string>
+    <string name="rabbit_done">Geschafft</string>
+    <string name="rabbit_carrots">%1$d von %2$d Karotten</string>
+    <string name="rabbit_golden">Goldene Karotte</string>
+    <string name="rabbit_time">Zeit</string>
+    <string name="rabbit_ready">Tippe, dann läuft der Hase los!</string>
+    <string name="rabbit_paused">Pause. Tippe zum Weiterlaufen!</string>
+    <string name="rabbit_intro">%1$s! Tippe, dann springt der Hase. Hältst du länger gedrückt, springt er höher.</string>
+    <string name="rabbit_introTimer">%1$s! Tippe, dann springt der Hase. Hältst du länger gedrückt, springt er höher. Schaffst du es, bevor die Zeit um ist?</string>
+    <string name="rabbit_hint_jump">Tippe, dann springt der Hase!</string>
+    <string name="rabbit_goal">Hurra, im Ziel!</string>
+    <string name="rabbit_timeUp">Oh, die Zeit ist um!</string>
+    <string name="rabbit_result_star">Geschafft, %1$s! Du bekommst einen Stern!</string>
+    <string name="rabbit_result_again">Super gelaufen, %1$s! Den Stern für diesen Parcours hast du schon.</string>
+    <string name="rabbit_result_timeUp">Die Zeit ist um. Versuch es gleich nochmal!</string>
+    <string name="rabbit_result_record">Neuer Rekord!</string>
+    <string name="rabbit_result_golden">Alle Karotten! Du bekommst die goldene Karotte!</string>
+    <string name="rabbit_toMap">Weiter</string>
+</resources>
