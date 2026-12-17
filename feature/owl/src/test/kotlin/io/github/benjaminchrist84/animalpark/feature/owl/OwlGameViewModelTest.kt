@@ -8,11 +8,11 @@ import io.github.benjaminchrist84.animalpark.core.model.Animal
 import io.github.benjaminchrist84.animalpark.core.model.Avatar
 import io.github.benjaminchrist84.animalpark.core.model.Language
 import io.github.benjaminchrist84.animalpark.core.model.Profile
+import io.github.benjaminchrist84.animalpark.core.pictures.PictureWords
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffect
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffects
 import io.github.benjaminchrist84.animalpark.core.speech.Speech
 import io.github.benjaminchrist84.animalpark.core.ui.AnswerTargets
-import io.github.benjaminchrist84.animalpark.feature.owl.logic.OwlWords
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -82,7 +82,7 @@ class OwlGameViewModelTest {
     /** Spells the current word, tapping one wrong tile first when [slip] is set. */
     private fun OwlGameViewModel.spell(slip: Boolean) {
         val task = playing.task
-        val letters = OwlWords.lettersOf(task.answer)
+        val letters = PictureWords.lettersOf(task.answer)
         if (slip) {
             val wrong = task.options.indexOfFirst { it != letters[0] }
             tap(wrong)
@@ -102,7 +102,7 @@ class OwlGameViewModelTest {
         vm.spell(slip = true)
         val answered = vm.playing
         assertEquals(true, answered.feedback?.correct)
-        assertEquals(OwlWords.lettersOf(answered.task.answer), answered.spelled)
+        assertEquals(PictureWords.lettersOf(answered.task.answer), answered.spelled)
         assertEquals(listOf(SoundEffect.WRONG, SoundEffect.WRONG, SoundEffect.CORRECT), sounds.take(3))
         advanceUntilIdle()
         repeat(total - 1) {
@@ -120,7 +120,7 @@ class OwlGameViewModelTest {
     fun `a used tile cannot be tapped again`() = runTest(dispatcher) {
         val vm = viewModel(step = 7)
         val task = vm.playing.task
-        val first = task.options.indexOfFirst { it == OwlWords.lettersOf(task.answer)[0] }
+        val first = task.options.indexOfFirst { it == PictureWords.lettersOf(task.answer)[0] }
         vm.tap(first)
         vm.tap(first)
         assertEquals(1, vm.playing.spelled.size)

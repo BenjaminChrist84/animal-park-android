@@ -1,9 +1,10 @@
 package io.github.benjaminchrist84.animalpark.feature.owl.logic
 
 import io.github.benjaminchrist84.animalpark.core.model.Language
-import io.github.benjaminchrist84.animalpark.feature.owl.logic.OwlWords.lettersOf
-import io.github.benjaminchrist84.animalpark.feature.owl.logic.OwlWords.startsClearly
-import io.github.benjaminchrist84.animalpark.feature.owl.logic.OwlWords.wordsFor
+import io.github.benjaminchrist84.animalpark.core.pictures.PictureWords
+import io.github.benjaminchrist84.animalpark.core.pictures.PictureWords.lettersOf
+import io.github.benjaminchrist84.animalpark.core.pictures.PictureWords.startsClearly
+import io.github.benjaminchrist84.animalpark.core.pictures.PictureWords.wordsFor
 import java.text.Normalizer
 import kotlin.random.Random
 import kotlin.test.Test
@@ -27,11 +28,11 @@ class OwlTaskGeneratorTest {
 
     @Test
     fun `each language has a word for each of the 100 pictures`() {
-        assertEquals(100, OwlWords.PICTURES.size)
-        assertEquals(100, OwlWords.PICTURES.map { it.second }.toSet().size, "a different picture for every word")
+        assertEquals(100, PictureWords.PICTURES.size)
+        assertEquals(100, PictureWords.PICTURES.map { it.second }.toSet().size, "a different picture for every word")
         for (language in languages) {
-            val words = OwlWords.wordMap(language)
-            assertEquals(OwlWords.PICTURES.map { it.first }.sorted(), words.keys.sorted())
+            val words = PictureWords.wordMap(language)
+            assertEquals(PictureWords.PICTURES.map { it.first }.sorted(), words.keys.sorted())
             assertEquals(100, words.values.map { it.lowercase() }.toSet().size, "$language words are distinct")
             for (word in words.values) {
                 assertEquals(Normalizer.normalize(word, Normalizer.Form.NFC), word)
@@ -157,8 +158,8 @@ class OwlTaskGeneratorTest {
     fun `uses the words of the given language`() {
         val sv = OwlTaskGenerator(Random(3)).generate(4, Language.SV)
         val de = OwlTaskGenerator(Random(3)).generate(4, Language.DE)
-        assertTrue(sv.answer in OwlWords.wordMap(Language.SV).values)
-        assertTrue(de.answer in OwlWords.wordMap(Language.DE).values)
+        assertTrue(sv.answer in PictureWords.wordMap(Language.SV).values)
+        assertTrue(de.answer in PictureWords.wordMap(Language.DE).values)
     }
 
     @Test

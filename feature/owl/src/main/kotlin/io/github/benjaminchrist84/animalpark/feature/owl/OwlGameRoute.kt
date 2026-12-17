@@ -40,6 +40,7 @@ import io.github.benjaminchrist84.animalpark.core.designsystem.theme.isCompactHe
 import io.github.benjaminchrist84.animalpark.core.designsystem.theme.isCompactWidth
 import io.github.benjaminchrist84.animalpark.core.input.BackCommandHandler
 import io.github.benjaminchrist84.animalpark.core.input.Command
+import io.github.benjaminchrist84.animalpark.core.pictures.PictureWords
 import io.github.benjaminchrist84.animalpark.core.ui.FeedbackOverlay
 import io.github.benjaminchrist84.animalpark.core.ui.QuizTaskLayout
 import io.github.benjaminchrist84.animalpark.core.ui.RoundResultScreen
@@ -48,7 +49,6 @@ import io.github.benjaminchrist84.animalpark.feature.owl.logic.OwlPrompt
 import io.github.benjaminchrist84.animalpark.feature.owl.logic.OwlSteps
 import io.github.benjaminchrist84.animalpark.feature.owl.logic.OwlTask
 import io.github.benjaminchrist84.animalpark.feature.owl.logic.OwlTaskGenerator
-import io.github.benjaminchrist84.animalpark.feature.owl.logic.OwlWords
 import org.koin.compose.viewmodel.koinViewModel
 
 /** The owl's letters-and-words mini-game. [onDone] leaves it (quit, back or "Done"). */
@@ -161,8 +161,8 @@ private fun OwlPromptView(playing: OwlUiState.Playing) {
         task.text?.let { Chalkboard { WrittenWord(it, compact) } }
         if (task.isSpelling) {
             // After the answer the whole word stands in the slots (the web's showAnswer).
-            val shown = if (playing.feedback != null) OwlWords.lettersOf(task.answer) else playing.spelled
-            SpellingSlots(OwlWords.lettersOf(task.answer).size, shown, done = playing.feedback != null, compact = compact)
+            val shown = if (playing.feedback != null) PictureWords.lettersOf(task.answer) else playing.spelled
+            SpellingSlots(PictureWords.lettersOf(task.answer).size, shown, done = playing.feedback != null, compact = compact)
         }
     }
 }
@@ -184,7 +184,7 @@ private fun Chalkboard(content: @Composable () -> Unit) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WrittenWord(text: String, compact: Boolean) {
-    val letters = OwlWords.lettersOf(text)
+    val letters = PictureWords.lettersOf(text)
     val style = when {
         letters.size == 1 -> MaterialTheme.typography.displayLarge
         compact -> MaterialTheme.typography.displaySmall
