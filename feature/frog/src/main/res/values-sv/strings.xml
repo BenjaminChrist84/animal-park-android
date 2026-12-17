@@ -1,2 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources />
+<resources>
+    <string name="frog_intro">Lyssna noga och tryck på grodorna i samma ordning!</string>
+    <string name="frog_listen">Lyssna noga!</string>
+    <string name="frog_yourTurn">Nu är det din tur!</string>
+    <string name="frog_wrong">Hoppsan! Lyssna en gång till.</string>
+    <string name="frog_grown">Jättebra! En ton till!</string>
+    <string name="frog_done">Du klarade hela melodin!</string>
+    <string name="frog_listenAgain">Lyssna igen</string>
+    <string name="frog_mutedHint">Med ljud är det roligare</string>
+    <string name="frog_progress">Toner: %1$d av %2$d</string>
+    <string name="frog_frog">Groda %1$d</string>
+    <string name="frog_result_perfect">Perfekt, %1$s! Hela melodin utan fel. Du får en stjärna!</string>
+    <string name="frog_result_done">Bra gjort, %1$s! Du klarade hela melodin och får en stjärna!</string>
+</resources>
