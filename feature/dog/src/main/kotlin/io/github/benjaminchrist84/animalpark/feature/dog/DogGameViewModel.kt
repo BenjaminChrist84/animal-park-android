@@ -16,9 +16,9 @@ import io.github.benjaminchrist84.animalpark.core.model.Profile
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffect
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffects
 import io.github.benjaminchrist84.animalpark.core.speech.Speech
+import io.github.benjaminchrist84.animalpark.core.speech.awaitAfterSpeech
 import io.github.benjaminchrist84.animalpark.core.ui.AnswerTargets
 import io.github.benjaminchrist84.animalpark.core.ui.messageRes
-import io.github.benjaminchrist84.animalpark.feature.dog.logic.AfterSpeech
 import io.github.benjaminchrist84.animalpark.feature.dog.logic.DogSteps
 import io.github.benjaminchrist84.animalpark.feature.dog.logic.DogTask
 import io.github.benjaminchrist84.animalpark.feature.dog.logic.DogTaskGenerator
@@ -62,7 +62,7 @@ sealed interface DogUiState {
 /**
  * The dog's feelings quiz (web `quizGame.js` with `dog/dogGame.js`) on top of the shared [Round] and
  * [applyRoundResult]. After an answer the next task (or the result) waits until the voice has finished the
- * feedback ([AfterSpeech], web `afterSpeech.js`).
+ * feedback ([awaitAfterSpeech], web `afterSpeech.js`).
  */
 class DogGameViewModel(
     private val profiles: ProfileRepository,
@@ -130,7 +130,7 @@ class DogGameViewModel(
         _state.value = playing.copy(feedback = DogAnswerFeedback(correct, text, index))
         speech.speak(text, language)
         timer = viewModelScope.launch {
-            AfterSpeech.await(if (correct) CORRECT_DELAY_MS else WRONG_DELAY_MS) { speech.isSpeaking }
+            speech.awaitAfterSpeech(if (correct) CORRECT_DELAY_MS else WRONG_DELAY_MS)
             if (round.next()) showCurrent() else finish(round)
         }
     }

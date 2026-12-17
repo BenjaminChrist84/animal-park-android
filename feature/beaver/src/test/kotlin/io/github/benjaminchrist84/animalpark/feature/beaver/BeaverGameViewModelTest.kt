@@ -10,10 +10,10 @@ import io.github.benjaminchrist84.animalpark.core.model.Language
 import io.github.benjaminchrist84.animalpark.core.model.Profile
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffect
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffects
+import io.github.benjaminchrist84.animalpark.core.speech.SPEECH_BREATH_MS
+import io.github.benjaminchrist84.animalpark.core.speech.SPEECH_POLL_MS
 import io.github.benjaminchrist84.animalpark.core.speech.Speech
 import io.github.benjaminchrist84.animalpark.feature.beaver.BeaverGameViewModel.Companion.PAUSE_AFTER_PICTURE_MS
-import io.github.benjaminchrist84.animalpark.feature.beaver.BeaverGameViewModel.Companion.SPEECH_BREATH_MS
-import io.github.benjaminchrist84.animalpark.feature.beaver.BeaverGameViewModel.Companion.SPEECH_POLL_MS
 import io.github.benjaminchrist84.animalpark.feature.beaver.logic.BeaverTarget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi

@@ -17,6 +17,32 @@ const val MIN_STEP = 1
 fun clampStep(step: Int, maxStep: Int): Int = min(maxStep, max(MIN_STEP, step))
 
 /**
+ * The order of the animals in the parent area: the web's mini-game registry (`minigames/registry.js`), which differs
+ * from the island's order ([Animal.entries]). It names every animal, so a mini-game shows up here as soon as it is
+ * registered.
+ */
+val PARENT_AREA_ORDER: List<Animal> = listOf(
+    Animal.FOX,
+    Animal.OWL,
+    Animal.OCTOPUS,
+    Animal.BEAR,
+    Animal.CHAMELEON,
+    Animal.BEE,
+    Animal.ROOSTER,
+    Animal.RABBIT,
+    Animal.FROG,
+    Animal.ELEPHANT,
+    Animal.PARROT,
+    Animal.SQUIRREL,
+    Animal.BEAVER,
+    Animal.PENGUIN,
+    Animal.DOG,
+)
+
+/** The registered mini-games from [find] in [PARENT_AREA_ORDER]; animals without a mini-game are left out. */
+fun parentAreaGames(find: (Animal) -> MiniGameDefinition?): List<MiniGameDefinition> = PARENT_AREA_ORDER.mapNotNull(find)
+
+/**
  * One animal of the overview. [isStartStep]: no step is stored yet, so [step] is the starting step for the child's
  * age. [lastPlayed]: when its last round ended, in milliseconds since 1970, or `null` if never.
  */
