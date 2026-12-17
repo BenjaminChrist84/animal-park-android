@@ -1,2 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources />
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="octopus_task_goal">Hjälp den lilla bläckfisken till sin mamma! Tryck på en ruta, så simmar den dit.</string>
+    <!-- Always 2 or more pearls (steps 4–8), like the web app's single string. -->
+    <string name="octopus_task_pearls" tools:ignore="PluralsCandidate">Samla alla %1$d pärlor och simma sedan till mamma!</string>
+    <string name="octopus_wall">Aj, där är en vägg!</string>
+    <string name="octopus_needPearls">Det fattas fortfarande pärlor! Titta dig noga omkring.</string>
+    <string name="octopus_home">Klart! Den lilla bläckfisken är hos sin mamma.</string>
+    <string name="octopus_pearls">Pärlor</string>
+</resources>

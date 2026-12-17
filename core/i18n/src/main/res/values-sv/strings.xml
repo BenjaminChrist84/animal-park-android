@@ -32,6 +32,7 @@
     <string name="stand_elephant_greeting">Hej %1$s! Jag är elefanten. En elefant glömmer aldrig! Vill du spela minnesspel med mig?</string>
     <string name="stand_frog_greeting">Hej %1$s! Jag är grodan. Kvack! Lyssna noga och spela mina toner!</string>
     <string name="stand_parrot_greeting">Hej %1$s! Jag är papegojan. Jag kan två språk! Vill du lära dig tyska med mig?</string>
+    <string name="stand_octopus_greeting">Hej %1$s! Jag är bläckfiskmamman. Min lilla har gått vilse i labyrinten. Hjälper du den?</string>
     <string name="stand_play">Spela</string>
     <string name="stand_repeat">Lyssna igen</string>
     <string name="stand_bye">Hej då</string>

@@ -47,6 +47,7 @@ val Animal.greetingRes: Int?
         Animal.ELEPHANT -> R.string.stand_elephant_greeting
         Animal.FROG -> R.string.stand_frog_greeting
         Animal.PARROT -> R.string.stand_parrot_greeting
+        Animal.OCTOPUS -> R.string.stand_octopus_greeting
         else -> null
     }
 
