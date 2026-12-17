@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -175,16 +174,23 @@ internal fun ChameleonGameScreen(
                                 },
                             ),
                     )
+                    // Always two lines tall, empty or not: a hint that comes and goes must never resize the
+                    // stage, or the colours and things would jump away under the child's finger.
                     Text(
                         playing.feedback,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = if (promptInHeader) 22.dp else 28.dp)
                             .padding(top = if (promptInHeader) 2.dp else 6.dp),
-                        style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                        style = when {
+                            promptInHeader -> MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 18.sp)
+                            compact -> MaterialTheme.typography.titleMedium
+                            else -> MaterialTheme.typography.titleLarge
+                        },
                         fontWeight = FontWeight.Bold,
                         color = JungleInk,
                         textAlign = TextAlign.Center,
+                        overflow = TextOverflow.Ellipsis,
+                        minLines = 2,
                         maxLines = 2,
                     )
                 }
