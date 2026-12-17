@@ -42,8 +42,8 @@ internal class IslandRenderer(private val world: IslandWorld, private val sceneS
     /** Called once, when the first frame has been drawn. */
     var onFirstFrame: () -> Unit = {}
 
-    /** The fraction (0..1) of the view's height that the HUD covers at the top. */
-    var coveredTop: Double = 0.0
+    /** How many pixels at the top of the view the HUD covers. */
+    var coveredTopPx: Float = 0f
 
     private val engine = world.engine
     private val uiHelper = UiHelper(UiHelper.ContextErrorPolicy.DONT_CHECK)
@@ -167,11 +167,11 @@ internal class IslandRenderer(private val world: IslandWorld, private val sceneS
         sceneState.cameraHeading = heading
         focus = follow(focus, cameraGoal(walker.position), dt, CameraRig.FOLLOW_SHARPNESS)
         if (width > 0 && height > 0) {
-            val pose = rig.pose(focus, heading, width.toDouble() / height, coveredTop)
+            val pose = rig.pose(focus, heading, width.toDouble() / height, coveredTopPx / height.toDouble())
             cameraPose = pose
             val camera = world.camera
             camera.setProjection(pose.verticalFovDegrees, pose.aspect, NEAR, FAR, Camera.Fov.VERTICAL)
-            camera.setShift(0.0, pose.shiftY)
+            camera.setShift(0.0, pose.filamentShiftY)
             camera.lookAt(pose.eye.x, pose.eye.y, pose.eye.z, pose.target.x, pose.target.y, pose.target.z, 0.0, 1.0, 0.0)
         }
         world.animate(time, walker.isWalking)

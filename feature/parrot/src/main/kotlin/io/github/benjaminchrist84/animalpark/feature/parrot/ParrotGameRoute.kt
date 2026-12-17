@@ -174,13 +174,14 @@ private fun ParrotPromptView(playing: ParrotUiState.Playing, onHearAgain: () -> 
         if (task.showNoVoiceNote) {
             Text(
                 stringResource(R.string.parrot_no_voice),
-                style = MaterialTheme.typography.bodyMedium,
+                // Tablets: readable from an arm's length away, next to the big prompt.
+                style = if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleLarge,
                 color = NoteText,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .widthIn(max = 640.dp)
                     .background(NoteBackground, RoundedCornerShape(12.dp))
-                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                    .padding(horizontal = if (compact) 14.dp else 20.dp, vertical = if (compact) 6.dp else 10.dp),
             )
         }
     }

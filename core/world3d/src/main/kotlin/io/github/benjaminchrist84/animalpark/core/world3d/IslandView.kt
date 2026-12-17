@@ -29,7 +29,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -132,12 +131,13 @@ private fun IslandSurface(
 
     val density = LocalDensity.current
     val coveredPx = with(density) { coveredTop.toPx() }
+    // The HUD is placed after the first layout, so this is updated on every change, not only when the size changes.
+    SideEffect { renderer.coveredTopPx = coveredPx }
     val standTapped by rememberUpdatedState(onStandTap)
     val groundTapped by rememberUpdatedState(onGroundTap)
     Box(
         Modifier
             .fillMaxSize()
-            .onSizeChanged { renderer.coveredTop = if (it.height > 0) coveredPx / it.height.toDouble() else 0.0 }
             .pointerInput(renderer) {
                 detectTapGestures { offset ->
                     when (val pick = renderer.pick(offset.x, offset.y)) {

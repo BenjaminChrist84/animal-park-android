@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -48,6 +47,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -56,6 +56,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -166,12 +167,11 @@ fun QuizTaskLayout(
                     contentAlignment = Alignment.Center,
                 ) {
                     ScaleDownToFit(Modifier.fillMaxWidth()) { prompt() }
-                    // Phones: the bubble floats over the top of the prompt, where the question was.
-                    if (!large) FeedbackBubble(answer, fontStyle, Modifier.align(Alignment.TopCenter))
                 }
-                // Tablets have room for it between the prompt and the buttons.
-                if (large) {
-                    Box(Modifier.height(BubbleSlot), contentAlignment = Alignment.Center) { FeedbackBubble(answer, fontStyle) }
+                // The bubble has its own slot between the prompt and the buttons, always reserved: it never covers
+                // the question and the buttons do not move when it appears.
+                Box(Modifier.bubbleSlot(if (large) BubbleSlot else CompactBubbleSlot).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    FeedbackBubble(answer, fontStyle)
                 }
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
@@ -205,6 +205,17 @@ fun QuizTaskLayout(
             ConfettiBurst(key = answer, origin = from, animal = animal, modifier = Modifier.fillMaxSize())
         }
     }
+}
+
+/**
+ * A slot of [height] for the feedback bubble that also uses the spacing above and below it (the column's
+ * [Dimens.Spacing]): it takes only `height − 2 × spacing` of the column and draws its content centred over the gaps.
+ * A bubble taller than that (large font scale) spills further instead of being cut off.
+ */
+private fun Modifier.bubbleSlot(height: Dp): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+    val taken = (height - Dimens.Spacing * 2).roundToPx().coerceAtLeast(0)
+    layout(placeable.width, taken) { placeable.place(0, (taken - placeable.height) / 2) }
 }
 
 private enum class AnswerLook { NORMAL, RIGHT, WRONG, STEP_BACK }
@@ -291,7 +302,7 @@ private fun AnswerButton(
     }
 }
 
-/** "Right!" or "That was 7." in a little bubble above the prompt (the web's `.quiz-feedback`). */
+/** "Right!" or "That was 7." in a little bubble between the prompt and the buttons (the web's `.quiz-feedback`). */
 @Composable
 private fun FeedbackBubble(answer: QuizAnswer?, fontStyle: TextStyle?, modifier: Modifier = Modifier) {
     // Keeps the last answer while fading out.
@@ -407,6 +418,7 @@ private fun AnimalBadge(animal: Animal, size: Dp) {
 
 private const val LARGE_TEXT_SCALE = 1.3f
 private val BubbleSlot = 64.dp
+private val CompactBubbleSlot = 48.dp
 private val RightFace = Color(0xFFC6EEBA)
 private val RightText = Color(0xFF1F6E2C)
 private val RightEdge = Color(0xFF3FA34D)
