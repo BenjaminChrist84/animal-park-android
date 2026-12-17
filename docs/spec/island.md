@@ -37,9 +37,10 @@ Free places on the outer path for later animals: 135, 180, 225, 270.
 
 ## Interaction
 
-- Camera: perspective, looking down at the island at an angle (about 45°), following the avatar loosely.
+- Camera: perspective, looking down at the island at an angle (about 45°), following the avatar loosely. Its heading follows the web (`.web-reference/src/world/cameraRig.js`, ported as `CameraHeading`): it looks outwards from the plaza across the avatar, so every stand is seen from the front when the avatar visits it; on the plaza (within 4 units of the centre, fully from 7) it keeps its heading; turns are damped (rate 1.8/s, at most 0.9 rad/s). Keyboard steps are turned with the camera (`screenToGround`).
+- When the free part of the screen below the HUD is wider than tall (landscape), the camera frames the island in that part (field of view and picture shift), so no stand hides behind the HUD buttons.
 - Tap a stand → the avatar walks to the stand's visit point (2.2 units in front of the counter, towards the plaza) along the path graph (`createPathGraph` + `planRoute`, Dijkstra, plaza ring and spokes weighted 1.25), with legs that would cross an obstacle detoured (`obstacleMap.avoid`). Walk speed 5 units/s, turning to face the walking direction.
-- On arrival, a stand dialog opens: the animal's greeting (fox: `stand.fox.greeting`) read aloud, buttons "Play", "Hear again", "Bye". Animals without a mini-game yet (everyone but the fox on Android for now) greet with their own greeting if it exists and then say `stand.comingSoon`.
+- On arrival, a stand dialog opens: the animal's greeting (fox: `stand.fox.greeting`) read aloud, buttons "Play" (big, full width), below it "Hear again" and "Bye" as two equal buttons (stacked when a label does not fit). Animals without a mini-game yet (everyone but the fox on Android for now) greet with their own greeting if it exists and then say `stand.comingSoon`.
 - Tap the ground → the avatar walks there around obstacles (`obstacleMap.findRoute`, grid A*), within the walk radius 26 or on the jetty. Keyboard walking slides along obstacles (`obstacleMap.slide`). Obstacles: stands, fountain, benches, flower beds, signposts, arch pillars, lamp posts, tree trunks (`parkFootprints`, `decorationFootprints`). Port all footprint kinds, but register only those of objects Android actually renders, so the avatar never walks around something invisible.
 - HUD on the island: profile card (name, avatar, worn medal; tap opens the medal collection), language flag (DE/SV), mute button, "switch profile".
 - While a mini-game runs, the island is paused (no rendering work).
@@ -47,4 +48,5 @@ Free places on the outer path for later animals: 135, 180, 225, 270.
 
 ## Performance
 
-- Target 60 fps on a mid-range phone/tablet. Render only while the island is visible (pause the Choreographer callback when the screen is not shown or a mini-game is open). Release all Filament objects when the composable leaves.
+- Target 60 fps on a mid-range phone/tablet. Render only while the island is visible (pause the Choreographer callback when the screen is not shown or a mini-game is open).
+- The Filament world (engine, models, compiled shaders) is built once per process and kept: a new engine has to compile all shaders again, which took 1.5–10 s on the emulator. It is preloaded shortly after the app starts (`IslandPreloader`, with one off-screen frame to compile the shaders), so the first visit, returning from a mini-game and rotating show the island at once. Only the surface is released when the composable leaves. While the world is not ready, the island shows a loading picture (island emoji and spinner).

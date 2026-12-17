@@ -1,19 +1,41 @@
 package io.github.benjaminchrist84.animalpark.core.world3d
 
+import android.os.SystemClock
+import android.util.Log
 import android.view.TextureView
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -21,23 +43,25 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.benjaminchrist84.animalpark.core.model.Animal
 import io.github.benjaminchrist84.animalpark.core.model.Avatar
 import io.github.benjaminchrist84.animalpark.core.world3d.filament.IslandRenderer
+import io.github.benjaminchrist84.animalpark.core.world3d.filament.IslandWorld
 import io.github.benjaminchrist84.animalpark.core.world3d.math.Pick
-import io.github.benjaminchrist84.animalpark.core.world3d.park.IslandPlan
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
 
 /**
  * The 3D island, rendered with Filament (ADR 0004). Taps are reported, not acted on: the caller decides what the
  * avatar does and hands it a [walkOrder]; when the avatar has arrived, [onWalkFinish] reports that order back.
  *
- * Rendering happens only while this composable is in composition **and** its lifecycle is resumed; all Filament
- * objects are released when it leaves composition (e.g. when a mini-game opens). The avatar's pose survives in
- * [state].
+ * Rendering happens only while this composable is in composition **and** its lifecycle is started (visible). The Filament
+ * world (engine, models, compiled shaders) is built once per process and kept, so coming back from a mini-game or
+ * turning the device shows the island at once; only the surface is released when this composable leaves. While the
+ * world is built the first time, a loading picture (island and spinner) is shown. The avatar's pose and the
+ * camera's heading survive in [state].
  *
  * The scene is drawn into a [TextureView] rather than a `SurfaceView`: a TextureView is part of the normal view
  * hierarchy, so the Compose HUD on top, the dialogs and the navigation transitions (fades and slides) compose
  * with it correctly. The extra GPU copy is cheap for this low-poly scene.
  *
+ * @param coveredTop How much of the top the caller's HUD covers: the camera frames the island in the part below.
  * @param onStandTap A stand was tapped.
  * @param onGroundTap The ground (grass, beach or jetty) was tapped; walking there, the avatar stops at the nearest
  *   free point if the tapped one is inside an obstacle or beyond the walkable area.
@@ -50,23 +74,54 @@ fun IslandView(
     onGroundTap: (GroundPoint) -> Unit,
     onWalkFinish: (WalkOrder) -> Unit,
     modifier: Modifier = Modifier,
+    coveredTop: Dp = 0.dp,
     state: IslandSceneState = rememberIslandSceneState(),
 ) {
-    val context = LocalContext.current
-    // The obstacle grid takes a moment to build: start it off the main thread before the first walk needs it.
-    LaunchedEffect(Unit) { withContext(Dispatchers.Default) { IslandPlan.warmUp() } }
-    val renderer = remember(state) { IslandRenderer(context.assets, state, avatar) }
+    val assets = LocalContext.current.applicationContext.assets
+    val world by produceState(IslandWorld.current) { value = IslandWorld.obtain(assets) }
+    var drawn by remember { mutableStateOf(false) }
+    val shownAt = remember { SystemClock.elapsedRealtime() }
+    Box(modifier) {
+        world?.let {
+            IslandSurface(it, avatar, walkOrder, onStandTap, onGroundTap, onWalkFinish, coveredTop, state) {
+                drawn = true
+                Log.i(TAG, "Island visible after ${SystemClock.elapsedRealtime() - shownAt} ms")
+            }
+        }
+        AnimatedVisibility(visible = !drawn, enter = fadeIn(), exit = fadeOut()) {
+            Loading()
+        }
+    }
+}
+
+@Composable
+private fun IslandSurface(
+    world: IslandWorld,
+    avatar: Avatar,
+    walkOrder: WalkOrder?,
+    onStandTap: (Animal) -> Unit,
+    onGroundTap: (GroundPoint) -> Unit,
+    onWalkFinish: (WalkOrder) -> Unit,
+    coveredTop: Dp,
+    state: IslandSceneState,
+    onFirstFrame: () -> Unit,
+) {
+    val renderer = remember(world, state) { IslandRenderer(world, state, avatar) }
     DisposableEffect(renderer) { onDispose { renderer.destroy() } }
 
     val finished by rememberUpdatedState(onWalkFinish)
-    SideEffect { renderer.onWalkFinished = { finished(it) } }
+    val firstFrame by rememberUpdatedState(onFirstFrame)
+    SideEffect {
+        renderer.onWalkFinished = { finished(it) }
+        renderer.onFirstFrame = { firstFrame() }
+    }
     LaunchedEffect(renderer, avatar) { renderer.setAvatar(avatar) }
     LaunchedEffect(renderer, walkOrder) { walkOrder?.let(renderer::walk) }
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(renderer, lifecycle) {
         val observer = LifecycleEventObserver { _, _ ->
-            renderer.setRunning(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+            renderer.setRunning(lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
         }
         lifecycle.addObserver(observer)
         onDispose {
@@ -75,18 +130,23 @@ fun IslandView(
         }
     }
 
+    val density = LocalDensity.current
+    val coveredPx = with(density) { coveredTop.toPx() }
     val standTapped by rememberUpdatedState(onStandTap)
     val groundTapped by rememberUpdatedState(onGroundTap)
     Box(
-        modifier.pointerInput(renderer) {
-            detectTapGestures { offset ->
-                when (val pick = renderer.pick(offset.x, offset.y)) {
-                    is Pick.Stand -> standTapped(pick.animal)
-                    is Pick.Ground -> groundTapped(pick.point)
-                    null -> Unit
+        Modifier
+            .fillMaxSize()
+            .onSizeChanged { renderer.coveredTop = if (it.height > 0) coveredPx / it.height.toDouble() else 0.0 }
+            .pointerInput(renderer) {
+                detectTapGestures { offset ->
+                    when (val pick = renderer.pick(offset.x, offset.y)) {
+                        is Pick.Stand -> standTapped(pick.animal)
+                        is Pick.Ground -> groundTapped(pick.point)
+                        null -> Unit
+                    }
                 }
-            }
-        },
+            },
     ) {
         AndroidView(
             factory = { viewContext -> TextureView(viewContext).also(renderer::attachTo) },
@@ -94,3 +154,32 @@ fun IslandView(
         )
     }
 }
+
+/** The sky with an island and a spinner, while the island is built; the spinner only shows if that takes a moment. */
+@Composable
+private fun Loading() {
+    var showSpinner by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(SPINNER_DELAY_MS)
+        showSpinner = true
+    }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(SKY)
+            .clearAndSetSemantics { },
+        contentAlignment = Alignment.Center,
+    ) {
+        AnimatedVisibility(visible = showSpinner, enter = fadeIn(), exit = fadeOut()) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                Text("🏝️", fontSize = 72.sp)
+                CircularProgressIndicator(modifier = Modifier.size(56.dp), color = Color.White, strokeWidth = 6.dp)
+            }
+        }
+    }
+}
+
+/** The clear colour of the scene in sRGB, so the loading picture turns into the island without a flash. */
+private val SKY = Color(0xFF91D4FF)
+private const val SPINNER_DELAY_MS = 250L
+private const val TAG = "IslandView"
