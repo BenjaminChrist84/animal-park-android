@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="de">
+    <!-- Child-facing texts, see docs/spec/strings.md. Keep values/ (German) and values-sv/ in sync. -->
+    <string name="app_title">Tierinsel</string>
+    <string name="profiles_whoIsPlaying">Wer spielt?</string>
+    <string name="profiles_new">Neues Kind</string>
+    <string name="profiles_delete">Profil löschen</string>
+    <string name="profiles_stars">%1$d Sterne</string>
+    <string name="title_start">Tippe zum Starten</string>
+    <string name="title_welcome">Willkommen auf der Tierinsel!</string>
+    <string name="form_title">Neues Kind</string>
+    <string name="form_name">Wie heißt du?</string>
+    <string name="form_age">Wie alt bist du?</string>
+    <string name="form_avatar">Wer möchtest du sein?</string>
+    <string name="form_language">Sprache</string>
+    <string name="form_start">Los geht\'s!</string>
+    <string name="form_back">Zurück</string>
+    <string name="avatar_girl">Mädchen</string>
+    <string name="avatar_boy">Junge</string>
+    <string name="avatar_cat">Katze</string>
+    <string name="avatar_fox">Fuchs</string>
+    <string name="parentGate_title">Nur für Erwachsene</string>
+    <string name="parentGate_deleteProfile">Profil von %1$s löschen?</string>
+    <string name="parentGate_question">Was ist %1$d × %2$d?</string>
+    <string name="parentGate_confirm">Löschen</string>
+    <string name="parentGate_cancel">Abbrechen</string>
+    <string name="parentGate_wrong">Das stimmt leider nicht.</string>
+    <string name="hud_switchProfile">Profil wechseln</string>
+    <string name="hud_language">Sprache wechseln</string>
+    <string name="hud_sound">Ton an oder aus</string>
+    <string name="stand_fox_greeting">Hallo %1$s! Ich bin der Fuchs. Willst du mit mir rechnen?</string>
+    <string name="stand_play">Spielen</string>
+    <string name="stand_repeat">Nochmal hören</string>
+    <string name="stand_bye">Tschüss</string>
+    <string name="stand_comingSoon">Dieses Spiel kommt bald!</string>
+    <string name="game_progress">Aufgabe %1$d von %2$d</string>
+    <string name="game_correct">Richtig!</string>
+    <string name="game_wrong">Das war %1$s.</string>
+    <string name="game_quit">Aufhören</string>
+    <string name="game_playAgain">Nochmal</string>
+    <string name="game_done">Fertig</string>
+    <string name="fox_task_count">Wie viele siehst du?</string>
+    <string name="fox_task_plus">Was ist %1$d plus %2$d?</string>
+    <string name="fox_task_minus">Was ist %1$d minus %2$d?</string>
+    <string name="fox_task_times">Was ist %1$d mal %2$d?</string>
+    <string name="fox_task_divide">Was ist %1$d geteilt durch %2$d?</string>
+    <string name="fox_symbol_divide">:</string>
+    <string name="result_perfect">Perfekt, %1$s! Du bekommst einen Stern!</string>
+    <string name="result_almost">Fast geschafft, nur ein Fehler! Versuch es nochmal.</string>
+    <string name="result_good">Gut gemacht! Mit etwas Übung schaffst du es ohne Fehler.</string>
+    <string name="result_keepGoing">Nicht schlimm! Wir üben zusammen weiter.</string>
+    <string name="result_stars">%1$d von %2$d Sternen</string>
+    <string name="result_medal">Hurra! Du hast die %1$s gewonnen!</string>
+    <string name="medals_title">Meine Medaillen</string>
+    <string name="medals_hint">Tippe auf eine Medaille, dann trägt %1$s sie.</string>
+    <string name="medals_wear">Anziehen</string>
+    <string name="medals_worn">Trägst du gerade</string>
+    <string name="medals_missing">%1$d von %2$d Sternen</string>
+    <string name="medals_chosen">Jetzt trägst du die %1$s!</string>
+    <string name="medal_fox">Fuchs-Medaille</string>
+    <string name="medal_owl">Eulen-Medaille</string>
+    <string name="medal_octopus">Oktopus-Medaille</string>
+    <string name="medal_bear">Bären-Medaille</string>
+    <string name="medal_rooster">Hahn-Medaille</string>
+    <string name="medal_chameleon">Chamäleon-Medaille</string>
+    <string name="medal_bee">Bienen-Medaille</string>
+    <string name="medal_rabbit">Hasen-Medaille</string>
+    <string name="animal_fox">Fuchs</string>
+    <string name="animal_owl">Eule</string>
+    <string name="animal_octopus">Oktopus</string>
+    <string name="animal_bear">Bär</string>
+    <string name="animal_chameleon">Chamäleon</string>
+    <string name="animal_bee">Biene</string>
+    <string name="animal_rooster">Hahn</string>
+    <string name="animal_rabbit">Hase</string>
+
+    <!-- Language names are shown in their own language, so they are the same in every locale. -->
+    <string name="language_de" translatable="false">Deutsch</string>
+    <string name="language_sv" translatable="false">Svenska</string>
+</resources>

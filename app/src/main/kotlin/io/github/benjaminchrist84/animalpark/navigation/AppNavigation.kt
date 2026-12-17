@@ -1,0 +1,107 @@
+package io.github.benjaminchrist84.animalpark.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
+import io.github.benjaminchrist84.animalpark.core.model.Animal
+import io.github.benjaminchrist84.animalpark.feature.fox.FoxGameRoute
+import io.github.benjaminchrist84.animalpark.feature.island.IslandRoute
+import io.github.benjaminchrist84.animalpark.feature.profiles.MedalCollectionRoute
+import io.github.benjaminchrist84.animalpark.feature.profiles.ProfileFormRoute
+import io.github.benjaminchrist84.animalpark.feature.profiles.ProfileListRoute
+import io.github.benjaminchrist84.animalpark.feature.profiles.TitleScreen
+import kotlinx.serialization.Serializable
+
+/** Navigation 3 keys of all screens. */
+@Serializable
+data object Title : NavKey
+
+@Serializable
+data object ProfileList : NavKey
+
+@Serializable
+data object ProfileForm : NavKey
+
+@Serializable
+data object Island : NavKey
+
+/** A running mini-game; [animalId] is [Animal.id]. */
+@Serializable
+data class MiniGame(val animalId: String) : NavKey {
+    val animal: Animal get() = requireNotNull(Animal.fromId(animalId)) { "Unknown animal $animalId" }
+}
+
+@Serializable
+data object MedalCollection : NavKey
+
+@Composable
+fun AnimalParkNavDisplay(modifier: Modifier = Modifier) {
+    val backStack = rememberNavBackStack(Title)
+
+    NavDisplay(
+        backStack = backStack,
+        modifier = modifier,
+        onBack = { backStack.removeLastOrNull() },
+        entryDecorators = listOf(
+            rememberSaveableStateHolderNavEntryDecorator(),
+            rememberViewModelStoreNavEntryDecorator(),
+        ),
+        entryProvider = entryProvider {
+            entry<Title> {
+                TitleScreen(onStart = { backStack.add(ProfileList) })
+            }
+            entry<ProfileList> {
+                ProfileListRoute(
+                    onProfileChosen = { backStack.add(Island) },
+                    onNewProfile = { backStack.add(ProfileForm) },
+                )
+            }
+            entry<ProfileForm> {
+                ProfileFormRoute(
+                    onCreated = { backStack.replaceLast(Island) },
+                    onBack = { backStack.removeLastOrNull() },
+                )
+            }
+            entry<Island> {
+                IslandRoute(
+                    onStartMiniGame = { animal -> backStack.add(MiniGame(animal.id)) },
+                    onOpenMedals = { backStack.add(MedalCollection) },
+                    onSwitchProfile = { backStack.popTo(ProfileList) },
+                )
+            }
+            entry<MiniGame> { key ->
+                when (key.animal) {
+                    Animal.FOX -> FoxGameRoute(onDone = { backStack.removeLastOrNull() })
+                    // Only animals with a registered mini-game can be started from their stand.
+                    else -> error("No mini-game for ${key.animal}")
+                }
+            }
+            entry<MedalCollection> {
+                MedalCollectionRoute(onBack = { backStack.removeLastOrNull() })
+            }
+        },
+    )
+}
+
+private fun NavBackStack<NavKey>.replaceLast(key: NavKey) {
+    removeLastOrNull()
+    add(key)
+}
+
+/** Removes entries above [key]; adds it if it is not on the stack. */
+private fun NavBackStack<NavKey>.popTo(key: NavKey) {
+    val index = lastIndexOf(key)
+    if (index < 0) {
+        clear()
+        add(Title)
+        add(key)
+    } else {
+        while (size > index + 1) removeAt(lastIndex)
+    }
+}

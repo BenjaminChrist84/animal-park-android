@@ -1,0 +1,68 @@
+# Core rules (ported from the web app)
+
+These rules are the behaviour of the web app. The Android app must behave the same. Terms: `GLOSSARY.md`.
+
+## Profiles
+
+- Fields: `id`, `name` (trimmed), `birthYear`, `avatar`, `language`.
+- Age range offered in the form: 4 to 10 (`MIN_AGE = 4`, `MAX_AGE = 10`). The child picks an age; we store `birthYear = currentYear - age`. `age = currentYear - birthYear`.
+- Avatars: `girl`, `boy`, `cat`, `fox`.
+- Languages: `de` (German) and `sv` (Swedish). Speech locales: `de-DE`, `sv-SE`. The default language for a new profile is Swedish when the device language starts with `sv`, otherwise German.
+- A profile remembers its language. The child switches it with a flag on the island, never during a running mini-game.
+- Several profiles per device. No login, no password.
+- Deleting a profile is guarded by a **parent gate**: a multiplication task `a × b` with random `a` and `b`, each 6–9, so young children cannot solve it; the answer is typed into a number field. A wrong answer shows `parentGate.wrong`, clears the field and does not delete.
+
+## Progress (ADR 0002)
+
+- **Difficulty step**: per profile and animal. Missing step means "start step for the age" of that animal.
+- **Stars**: per profile, current avatar and animal. Start at 0.
+- **Medal**: `MEDAL_STARS = 5`. A medal is earned at the moment the stars of an animal go from 4 to 5 (only then, not again at 6+). `hasMedal = stars >= 5`.
+- **Worn medal**: per profile and avatar (an animal id or none). A newly earned medal is worn at once.
+- The medal collection lists all animals' medals for the current avatar; tapping an earned one wears it; a missing one shows "{stars} of 5 stars".
+
+## Round (quiz mini-games)
+
+- Tasks per round by age: age ≤ 5 → 5, age ≤ 7 → 10, else 15.
+- One try per task. A wrong answer counts one mistake, then the round moves on to the next task.
+- `miss()`: a slip inside a task that goes on (used by spelling in the owl game, later). Counts at most one mistake per task; a later wrong final answer of the same task does not count again.
+- Repeat avoidance: two tasks are equal when prompt key, parameters and answer are equal. When a generated task was already seen in this round, generate again, at most 5 retries; after that accept the repeat.
+- Result: `completed = mistakes == 0`, plus `mistakes` and `total`.
+- Feedback timing: after a correct answer wait 900 ms, after a wrong one 2000 ms, then the next task (or the result). Taps are ignored while feedback is shown.
+- Feedback text: correct → "Right!"; wrong → "That was {answer}." Both are read aloud. Each task prompt is read aloud when shown; a "hear again" button repeats it.
+
+## Applying a finished round
+
+```
+previousStep = storedStep ?: startStepForAge(age)
+starsBefore  = stars(profile, avatar, animal)
+starEarned   = result.star ?: result.completed
+stars        = starEarned ? addStar() : starsBefore
+change       = result.stepChange ?: (result.keepStep ? 0 : (result.completed ? +1 : -1))
+step         = clamp(previousStep + change, minStep = 1, maxStep)
+store step
+medalEarned  = starsBefore == MEDAL_STARS - 1 && stars == MEDAL_STARS
+```
+
+If a medal was earned: wear it, play the medal sound, add "Hooray! You won the {medal}!" to the message. Else if a star was earned: play the star sound.
+
+Encouragement message (by mistakes, `total` = tasks in round):
+- 0 → `result.perfect` (with the child's name)
+- 1 → `result.almost`
+- `mistakes * 10 <= total * 3` → `result.good`
+- else → `result.keepGoing`
+
+The result screen shows the message, the animal's star count, and buttons "Play again" and "Done". The message (plus medal text) is read aloud.
+
+## Speech
+
+- Use Android `TextToSpeech`. Pick a voice of the profile's language (`de-DE` / `sv-SE`); prefer non-network, higher-quality voices.
+- Never read a text with a voice of another language: if no voice of that language is installed, stay silent.
+- Speech rate 0.9. A new text cancels the one being read.
+
+## Sound
+
+- Short effects for correct, wrong, star and medal, generated in code (no audio files), and one mute switch. Background music is not part of the first milestone.
+
+## Input (ADR 0001)
+
+- Mini-games and the island react only to generic commands: `Direction`, `Select(target)`, `Confirm`, `Back`, `Release`. Touch, keyboard and later gamepad are translators in `:core:input`. On Android, the system back gesture maps to `Back`.

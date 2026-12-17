@@ -1,0 +1,16 @@
+package io.github.benjaminchrist84.animalpark.core.sound
+
+import kotlinx.coroutines.flow.StateFlow
+
+/** The short sound effects of the app. */
+enum class SoundEffect { CORRECT, WRONG, STAR, MEDAL }
+
+/** Plays generated sound effects; one persisted mute switch (core-rules.md, "Sound"). */
+interface SoundEffects {
+    val muted: StateFlow<Boolean>
+
+    fun setMuted(muted: Boolean)
+
+    /** Plays [effect] unless muted. Never blocks the caller. */
+    fun play(effect: SoundEffect)
+}

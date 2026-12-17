@@ -1,0 +1,59 @@
+package io.github.benjaminchrist84.animalpark.core.i18n
+
+import androidx.annotation.StringRes
+import io.github.benjaminchrist84.animalpark.core.model.Animal
+import io.github.benjaminchrist84.animalpark.core.model.Avatar
+import io.github.benjaminchrist84.animalpark.core.model.Language
+
+/** Name of the animal, e.g. for stand signs. */
+@get:StringRes
+val Animal.nameRes: Int
+    get() = when (this) {
+        Animal.FOX -> R.string.animal_fox
+        Animal.OWL -> R.string.animal_owl
+        Animal.OCTOPUS -> R.string.animal_octopus
+        Animal.BEAR -> R.string.animal_bear
+        Animal.CHAMELEON -> R.string.animal_chameleon
+        Animal.BEE -> R.string.animal_bee
+        Animal.ROOSTER -> R.string.animal_rooster
+        Animal.RABBIT -> R.string.animal_rabbit
+    }
+
+/** Name of the animal's medal, e.g. "Fuchs-Medaille". */
+@get:StringRes
+val Animal.medalNameRes: Int
+    get() = when (this) {
+        Animal.FOX -> R.string.medal_fox
+        Animal.OWL -> R.string.medal_owl
+        Animal.OCTOPUS -> R.string.medal_octopus
+        Animal.BEAR -> R.string.medal_bear
+        Animal.CHAMELEON -> R.string.medal_chameleon
+        Animal.BEE -> R.string.medal_bee
+        Animal.ROOSTER -> R.string.medal_rooster
+        Animal.RABBIT -> R.string.medal_rabbit
+    }
+
+/** The stand greeting of an animal with a mini-game (takes the child's name), or `null` ("coming soon"). */
+@get:StringRes
+val Animal.greetingRes: Int?
+    get() = when (this) {
+        Animal.FOX -> R.string.stand_fox_greeting
+        else -> null
+    }
+
+@get:StringRes
+val Avatar.labelRes: Int
+    get() = when (this) {
+        Avatar.GIRL -> R.string.avatar_girl
+        Avatar.BOY -> R.string.avatar_boy
+        Avatar.CAT -> R.string.avatar_cat
+        Avatar.FOX -> R.string.avatar_fox
+    }
+
+/** The language's own name, e.g. "Svenska". */
+@get:StringRes
+val Language.nameRes: Int
+    get() = when (this) {
+        Language.DE -> R.string.language_de
+        Language.SV -> R.string.language_sv
+    }

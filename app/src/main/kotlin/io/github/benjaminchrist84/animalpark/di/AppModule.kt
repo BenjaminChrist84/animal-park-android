@@ -1,0 +1,37 @@
+package io.github.benjaminchrist84.animalpark.di
+
+import io.github.benjaminchrist84.animalpark.MainViewModel
+import io.github.benjaminchrist84.animalpark.core.data.dataModule
+import io.github.benjaminchrist84.animalpark.core.domain.MiniGameRegistry
+import io.github.benjaminchrist84.animalpark.core.i18n.i18nModule
+import io.github.benjaminchrist84.animalpark.core.input.inputModule
+import io.github.benjaminchrist84.animalpark.core.sound.soundModule
+import io.github.benjaminchrist84.animalpark.core.speech.speechModule
+import io.github.benjaminchrist84.animalpark.feature.fox.foxModule
+import io.github.benjaminchrist84.animalpark.feature.island.islandModule
+import io.github.benjaminchrist84.animalpark.feature.profiles.profilesModule
+import org.koin.core.module.dsl.viewModelOf
+import org.koin.dsl.module
+import kotlin.random.Random
+
+/** App-level definitions shared by the features. */
+val coreAppModule = module {
+    single<Random> { Random.Default }
+    single { MiniGameRegistry(getAll()) }
+    viewModelOf(::MainViewModel)
+}
+
+/** Aggregates the Koin modules of all modules. */
+val appModule = module {
+    includes(
+        i18nModule,
+        inputModule,
+        speechModule,
+        soundModule,
+        dataModule,
+        profilesModule,
+        islandModule,
+        foxModule,
+        coreAppModule,
+    )
+}
