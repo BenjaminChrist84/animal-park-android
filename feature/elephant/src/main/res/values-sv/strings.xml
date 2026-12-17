@@ -1,2 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources />
+<resources>
+    <string name="elephant_task_memory">Hitta paren! Vänd två kort i taget.</string>
+    <string name="elephant_task_look">Titta noga på bilderna och kom ihåg dem!</string>
+    <string name="elephant_task_missing">Vad saknas? Tryck på bilden som är borta.</string>
+    <string name="elephant_ready">Klar!</string>
+    <string name="elephant_card">Kort %1$d</string>
+    <string name="elephant_pair">Ett par!</string>
+    <string name="elephant_noPair">Inget par. Kom ihåg bilderna!</string>
+    <string name="elephant_mistake_seenCard">Hoppsan! Det kortet har du redan sett.</string>
+    <string name="elephant_mistake_seenPartner">Hoppsan! Den andra bilden har du redan sett.</string>
+    <string name="elephant_praise_1">Bra kommet ihåg!</string>
+    <string name="elephant_praise_2">Toppen! En elefant glömmer aldrig!</string>
+    <string name="elephant_praise_3">Rätt! Du har ett minne som en elefant!</string>
+    <string name="elephant_wrong">Åh nej! Den här saknades.</string>
+    <string name="elephant_result_memoryStar">Toppen, %1$s! Alla par hittade. Du får en stjärna!</string>
+    <string name="elephant_result_memoryTry">Alla par hittade! Med färre fel får du en stjärna nästa gång.</string>
+</resources>
