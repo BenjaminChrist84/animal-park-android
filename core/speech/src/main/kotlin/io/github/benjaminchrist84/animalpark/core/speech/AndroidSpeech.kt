@@ -44,6 +44,9 @@ internal class AndroidSpeech(private val context: Context) :
         }
     }
 
+    override val isSpeaking: Boolean
+        get() = synchronized(lock) { pending != null || tts?.isSpeaking == true }
+
     override fun onStop(owner: LifecycleOwner) = stop()
 
     private fun ensureEngine() {

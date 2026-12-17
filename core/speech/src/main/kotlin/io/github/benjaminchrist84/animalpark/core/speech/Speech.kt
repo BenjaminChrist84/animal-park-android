@@ -9,4 +9,10 @@ interface Speech {
 
     /** Stops reading. */
     fun stop()
+
+    /**
+     * Whether a text is being read or waits to be read (web `speech.speaking`), e.g. so a game does not play
+     * its tones over the voice. Implementations that cannot tell report `false`.
+     */
+    val isSpeaking: Boolean get() = false
 }

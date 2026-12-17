@@ -1,2 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources />
+<resources>
+    <string name="frog_intro">Hör gut zu und tippe die Frösche in der gleichen Reihenfolge an!</string>
+    <string name="frog_listen">Hör gut zu!</string>
+    <string name="frog_yourTurn">Jetzt du!</string>
+    <string name="frog_wrong">Hoppla! Hör nochmal zu.</string>
+    <string name="frog_grown">Super! Noch ein Ton dazu!</string>
+    <string name="frog_done">Du hast die ganze Melodie geschafft!</string>
+    <string name="frog_listenAgain">Nochmal hören</string>
+    <string name="frog_mutedHint">Mit Ton macht es mehr Spaß</string>
+    <string name="frog_progress">Töne: %1$d von %2$d</string>
+    <string name="frog_frog">Frosch %1$d</string>
+    <string name="frog_result_perfect">Perfekt, %1$s! Die ganze Melodie ohne Fehler. Du bekommst einen Stern!</string>
+    <string name="frog_result_done">Super, %1$s! Du hast die ganze Melodie geschafft und bekommst einen Stern!</string>
+</resources>
