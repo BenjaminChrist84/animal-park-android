@@ -1,2 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources />
+<resources>
+    <string name="bear_task_three">Du har de röda brickorna. Den som först får tre i rad vinner! Tryck på en kolumn.</string>
+    <string name="bear_task_four">Du har de röda brickorna. Den som först får fyra i rad vinner! Tryck på en kolumn.</string>
+    <string name="bear_turn">Nu är det min tur … hmm …</string>
+    <string name="bear_yourTurn">Din tur!</string>
+    <string name="bear_hint">Akta dig! Jag kan snart vinna.</string>
+    <string name="bear_end_win">Du fick en rad! Du vann!</string>
+    <string name="bear_end_lose">Jag fick en rad! Den här gången vann jag.</string>
+    <string name="bear_end_draw">Brädet är fullt. Oavgjort!</string>
+    <string name="bear_result_win">Superbra, %1$s! Du besegrade björnen och får en stjärna!</string>
+    <string name="bear_result_lose">Den här gången vann björnen. Försök igen!</string>
+    <string name="bear_result_draw">Oavgjort! Det var nära, %1$s.</string>
+</resources>

@@ -42,6 +42,7 @@ object ToneSynth {
         SoundEffect.CORRECT -> listOf(Tone(C5, 90), Tone(E5, 90), Tone(G5, 160))
         SoundEffect.WRONG -> listOf(Tone(E4, 140), Tone(C4, 220))
         SoundEffect.STAR -> listOf(Tone(G5, 90), Tone(C6, 90), Tone(E6, 90), Tone(G6, 240))
+        SoundEffect.BLOCKED -> listOf(Tone(G3, 80), Tone(0.0, 20), Tone(G3, 80))
         SoundEffect.MEDAL -> listOf(
             Tone(C5, 120),
             Tone(C5, 120),
@@ -54,6 +55,7 @@ object ToneSynth {
         )
     }
 
+    private const val G3 = 196.0
     private const val C4 = 261.63
     private const val E4 = 329.63
     private const val C5 = 523.25
