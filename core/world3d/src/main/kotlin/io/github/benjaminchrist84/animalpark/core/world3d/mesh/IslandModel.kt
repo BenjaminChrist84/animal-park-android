@@ -4,12 +4,23 @@ import io.github.benjaminchrist84.animalpark.core.model.Animal
 import io.github.benjaminchrist84.animalpark.core.world3d.IslandLayout
 import io.github.benjaminchrist84.animalpark.core.world3d.math.StandGeometry
 import io.github.benjaminchrist84.animalpark.core.world3d.math.Vec3
+import io.github.benjaminchrist84.animalpark.core.world3d.park.EdgeKind
+import io.github.benjaminchrist84.animalpark.core.world3d.park.ISLAND_SEED
+import io.github.benjaminchrist84.animalpark.core.world3d.park.Signpost
+import io.github.benjaminchrist84.animalpark.core.world3d.park.createPathGraph
+import io.github.benjaminchrist84.animalpark.core.world3d.park.placeFurniture
+import io.github.benjaminchrist84.animalpark.core.world3d.park.seededRandom
 import java.util.Locale
 import kotlin.math.PI
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
- * The static part of the island as one in-memory `.glb`: island, beach, sea, plaza, fountain, round path, spokes,
- * the eight stands and simple placeholder figures for the animals without a Kenney model.
+ * The static part of the island as one in-memory `.glb`: island, beach, sea, grass patches, plaza, fountain, both
+ * round paths with their spokes, avenues and branches, the boulevard, the stands, simple placeholder figures for the
+ * animals without a Kenney model, and the park's furniture (benches, flower beds, signposts, the welcome arch, lamp
+ * posts and the jetty), all placed like on the web.
  *
  * Building it as glTF lets gltfio's ubershader materials render it like the Kenney models, so no material has
  * to be compiled with `matc` at build time.
@@ -41,103 +52,181 @@ object IslandModel {
         Animal.PARROT,
     )
 
-    private const val GRASS = 0x7cc66b
-    private const val BEACH = 0xf3dfa2
+    private const val GRASS = 0x7ccb62
+    private val GRASS_PATCHES = listOf(0x8fd472, 0x86cf6a)
+    private const val BEACH = 0xf5dca6
     private const val SEA = 0x3fa7e0
-    private const val PATH = 0xead8b0
-    private const val PLAZA = 0xe3d7bf
-    private const val STONE = 0xb9c2cc
-    private const val WATER = 0x5cc3f0
-    private const val WOOD = 0xb7824f
+    private const val PATH = 0xecd9ae
+    private const val PATH_EDGE = 0xcdb488
+    private const val PLAZA = 0xf0e6d2
+    private val TILES = listOf(0xf28c28, 0x3b82c4, 0x5cb85c, 0xe85d9a)
+    private const val STONE = 0xd9d2c5
+    private const val WATER = 0x5fc8e6
+    private const val WOOD = 0xc08850
+    private const val WOOD_LIGHT = 0xd9a066
     private const val DARK_WOOD = 0x8a5a33
+    private const val METAL = 0x3d4a5c
+    private const val SOIL = 0x6b4a2e
+    private const val LEAF = 0x4fae45
+    private const val LAMP_GLASS = 0xffe6a8
+    private const val SIGN = 0xf7ecd2
+    private const val RED = 0xe2362b
+    private const val BLUE = 0x3b82c4
+    private const val YELLOW = 0xffc93c
+    private val BED_FLOWERS = listOf(0xf0525a, 0xffc93c, 0xb07cff, 0xffffff, 0xff8fb8, 0xf28c28)
     private const val WHITE = 0xffffff
-    private const val BLACK = 0x2b2b2b
+    private const val BLACK = 0x1d1d1d
+
+    /** Stripe colours on the counters (web `stripeColor`). */
+    private val stripeColors = mapOf(Animal.RABBIT to 0x5cb85c, Animal.PARROT to 0x2f7fd8)
 
     const val SEA_RADIUS = 300.0
-    const val SEA_LEVEL = -0.4
+    const val SEA_LEVEL = -0.25
+
+    // Heights of the flat ground layers: small steps keep them from fighting in the depth buffer.
+    private const val PATH_EDGE_Y = 0.02
+    private const val PATH_Y = 0.03
+    private const val PLAZA_Y = 0.04
 
     fun build(): ByteArray {
         val glb = GlbBuilder()
         val m = Materials(glb)
+        val stands = IslandLayout.stands
+        val furniture = placeFurniture(stands)
+        // The grass patches and the flower beds draw from the island's random numbers in the web's order.
+        val random = seededRandom(ISLAND_SEED)
 
-        // Ground layers: small height steps keep them from fighting in the depth buffer.
         glb.node("sea", glb.mesh("sea", listOf(MeshBuilder().apply { ring(0.0, SEA_RADIUS, SEA_LEVEL, 48) }.build() to m[SEA])))
-        glb.node(
-            "beach",
-            glb.mesh(
-                "beach",
-                listOf(
-                    MeshBuilder().apply {
-                        cylinder(IslandLayout.BEACH_RADIUS, -1.0, -0.15, 64)
-                    }.build() to m[BEACH],
-                ),
-            ),
-        )
-        glb.node(
-            "island",
-            glb.mesh(
-                "island",
-                listOf(
-                    MeshBuilder().apply {
-                        cylinder(IslandLayout.ISLAND_RADIUS, -1.0, 0.0, 64)
-                    }.build() to m[GRASS],
-                ),
-            ),
-        )
-        val pathInner = IslandLayout.PATH_RADIUS - IslandLayout.PATH_WIDTH / 2
-        val pathOuter = IslandLayout.PATH_RADIUS + IslandLayout.PATH_WIDTH / 2
-        glb.node("path", glb.mesh("path", listOf(MeshBuilder().apply { ring(pathInner, pathOuter, 0.03, 64) }.build() to m[PATH])))
-        val spokes = MeshBuilder().apply {
-            val w = IslandLayout.PATH_WIDTH / 2
-            box(Vec3(-w, 0.0, IslandLayout.PLAZA_RADIUS - 0.2), Vec3(w, 0.025, pathInner + 0.2))
-        }.build()
-        val spokeMesh = glb.mesh("spoke", listOf(spokes to m[PATH]))
-        for (angle in listOf(0.0, 90.0, 180.0, 270.0)) {
-            glb.node("spoke$angle", spokeMesh, yaw = -angle * PI / 180.0 + PI)
+        val beach = MeshBuilder().apply {
+            cylinder(IslandLayout.BEACH_RADIUS + 1, -0.65, -0.05, 64, topRadius = IslandLayout.BEACH_RADIUS)
         }
-        glb.node(
-            "plaza",
-            glb.mesh(
-                "plaza",
-                listOf(
-                    MeshBuilder().apply {
-                        ring(0.0, IslandLayout.PLAZA_RADIUS, 0.035, 40)
-                    }.build() to m[PLAZA],
-                ),
-            ),
-        )
+        glb.node("beach", glb.mesh("beach", listOf(beach.build() to m[BEACH])))
+        val island = MeshBuilder().apply {
+            cylinder(IslandLayout.ISLAND_RADIUS + 0.5, -0.6, 0.0, 64, topRadius = IslandLayout.ISLAND_RADIUS)
+        }
+        glb.node("island", glb.mesh("island", listOf(island.build() to m[GRASS]) + grassPatches(random, m)))
+        glb.node("paths", glb.mesh("paths", paths(m)))
         glb.node("fountain", glb.mesh("fountain", fountain(m)))
 
-        for (stand in IslandLayout.stands) {
+        for (stand in stands) {
             val roof = m[roofColors.getValue(stand.animal)]
-            val parts = stall(m, roof).toMutableList()
+            val stripe = m[stripeColors[stand.animal] ?: roofColors.getValue(stand.animal)]
+            val parts = stall(m, roof, stripe).toMutableList()
             if (stand.animal in placeholderAnimals) parts += placeholder(stand.animal, m)
             glb.node(
                 "stand-${stand.animal.id}",
                 glb.mesh("stand-${stand.animal.id}", parts),
                 translation = Vec3.onGround(stand.position),
-                yaw = StandGeometry.yaw(stand),
+                yaw = stand.rotationY,
             )
         }
+
+        val bench = glb.mesh("bench", bench(m))
+        furniture.benches.forEachIndexed { i, frame -> glb.node("bench$i", bench, Vec3.onGround(frame.position), frame.rotationY) }
+        furniture.flowerBeds.forEachIndexed { i, frame ->
+            glb.node("flowerBed$i", glb.mesh("flowerBed$i", flowerBed(random, m)), Vec3.onGround(frame.position), frame.rotationY)
+        }
+        furniture.signposts.forEachIndexed { i, post ->
+            glb.node("signpost$i", glb.mesh("signpost$i", signpost(post, m)), Vec3.onGround(post.frame.position), post.frame.rotationY)
+        }
+        glb.node("arch", glb.mesh("arch", arch(m)), Vec3.onGround(furniture.arch.position), furniture.arch.rotationY)
+        val lamp = glb.mesh("lampPost", lampPost(m))
+        furniture.lampPosts.forEachIndexed { i, post -> glb.node("lampPost$i", lamp, Vec3.onGround(post.position, post.y)) }
+        val jettyStart = IslandLayout.compass(IslandLayout.JETTY_ANGLE, IslandLayout.JETTY_START)
+        glb.node(
+            "jetty",
+            glb.mesh("jetty", jetty(m)),
+            Vec3.onGround(jettyStart, IslandLayout.JETTY_HEIGHT),
+            atan2(-jettyStart.x, -jettyStart.z),
+        )
         return glb.build()
+    }
+
+    /** Lighter patches on the grass (web `createGrassPatches`): flat heptagons, squashed and turned. */
+    private fun grassPatches(random: () -> Double, m: Materials): List<Pair<MeshData, Int>> {
+        val builders = GRASS_PATCHES.map { MeshBuilder() }
+        for (i in 0 until 40) {
+            val angle = random() * PI * 2
+            val distance = random() * (IslandLayout.ISLAND_RADIUS - 1.5)
+            val y = 0.005 + i * 0.0003
+            val radius = 0.8 + random() * 1.6
+            val builder = builders[if (random() < 0.6) 0 else 1]
+            val turn = random() * PI
+            val squash = 0.6 + random() * 0.4
+            val cx = cos(angle) * distance
+            val cz = sin(angle) * distance
+            // A circle in the xy plane, squashed along y, turned in its plane, then laid flat (y becomes -z).
+            builder.polygon(
+                List(7) { k ->
+                    val a = 2 * PI * k / 7
+                    val u = cos(a) * radius
+                    val v = sin(a) * radius * squash
+                    val ru = u * cos(turn) - v * sin(turn)
+                    val rv = u * sin(turn) + v * cos(turn)
+                    Vec3(cx + ru, y, cz - rv)
+                },
+            )
+        }
+        return builders.mapIndexed { i, b -> b.build() to m[GRASS_PATCHES[i]] }
+    }
+
+    /** Both round paths, the straight paths (spokes, avenues, branches, boulevard) and the paved plaza. */
+    private fun paths(m: Materials): List<Pair<MeshData, Int>> {
+        val top = MeshBuilder()
+        val edge = MeshBuilder()
+        val w = IslandLayout.PATH_WIDTH / 2
+        for (radius in listOf(IslandLayout.LOOP_RADIUS, IslandLayout.OUTER_LOOP_RADIUS)) {
+            top.ring(radius - w, radius + w, PATH_Y, 160)
+            edge.ring(radius - w - 0.15, radius + w + 0.15, PATH_EDGE_Y, 160)
+        }
+        val graph = createPathGraph()
+        for (e in graph.edges) {
+            if (e.kind == EdgeKind.RING || e.kind == EdgeKind.LOOP || e.kind == EdgeKind.OUTER_LOOP) continue
+            val a = graph.nodes[e.a]
+            val b = graph.nodes[e.b]
+            top.strip(a.x, a.z, b.x, b.z, IslandLayout.PATH_WIDTH, PATH_Y)
+            edge.strip(a.x, a.z, b.x, b.z, IslandLayout.PATH_WIDTH + 0.3, PATH_EDGE_Y)
+            for (end in listOf(a, b)) {
+                top.disc(end.x, end.z, w, PATH_Y, 14)
+                edge.disc(end.x, end.z, w + 0.15, PATH_EDGE_Y, 14)
+            }
+        }
+        val plaza = MeshBuilder().apply { ring(0.0, IslandLayout.PLAZA_RADIUS, PLAZA_Y, 48) }
+        edge.ring(IslandLayout.PLAZA_RADIUS, IslandLayout.PLAZA_RADIUS + 0.22, PLAZA_Y, 48)
+        val tiles = TILES.map { MeshBuilder() }
+        for (i in 0 until 24) {
+            val angle = i * 15 + 7.5
+            val c = IslandLayout.compass(angle, 2.95)
+            val turn = angle * PI / 180
+            val corners = listOf(-1.0 to -1.0, 1.0 to -1.0, 1.0 to 1.0, -1.0 to 1.0).map { (dx, dz) ->
+                val x = dx * 0.16
+                val z = dz * 0.16
+                Vec3(c.x + x * cos(turn) + z * sin(turn), PLAZA_Y + 0.004, c.z - x * sin(turn) + z * cos(turn))
+            }
+            tiles[i % TILES.size].polygon(corners)
+        }
+        return listOf(top.build() to m[PATH], edge.build() to m[PATH_EDGE], plaza.build() to m[PLAZA]) +
+            tiles.mapIndexed { i, t -> t.build() to m[TILES[i]] }
     }
 
     private fun fountain(m: Materials): List<Pair<MeshData, Int>> {
         val r = IslandLayout.FOUNTAIN_RADIUS
         val stone = MeshBuilder().apply {
-            cylinder(r, 0.0, 0.5, 16)
-            cylinder(0.25, 0.5, 1.3, 8)
-            cylinder(0.6, 1.3, 1.45, 12)
+            cylinder(r + 0.1, 0.0, 0.5, 24, topRadius = r)
+            cylinder(0.28, 0.4, 1.4, 10, topRadius = 0.18)
+            cylinder(0.26, 1.3, 1.54, 16, topRadius = 0.62)
+            cylinder(0.12, 1.5, 1.8, 8, topRadius = 0.07)
         }.build()
         val water = MeshBuilder().apply {
-            ring(0.0, r - 0.15, 0.51, 16)
-            cylinder(0.5, 1.3, 1.46, 12)
+            disc(0.0, 0.0, r - 0.12, 0.51, 24)
+            disc(0.0, 0.0, 0.55, 1.55, 16)
         }.build()
-        return listOf(stone to m[STONE], water to m[WATER])
+        val ball = MeshBuilder().apply { sphere(Vec3(0.0, 1.86, 0.0), 0.13, 8, 5) }.build()
+        return listOf(stone to m[STONE], water to m[WATER], ball to m[YELLOW])
     }
 
     /** Counter, posts and roof of a stand in its own frame (+z towards the plaza). */
-    private fun stall(m: Materials, roof: Int): List<Pair<MeshData, Int>> = with(StandGeometry) {
+    private fun stall(m: Materials, roof: Int, stripe: Int): List<Pair<MeshData, Int>> = with(StandGeometry) {
         val cw = COUNTER_WIDTH / 2
         val cd = COUNTER_DEPTH / 2
         val counter = MeshBuilder().apply {
@@ -154,22 +243,68 @@ object IslandModel {
             val rw = ROOF_WIDTH / 2
             box(Vec3(-rw, ROOF_BOTTOM, ROOF_BACK), Vec3(rw, ROOF_BOTTOM + ROOF_SLAB, ROOF_FRONT))
             pyramid(-rw, rw, ROOF_BACK, ROOF_FRONT, ROOF_BOTTOM + ROOF_SLAB, ROOF_PEAK)
-            // A coloured band on the counter's front.
-            box(Vec3(-cw - 0.01, 0.55, cd), Vec3(cw + 0.01, 0.85, cd + 0.02))
         }.build()
-        return listOf(counter to m[WOOD], posts to m[DARK_WOOD], roofMesh to roof)
+        // A coloured band on the counter's front, in the stripe colour where the stand has one.
+        val band = MeshBuilder().apply { box(Vec3(-cw - 0.01, 0.55, cd), Vec3(cw + 0.01, 0.85, cd + 0.02)) }.build()
+        return listOf(counter to m[WOOD], posts to m[DARK_WOOD], roofMesh to roof, band to stripe)
     }
 
     /** A simple figure for an animal without a model yet, behind the counter and facing the plaza. */
-    private fun placeholder(animal: Animal, m: Materials): List<Pair<MeshData, Int>> {
+    private fun placeholder(animal: Animal, m: Materials): List<Pair<MeshData, Int>> = when (animal) {
+        Animal.ELEPHANT, Animal.FROG, Animal.PARROT -> spherePlaceholder(animal, m)
+        else -> blockPlaceholder(animal, m)
+    }
+
+    /** Two stacked spheres with eyes, like the web's placeholders: elephant, frog and parrot. */
+    private fun spherePlaceholder(animal: Animal, m: Materials): List<Pair<MeshData, Int>> {
+        val z = StandGeometry.ANIMAL_Z
+        val color = when (animal) {
+            Animal.ELEPHANT -> 0x9aa5b4
+            Animal.FROG -> 0x4fae45
+            else -> 0xe2362b
+        }
+        // Raised so the head looks over the counter.
+        val bodyY = 1.05
+        val headY = 1.85
+        val headRadius = 0.42
+        val body = MeshBuilder().apply {
+            cylinder(0.12, 0.0, bodyY - 0.4, 8, cz = z)
+            sphere(Vec3(0.0, bodyY, z), 0.55, 12, 8)
+            sphere(Vec3(0.0, headY, z + 0.05), headRadius, 12, 8)
+        }
+        val accent = MeshBuilder()
+        val accentColor = when (animal) {
+            Animal.ELEPHANT -> {
+                // Ears and a trunk.
+                for (side in listOf(-1.0, 1.0)) body.sphere(Vec3(side * 0.42, headY, z - 0.05), 0.3, 10, 6)
+                body.cylinder(0.1, headY - 0.75, headY - 0.1, 8, cz = z + 0.45, topRadius = 0.13)
+                0xe8a0b4
+            }
+            Animal.PARROT -> {
+                accent.cylinder(0.12, headY - 0.18, headY + 0.02, 6, cz = z + 0.5, topRadius = 0.02)
+                0xffc93c
+            }
+            else -> 0xf47fb0
+        }
+        val eyes = MeshBuilder()
+        val pupils = MeshBuilder()
+        val eyeY = if (animal == Animal.FROG) headY + 0.32 else headY + 0.1
+        val eyeZ = if (animal == Animal.FROG) z + 0.18 else z + 0.05 + headRadius * 0.85
+        for (side in listOf(-1.0, 1.0)) {
+            val x = side * 0.17
+            eyes.sphere(Vec3(x, eyeY, eyeZ), 0.12, 10, 6)
+            pupils.sphere(Vec3(x, eyeY, eyeZ + 0.08), 0.065, 8, 5)
+        }
+        return listOf(body.build() to m[color], accent.build() to m[accentColor], eyes.build() to m[WHITE], pupils.build() to m[BLACK])
+    }
+
+    /** Owl, octopus, chameleon and rooster: figures made of boxes and prisms. */
+    private fun blockPlaceholder(animal: Animal, m: Materials): List<Pair<MeshData, Int>> {
         val z = StandGeometry.ANIMAL_Z
         val (body, head, accent) = when (animal) {
             Animal.OWL -> Triple(0x8d6e4f, 0xe6cfa8, 0xf29b30)
             Animal.OCTOPUS -> Triple(0xb06cd8, 0xc98be6, 0xb06cd8)
             Animal.CHAMELEON -> Triple(0x5fc24a, 0x7ad65f, 0xe85d9a)
-            Animal.ELEPHANT -> Triple(0x9aa5b4, 0x9aa5b4, 0x9aa5b4)
-            Animal.FROG -> Triple(0x4fae45, 0x4fae45, 0x4fae45)
-            Animal.PARROT -> Triple(0xe2362b, 0xe2362b, 0xf4b400)
             else -> Triple(0xf5f5f0, 0xf5f5f0, 0xd93b2b) // rooster
         }
         val bodyMesh = MeshBuilder()
@@ -183,7 +318,7 @@ object IslandModel {
                 // A round head on short legs.
                 for (i in 0 until 6) {
                     val a = 2 * PI * i / 6
-                    bodyMesh.cylinder(0.12, 0.0, 0.5, 6, cx = kotlin.math.cos(a) * 0.45, cz = z + kotlin.math.sin(a) * 0.45)
+                    bodyMesh.cylinder(0.12, 0.0, 0.5, 6, cx = cos(a) * 0.45, cz = z + sin(a) * 0.45)
                 }
                 headMesh.cylinder(0.6, 0.45, 1.2, 10, cz = z)
                 headMesh.cylinder(0.6, 1.2, 1.6, 10, cz = z, topRadius = 0.25)
@@ -231,6 +366,123 @@ object IslandModel {
             eyes.build() to m[WHITE],
             pupils.build() to m[BLACK],
         )
+    }
+
+    private fun bench(m: Materials): List<Pair<MeshData, Int>> {
+        val wood = MeshBuilder().apply {
+            box(Vec3(-0.65, 0.4, -0.21), Vec3(0.65, 0.48, 0.21))
+            box(Vec3(-0.65, 0.59, -0.23), Vec3(0.65, 0.89, -0.17))
+        }.build()
+        val legs = MeshBuilder().apply {
+            for (x in listOf(-0.55, 0.55)) {
+                box(Vec3(x - 0.035, 0.0, -0.19), Vec3(x + 0.035, 0.44, 0.19))
+                box(Vec3(x - 0.035, 0.46, -0.23), Vec3(x + 0.035, 0.86, -0.17))
+            }
+        }.build()
+        return listOf(wood to m[WOOD], legs to m[METAL])
+    }
+
+    /** A round stone bed with 14 flowers, drawing [random] like the web's `flowerBed`. */
+    private fun flowerBed(random: () -> Double, m: Materials): List<Pair<MeshData, Int>> {
+        val stone = MeshBuilder().apply { cylinder(1.2, 0.0, 0.26, 16, topRadius = 1.15) }.build()
+        val soil = MeshBuilder().apply { cylinder(1.02, 0.0, 0.28, 16) }.build()
+        val leaves = MeshBuilder()
+        val blossoms = BED_FLOWERS.map { MeshBuilder() }
+        for (i in 0 until 14) {
+            val angle = random() * PI * 2
+            val distance = 0.2 + random() * 0.7
+            val x = cos(angle) * distance
+            val z = sin(angle) * distance
+            leaves.sphere(Vec3(x, 0.34, z), 0.16, 5, 3)
+            blossoms[i % BED_FLOWERS.size].sphere(Vec3(x, 0.5 + random() * 0.08, z), 0.09, 5, 3)
+        }
+        return listOf(stone to m[STONE], soil to m[SOIL], leaves.build() to m[LEAF]) +
+            blossoms.mapIndexed { i, b -> b.build() to m[BED_FLOWERS[i]] }
+    }
+
+    /** A signpost: a post with arrow boards that carry a square in each shown stand's roof colour. */
+    private fun signpost(post: Signpost, m: Materials): List<Pair<MeshData, Int>> {
+        val pole = MeshBuilder().apply { cylinder(0.07, 0.0, 2.2, 6) }.build()
+        val cap = MeshBuilder().apply { cylinder(0.12, 2.2, 2.36, 6, topRadius = 0.0) }.build()
+        val boards = MeshBuilder()
+        val pictures = mutableListOf<Pair<MeshData, Int>>()
+        for (board in post.boards) {
+            val side = board.side.toDouble()
+            val length = 1.25
+            val tip = 0.24
+            val h = 0.2
+            val outline = listOf(0.0 to -h, length - tip to -h, length to 0.0, length - tip to h, 0.0 to h)
+                .map { (x, y) -> side * x + side * 0.06 to board.y + y }
+            boards.extrude(if (side < 0) outline.reversed() else outline, -0.03, 0.03)
+            board.stands.forEachIndexed { i, animal ->
+                val x = side * (0.36 + i * 0.4)
+                val picture = MeshBuilder().apply { box(Vec3(x - 0.15, board.y - 0.15, -0.045), Vec3(x + 0.15, board.y + 0.15, 0.045)) }
+                pictures += picture.build() to m[roofColors.getValue(animal)]
+            }
+        }
+        return listOf(pole to m[DARK_WOOD], cap to m[RED], boards.build() to m[WOOD]) + pictures
+    }
+
+    /** The welcome arch by the jetty: striped pillars, a beam and a sign. */
+    private fun arch(m: Materials): List<Pair<MeshData, Int>> {
+        val red = MeshBuilder()
+        val white = MeshBuilder()
+        val blue = MeshBuilder()
+        val flags = MeshBuilder()
+        val rods = MeshBuilder()
+        for (side in listOf(-1.0, 1.0)) {
+            val x = side * 1.45
+            for (i in 0 until 6) (if (i % 2 == 1) white else red).cylinder(0.14, i * 0.55, (i + 1) * 0.55, 10, cx = x)
+            blue.cylinder(0.22, 3.3, 3.7, 10, cx = x, topRadius = 0.0)
+            rods.cylinder(0.02, 3.65, 4.15, 4, cx = x)
+            flags.box(Vec3(x - 0.02, 3.91, 0.0), Vec3(x + 0.02, 4.13, 0.36))
+        }
+        val beam = MeshBuilder().apply {
+            box(Vec3(-1.6, 3.11, -0.1), Vec3(1.6, 3.29, 0.1))
+            box(Vec3(-1.45, 3.33, -0.05), Vec3(1.45, 3.91, 0.05))
+        }.build()
+        val sign = MeshBuilder().apply { box(Vec3(-1.4, 3.39, -0.065), Vec3(1.4, 3.85, 0.065)) }.build()
+        return listOf(
+            red.build() to m[RED],
+            white.build() to m[WHITE],
+            blue.build() to m[BLUE],
+            flags.build() to m[YELLOW],
+            rods.build() to m[METAL],
+            beam to m[DARK_WOOD],
+            sign to m[SIGN],
+        )
+    }
+
+    /** A small lamp post with a lantern (web `lamps.js`, scale 0.85). */
+    private fun lampPost(m: Materials): List<Pair<MeshData, Int>> {
+        val s = 0.85
+        val wood = MeshBuilder().apply {
+            cylinder(0.2 * s, 0.0, 0.14 * s, 6, topRadius = 0.16 * s)
+            cylinder(0.08 * s, 0.045 * s, 1.395 * s, 6, topRadius = 0.07 * s)
+        }.build()
+        val metal = MeshBuilder().apply {
+            cylinder(0.13 * s, 1.395 * s, 1.445 * s, 6, topRadius = 0.15 * s)
+            cylinder(0.22 * s, 1.76 * s, 1.96 * s, 6, topRadius = 0.0)
+            sphere(Vec3(0.0, 1.98 * s, 0.0), 0.05 * s, 6, 4)
+        }.build()
+        val glass = MeshBuilder().apply { cylinder(0.12 * s, 1.47 * s, 1.77 * s, 6, topRadius = 0.14 * s) }.build()
+        return listOf(wood to m[DARK_WOOD], metal to m[METAL], glass to m[LAMP_GLASS])
+    }
+
+    /** The wooden jetty in its own frame: planks along −z, posts into the water. */
+    private fun jetty(m: Materials): List<Pair<MeshData, Int>> {
+        val planks = MeshBuilder()
+        val lightPlanks = MeshBuilder()
+        val w = IslandLayout.JETTY_WIDTH / 2
+        for (i in 0 until IslandLayout.JETTY_PLANKS) {
+            val z = -i * IslandLayout.JETTY_PLANK_GAP
+            (if (i % 3 == 0) lightPlanks else planks).box(Vec3(-w, 0.01, z - 0.19), Vec3(w, 0.09, z + 0.19))
+        }
+        val posts = MeshBuilder()
+        for (i in 0 until 4) {
+            for (side in listOf(-1.0, 1.0)) posts.cylinder(0.09, -0.85, 0.35, 6, cx = side * 0.72, cz = -i * 2.0)
+        }
+        return listOf(planks.build() to m[WOOD], lightPlanks.build() to m[WOOD_LIGHT], posts.build() to m[DARK_WOOD])
     }
 
     /** One material per colour. */

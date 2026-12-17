@@ -111,6 +111,72 @@ class MeshBuilder {
         }
     }
 
+    /** A low-poly UV sphere around [center] ([segments] around, [rings] from pole to pole). */
+    fun sphere(center: Vec3, radius: Double, segments: Int = 10, rings: Int = 6, scaleY: Double = 1.0) {
+        fun at(ring: Int, segment: Int): Vec3 {
+            val polar = Math.PI * ring / rings
+            val azimuth = 2 * Math.PI * segment / segments
+            return Vec3(
+                center.x + sin(polar) * cos(azimuth) * radius,
+                center.y + cos(polar) * radius * scaleY,
+                center.z + sin(polar) * sin(azimuth) * radius,
+            )
+        }
+        for (r in 0 until rings) {
+            for (s in 0 until segments) {
+                val a = at(r, s)
+                val b = at(r, s + 1)
+                val c = at(r + 1, s + 1)
+                val d = at(r + 1, s)
+                val outward = (a + b + c + d) * 0.25 - center
+                if (r > 0) triangle(a, b, c, outward)
+                if (r < rings - 1) triangle(a, c, d, outward)
+            }
+        }
+    }
+
+    /** A flat upward-facing disc around ([cx], [cz]) at height [y]. */
+    fun disc(cx: Double, cz: Double, radius: Double, y: Double, segments: Int) {
+        polygon(List(segments) { i -> 2 * Math.PI * i / segments }.map { Vec3(cx + cos(it) * radius, y, cz + sin(it) * radius) })
+    }
+
+    /** A flat upward-facing convex polygon (a triangle fan from its first corner). */
+    fun polygon(corners: List<Vec3>) {
+        for (i in 1 until corners.size - 1) triangle(corners[0], corners[i], corners[i + 1], Vec3(0.0, 1.0, 0.0))
+    }
+
+    /** A flat strip of [width] from ([ax], [az]) to ([bx], [bz]) at height [y]. */
+    fun strip(ax: Double, az: Double, bx: Double, bz: Double, width: Double, y: Double) {
+        val length = kotlin.math.hypot(bx - ax, bz - az)
+        if (length == 0.0) return
+        val sx = -(bz - az) / length * width / 2
+        val sz = (bx - ax) / length * width / 2
+        quad(
+            Vec3(ax + sx, y, az + sz),
+            Vec3(bx + sx, y, bz + sz),
+            Vec3(bx - sx, y, bz - sz),
+            Vec3(ax - sx, y, az - sz),
+            Vec3(0.0, 1.0, 0.0),
+        )
+    }
+
+    /** A convex polygon given in the xy plane ([outline] as x, y pairs), extruded along z from [z0] to [z1]. */
+    fun extrude(outline: List<Pair<Double, Double>>, z0: Double, z1: Double) {
+        val back = outline.map { Vec3(it.first, it.second, z0) }
+        val front = outline.map { Vec3(it.first, it.second, z1) }
+        for (i in 1 until outline.size - 1) {
+            triangle(front[0], front[i], front[i + 1], Vec3(0.0, 0.0, 1.0))
+            triangle(back[0], back[i], back[i + 1], Vec3(0.0, 0.0, -1.0))
+        }
+        val cx = outline.sumOf { it.first } / outline.size
+        val cy = outline.sumOf { it.second } / outline.size
+        for (i in outline.indices) {
+            val j = (i + 1) % outline.size
+            val outward = Vec3((outline[i].first + outline[j].first) / 2 - cx, (outline[i].second + outline[j].second) / 2 - cy, 0.0)
+            quad(back[i], back[j], front[j], front[i], outward)
+        }
+    }
+
     fun build(): MeshData = MeshData(positions.toFloatArray(), normals.toFloatArray(), IntArray(positions.size / 3) { it })
 }
 

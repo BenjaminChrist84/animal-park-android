@@ -4,6 +4,8 @@ import io.github.benjaminchrist84.animalpark.core.model.Animal
 import io.github.benjaminchrist84.animalpark.core.world3d.GroundPoint
 import io.github.benjaminchrist84.animalpark.core.world3d.IslandLayout
 import io.github.benjaminchrist84.animalpark.core.world3d.StandPlacement
+import io.github.benjaminchrist84.animalpark.core.world3d.park.closestOnSegment
+import io.github.benjaminchrist84.animalpark.core.world3d.park.jettyWalkway
 import kotlin.math.PI
 
 /** What a tap hit on the island. */
@@ -46,13 +48,20 @@ object StandGeometry {
 object IslandPicker {
     private val boxes = IslandLayout.stands.map { it.animal to StandGeometry.hitBox(it) }
 
-    /** The nearest stand hit by [ray], else the ground point (clamped to the walkable area), else `null`. */
+    private val jetty = jettyWalkway()
+
+    /**
+     * The nearest stand hit by [ray], else the ground point on the island, the beach or the jetty, else `null` (the
+     * sea). Like on the web, the ground point is not moved yet: the obstacle map finds the nearest free point.
+     */
     fun pick(ray: Ray): Pick? {
         val stand = boxes
             .mapNotNull { (animal, box) -> Intersections.box(ray, box)?.let { animal to it } }
             .minByOrNull { it.second }
         if (stand != null) return Pick.Stand(stand.first)
         val ground = Intersections.groundPlane(ray) ?: return null
-        return Pick.Ground(Routes.clampToWalkable(ground))
+        val onJetty = ground.distanceTo(closestOnSegment(ground, jetty.a, jetty.b)) <= jetty.halfWidth
+        if (ground.length > IslandLayout.BEACH_RADIUS && !onJetty) return null
+        return Pick.Ground(ground)
     }
 }
