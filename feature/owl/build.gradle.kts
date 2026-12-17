@@ -8,4 +8,6 @@ dependencies {
     implementation(projects.core.sound)
     implementation(projects.core.input)
     implementation(projects.core.ui)
+    implementation(libs.androidx.compose.ui.tooling.preview)
+    debugImplementation(libs.androidx.compose.ui.tooling)
 }

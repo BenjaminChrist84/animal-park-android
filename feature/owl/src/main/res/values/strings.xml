@@ -1,2 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources />
+<resources>
+    <!-- The owl's task prompts (web keys owl.task.*). -->
+    <string name="owl_task_first_letter_picture">Welches Bild fängt mit %1$s an?</string>
+    <string name="owl_task_first_letter">Mit welchem Buchstaben fängt %1$s an?</string>
+    <string name="owl_task_word_to_picture">Welches Bild passt zu diesem Wort?</string>
+    <string name="owl_task_picture_to_word">Welches Wort passt zum Bild?</string>
+    <string name="owl_task_missing_letter">Welcher Buchstabe fehlt bei %1$s?</string>
+    <string name="owl_task_spell">Schreib das Wort %1$s!</string>
+</resources>

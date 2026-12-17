@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -53,6 +54,10 @@ object AnswerTargets {
  * The shared screen of quiz mini-games: a header with "Task x of y", "hear again" and "quit"; the prompt;
  * big answer buttons. Every interaction leaves as a generic [Command] (ADR 0001): an answer is
  * [Command.Select] with [AnswerTargets.of], quit is [Command.Back]; "hear again" is a UI action, not a command.
+ *
+ * Optional per-option tweaks (all default to the plain look): [isOptionEnabled] disables single options
+ * (e.g. used letter tiles), [optionTextStyle] changes the label style (e.g. big pictures), and
+ * [optionModifier] adds a modifier per option (e.g. a shake for a wrong tile).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -64,6 +69,9 @@ fun QuizTaskLayout(
     onCommand: (Command) -> Unit,
     onHearAgain: () -> Unit,
     modifier: Modifier = Modifier,
+    isOptionEnabled: (index: Int) -> Boolean = { true },
+    optionTextStyle: TextStyle? = null,
+    optionModifier: (index: Int) -> Modifier = { Modifier },
     prompt: @Composable () -> Unit,
 ) {
     val compact = isCompactWidth() || isCompactHeight()
@@ -91,11 +99,11 @@ fun QuizTaskLayout(
             options.forEachIndexed { index, option ->
                 BigButton(
                     onClick = { onCommand(Command.Select(AnswerTargets.of(index))) },
-                    enabled = answersEnabled,
+                    enabled = answersEnabled && isOptionEnabled(index),
                     containerColor = AnswerButtonColors[index % AnswerButtonColors.size],
-                    modifier = Modifier.widthIn(min = 120.dp),
+                    modifier = optionModifier(index).widthIn(min = 120.dp),
                 ) {
-                    Text(option, style = MaterialTheme.typography.headlineLarge)
+                    Text(option, style = optionTextStyle ?: MaterialTheme.typography.headlineLarge)
                 }
             }
         }
