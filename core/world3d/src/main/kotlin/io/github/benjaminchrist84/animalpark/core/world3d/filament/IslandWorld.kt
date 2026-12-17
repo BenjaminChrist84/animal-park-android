@@ -1,6 +1,8 @@
 package io.github.benjaminchrist84.animalpark.core.world3d.filament
 
 import android.content.res.AssetManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.os.SystemClock
 import android.util.Log
 import com.google.android.filament.Camera
@@ -33,8 +35,10 @@ import io.github.benjaminchrist84.animalpark.core.world3d.math.Vec3
 import io.github.benjaminchrist84.animalpark.core.world3d.math.Yaw
 import io.github.benjaminchrist84.animalpark.core.world3d.math.plus
 import io.github.benjaminchrist84.animalpark.core.world3d.math.times
+import io.github.benjaminchrist84.animalpark.core.world3d.mesh.BearColors
 import io.github.benjaminchrist84.animalpark.core.world3d.mesh.GlbFixes
 import io.github.benjaminchrist84.animalpark.core.world3d.mesh.IslandModel
+import io.github.benjaminchrist84.animalpark.core.world3d.mesh.Motion
 import io.github.benjaminchrist84.animalpark.core.world3d.park.IslandPlan
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -67,6 +71,9 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
     private val assetLoader = AssetLoader(engine, materialProvider, EntityManager.get())
     private val resourceLoaders = mutableMapOf<String, ResourceLoader>()
     private val idlers = mutableListOf<Pair<FilamentInstance, Float>>()
+    private var motions: List<Motion> = emptyList()
+    private val movingNodes = HashMap<String, Int>()
+    private val matrix = FloatArray(16)
 
     private var avatarAsset: FilamentAsset? = null
     private var avatarModel: Model? = null
@@ -117,7 +124,7 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
         avatarAsset?.let(::destroyAsset)
         val model = Model.forAvatar(avatar)
         avatarModel = model
-        avatarAsset = loadModel(model.path)
+        avatarAsset = loadModel(model)
     }
 
     fun placeAvatar(position: GroundPoint, heading: Double) {
@@ -126,9 +133,21 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
         setTransform(asset, model, position, heading)
     }
 
-    /** Plays the idle animation of the stand animals and the avatar's idle or walk animation at [time] seconds. */
+    /**
+     * Plays the idle animation of the stand animals, moves the code-built moving parts (squirrel, decoration) and
+     * plays the avatar's idle or walk animation at [time] seconds.
+     */
     fun animate(time: Double, walking: Boolean) {
         for ((instance, offset) in idlers) animate(instance, IDLE, time + offset)
+        val tm = engine.transformManager
+        for (motion in motions) {
+            motion.update(time) { name, local ->
+                val entity = movingNodes[name] ?: return@update
+                local.columnMajorInto(matrix)
+                // Instances can change when other components are created, so look it up each time.
+                tm.setTransform(tm.getInstance(entity), matrix)
+            }
+        }
         avatarAsset?.instance?.let { animate(it, if (walking) WALK else IDLE, time) }
     }
 
@@ -158,20 +177,26 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
     // --- Loading -------------------------------------------------------------------------------------------------
 
     private fun loadIsland() {
-        val island = assetLoader.createAsset(direct(files.island))
+        val island = assetLoader.createAsset(direct(files.island.bytes))
         if (island == null) {
             Log.e(TAG, "Could not create the island asset")
         } else {
             finishLoading(island, resourceLoader("generated"))
+            findMovingNodes(island)
         }
 
         for (stand in IslandLayout.stands) {
             val model = Model.forStand(stand.animal) ?: continue
-            val asset = loadModel(model.path) ?: continue
+            val asset = loadModel(model) ?: continue
             val yaw = stand.rotationY
             val offset = Yaw.rotate(0.0, StandGeometry.ANIMAL_Z, yaw)
             setTransform(asset, model, stand.position + offset, yaw)
             idlers += asset.instance to stand.angle.toFloat() / 90f
+            // Like the web's model slots: the code-built stand-in goes once the model is there.
+            if (island != null && stand.animal in IslandModel.cubePetAnimals) {
+                val placeholder = island.getFirstEntityByName(IslandModel.placeholderNode(stand.animal))
+                if (placeholder != 0) scene.remove(placeholder)
+            }
         }
 
         loadDecoration()
@@ -202,14 +227,30 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
         }
     }
 
-    private fun loadModel(path: String): FilamentAsset? {
-        val bytes = files.models[path] ?: return null
+    /** The entities of the island's nodes that move (see [IslandModel.Built.motions]), by name. */
+    private fun findMovingNodes(island: FilamentAsset) {
+        motions = files.island.motions
+        val names = mutableSetOf<String>()
+        // Collect the names the motions set, by running them once.
+        for (motion in motions) motion.update(0.0) { name, _ -> names += name }
+        for (name in names) {
+            val entity = island.getFirstEntityByName(name)
+            if (entity == 0) {
+                Log.e(TAG, "Moving node $name not found")
+                continue
+            }
+            movingNodes[name] = entity
+        }
+    }
+
+    private fun loadModel(model: Model): FilamentAsset? {
+        val bytes = files.models[model.path] ?: return null
         val asset = assetLoader.createAsset(direct(bytes))
         if (asset == null) {
-            Log.e(TAG, "Could not load $path")
+            Log.e(TAG, "Could not load ${model.path}")
             return null
         }
-        finishLoading(asset, resourceLoader(path.substringBeforeLast('/')))
+        finishLoading(asset, resourceLoader(model.atlas))
         return asset
     }
 
@@ -254,7 +295,7 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
     // --- Transforms and animation --------------------------------------------------------------------------------
 
     private fun setTransform(asset: FilamentAsset, model: Model, position: GroundPoint, yaw: Double) {
-        setTransform(asset.root, asset, model.height, position, yaw, y = 0.0)
+        setTransform(asset.root, asset, model.height, position, yaw, y = model.feet)
     }
 
     /** Places [root] at [position], turned by [yaw] and scaled by [scale] (the model's own origin stays). */
@@ -303,8 +344,17 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
         }
     }
 
-    /** A Kenney model and how tall it stands on the island. */
-    private data class Model(val path: String, val height: Double) {
+    /**
+     * A Kenney model and how tall it stands on the island; [atlas] names the colour atlas it is loaded with (its
+     * folder, or a recoloured copy).
+     */
+    private data class Model(
+        val path: String,
+        val height: Double,
+        val atlas: String = path.substringBeforeLast('/'),
+        /** Where its feet are: on the ground, or on the stand's step ([IslandModel.STEP_HEIGHT]). */
+        val feet: Double = 0.0,
+    ) {
         companion object {
             fun forAvatar(avatar: Avatar) = when (avatar) {
                 Avatar.GIRL -> Model("models/characters/character-female-b.glb", 1.45)
@@ -313,23 +363,38 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
                 Avatar.FOX -> Model("models/pets/animal-fox.glb", 1.15)
             }
 
-            /** Grown-up animals with a Kenney model; the others are placeholders in [IslandModel]. */
+            /**
+             * Grown-up animals with a Kenney model; the others are built in code in [IslandModel]. The heights of
+             * the newer Cube Pets follow the web's scale (elephant 1.05, the others 1) times the model's height, and
+             * like on the web they stand on a step behind the counter.
+             */
             fun forStand(animal: Animal) = when (animal) {
                 Animal.FOX -> Model("models/pets/animal-fox.glb", 1.8)
                 Animal.BEE -> Model("models/pets/animal-bee.glb", 1.8)
                 Animal.RABBIT -> Model("models/pets/animal-bunny.glb", 1.9)
-                Animal.BEAR -> Model("models/pets/animal-polar.glb", 1.8)
+                // The polar bear, recoloured brown like on the web (BearColors).
+                Animal.BEAR -> Model("models/pets/animal-polar.glb", 1.8, atlas = BROWN_BEAR_ATLAS)
+                Animal.ELEPHANT -> Model("models/pets/animal-elephant.glb", 1.8, feet = IslandModel.STEP_HEIGHT)
+                Animal.PARROT -> Model("models/pets/animal-parrot.glb", 1.55, feet = IslandModel.STEP_HEIGHT)
+                Animal.BEAVER -> Model("models/pets/animal-beaver.glb", 1.62, feet = IslandModel.STEP_HEIGHT)
+                Animal.PENGUIN -> Model("models/pets/animal-penguin.glb", 1.71, feet = IslandModel.STEP_HEIGHT)
+                Animal.DOG -> Model("models/pets/animal-dog.glb", 1.7, feet = IslandModel.STEP_HEIGHT)
                 else -> null
             }
+
+            const val BROWN_BEAR_ATLAS = "models/pets#brown-bear"
         }
     }
 
     /** Everything read from the assets and built in memory before the Filament objects are made. */
-    private class ModelFiles(val island: ByteArray, val models: Map<String, ByteArray>, val colormaps: Map<String, ByteArray>) {
+    private class ModelFiles(val island: IslandModel.Built, val models: Map<String, ByteArray>, val colormaps: Map<String, ByteArray>) {
         companion object {
             fun read(assets: AssetManager): ModelFiles {
                 val start = SystemClock.elapsedRealtime()
-                val island = IslandModel.build()
+                val atlas = DecorAtlasPainter.paint()
+                val atlasDone = SystemClock.elapsedRealtime()
+                val island = IslandModel.build(atlas)
+                val islandDone = SystemClock.elapsedRealtime()
                 val paths = Avatar.entries.map { Model.forAvatar(it).path } +
                     IslandLayout.stands.mapNotNull { Model.forStand(it.animal)?.path }
                 val models = mutableMapOf<String, ByteArray>()
@@ -340,10 +405,31 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
                 val colormaps = models.keys.map { it.substringBeforeLast('/') }.distinct()
                     .mapNotNull { folder -> readAsset(assets, "$folder/$COLORMAP", quiet = true)?.let { folder to it } }
                     .toMap()
+                    .toMutableMap()
+                colormaps[Model.BROWN_BEAR_ATLAS] = brownBearAtlas(colormaps.getValue("models/pets"))
                 // The obstacle grid is needed by the first walk: build it here too, off the main thread.
                 IslandPlan.warmUp()
-                Log.i(TAG, "Model files read in ${SystemClock.elapsedRealtime() - start} ms")
+                Log.i(
+                    TAG,
+                    "Model files read in ${SystemClock.elapsedRealtime() - start} ms " +
+                        "(decoration atlas ${atlasDone - start} ms, island ${islandDone - atlasDone} ms)",
+                )
                 return ModelFiles(island, models, colormaps)
+            }
+
+            /** The Cube Pets atlas with the bear's colour columns repainted brown ([BearColors]). */
+            private fun brownBearAtlas(colormap: ByteArray): ByteArray {
+                val decoded = BitmapFactory.decodeByteArray(colormap, 0, colormap.size)
+                val bitmap = decoded.copy(Bitmap.Config.ARGB_8888, true)
+                decoded.recycle()
+                val pixels = IntArray(bitmap.width * bitmap.height)
+                bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+                BearColors.paintBrown(pixels, bitmap.width, bitmap.height)
+                bitmap.setPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+                val out = java.io.ByteArrayOutputStream()
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                bitmap.recycle()
+                return out.toByteArray()
             }
 
             private fun readAsset(assets: AssetManager, path: String, quiet: Boolean = false): ByteArray? = try {

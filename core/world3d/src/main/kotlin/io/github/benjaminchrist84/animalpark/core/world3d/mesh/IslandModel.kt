@@ -45,7 +45,11 @@ object IslandModel {
         Animal.DOG to 0xd9a25c,
     )
 
-    /** Animals that stand at their stand as a code-built placeholder (no Kenney model yet). */
+    /**
+     * Animals that stand at their stand as a simple code-built figure: those without a Kenney model, and (as a
+     * placeholder that the renderer hides once the model has loaded, like the web's model slots) those whose
+     * Cube Pets model comes later ([cubePetAnimals]). The squirrel is built in code in full ([Squirrel]).
+     */
     val placeholderAnimals: Set<Animal> = setOf(
         Animal.OWL,
         Animal.OCTOPUS,
@@ -54,11 +58,18 @@ object IslandModel {
         Animal.ELEPHANT,
         Animal.FROG,
         Animal.PARROT,
-        Animal.SQUIRREL,
         Animal.BEAVER,
         Animal.PENGUIN,
         Animal.DOG,
     )
+
+    /** Animals whose placeholder is a node of its own ([placeholderNode]), to be hidden when the model is there. */
+    val cubePetAnimals: Set<Animal> = setOf(Animal.ELEPHANT, Animal.PARROT, Animal.BEAVER, Animal.PENGUIN, Animal.DOG)
+
+    fun placeholderNode(animal: Animal) = "placeholder-${animal.id}"
+
+    /** The island `.glb` and the movements of its moving parts (the squirrel and the stand decoration). */
+    class Built(val bytes: ByteArray, val motions: List<Motion>)
 
     private const val GRASS = 0x7ccb62
     private val GRASS_PATCHES = listOf(0x8fd472, 0x86cf6a)
@@ -101,9 +112,15 @@ object IslandModel {
     private const val PATH_Y = 0.03
     private const val PLAZA_Y = 0.04
 
-    fun build(): ByteArray {
+    /**
+     * Builds the island. [atlas] is the decoration atlas as a JPEG ([DecorAtlas]); without it, the pictures are
+     * plain light boards (unit tests).
+     */
+    fun build(atlas: ByteArray? = null): Built {
         val glb = GlbBuilder()
         val m = Materials(glb)
+        val pictures = atlas?.let { glb.pictureMaterial("decorAtlas", it, "image/jpeg") } ?: m[SIGN]
+        val motions = mutableListOf<Motion>()
         val stands = IslandLayout.stands
         val furniture = placeFurniture(stands)
         // The grass patches and the flower beds draw from the island's random numbers in the web's order.
@@ -125,13 +142,35 @@ object IslandModel {
             val roof = m[roofColors.getValue(stand.animal)]
             val stripe = m[stripeColors[stand.animal] ?: roofColors.getValue(stand.animal)]
             val parts = stall(m, roof, stripe).toMutableList()
-            if (stand.animal in placeholderAnimals) parts += placeholder(stand.animal, m)
-            glb.node(
-                "stand-${stand.animal.id}",
-                glb.mesh("stand-${stand.animal.id}", parts),
+            val animal = stand.animal
+            if (animal in placeholderAnimals && animal !in cubePetAnimals) parts += placeholder(animal, m)
+            val decor = StandDecor.build(animal)
+            if (decor != null) parts += decor.parts.build(m::get, pictures)
+            if (animal == Animal.SQUIRREL || animal in cubePetAnimals) parts += step(m)
+            val standNode = glb.node(
+                "stand-${animal.id}",
+                glb.mesh("stand-${animal.id}", parts),
                 translation = Vec3.onGround(stand.position),
                 yaw = stand.rotationY,
             )
+            if (animal in cubePetAnimals) {
+                glb.node(placeholderNode(animal), glb.mesh(placeholderNode(animal), placeholder(animal, m)), Affine.IDENTITY, standNode)
+            }
+            val moving = buildList {
+                if (animal == Animal.SQUIRREL) {
+                    addAll(Squirrel.nodes(Affine.translation(0.0, SQUIRREL_FEET, StandGeometry.ANIMAL_Z)))
+                    motions += Squirrel.SquirrelMotion()
+                }
+                if (decor != null) {
+                    addAll(decor.movers)
+                    motions += decor.motion
+                }
+            }
+            val indices = HashMap<String, Int>()
+            for (node in moving) {
+                val parent = node.parent?.let(indices::getValue) ?: standNode
+                indices[node.name] = glb.node(node.name, glb.mesh(node.name, node.parts.build(m::get, pictures)), node.rest, parent)
+            }
         }
 
         val bench = glb.mesh("bench", bench(m))
@@ -152,7 +191,21 @@ object IslandModel {
             Vec3.onGround(jettyStart, IslandLayout.JETTY_HEIGHT),
             atan2(-jettyStart.x, -jettyStart.z),
         )
-        return glb.build()
+        return Built(glb.build(), motions)
+    }
+
+    /** Like on the web, the squirrel sits at the animal height 0.5 (its stump reaches down onto the step). */
+    private const val SQUIRREL_FEET = 0.5
+
+    /** Height of the step behind the counter that the squirrel and the newer Cube Pets stand on (web: 0.35). */
+    const val STEP_HEIGHT = 0.35
+
+    private fun step(m: Materials): List<Pair<MeshData, Int>> {
+        val step = MeshBuilder().apply {
+            val z = StandGeometry.ANIMAL_Z
+            box(Vec3(-0.8, 0.0, z - 0.55), Vec3(0.8, STEP_HEIGHT, z + 0.55))
+        }
+        return listOf(step.build() to m[DARK_WOOD])
     }
 
     /** Lighter patches on the grass (web `createGrassPatches`): flat heptagons, squashed and turned. */
@@ -264,21 +317,20 @@ object IslandModel {
 
     /** A simple figure for an animal without a model yet, behind the counter and facing the plaza. */
     private fun placeholder(animal: Animal, m: Materials): List<Pair<MeshData, Int>> = when (animal) {
-        Animal.ELEPHANT, Animal.FROG, Animal.PARROT, Animal.SQUIRREL, Animal.BEAVER, Animal.PENGUIN, Animal.DOG ->
+        Animal.ELEPHANT, Animal.FROG, Animal.PARROT, Animal.BEAVER, Animal.PENGUIN, Animal.DOG ->
             spherePlaceholder(animal, m)
         else -> blockPlaceholder(animal, m)
     }
 
     /**
-     * Two stacked spheres with eyes, like the web's placeholders: elephant, frog and parrot, and (until their models
-     * are ported) squirrel, beaver, penguin and dog in their web body colours.
+     * Two stacked spheres with eyes, like the web's first placeholders: the frog, and the stand-in for the elephant,
+     * the parrot, the beaver, the penguin and the dog until their Cube Pets model has loaded.
      */
     private fun spherePlaceholder(animal: Animal, m: Materials): List<Pair<MeshData, Int>> {
         val z = StandGeometry.ANIMAL_Z
         val color = when (animal) {
             Animal.ELEPHANT -> 0x9aa5b4
             Animal.FROG -> 0x4fae45
-            Animal.SQUIRREL -> 0xc8642a
             Animal.BEAVER -> 0x8b5a2b
             Animal.PENGUIN -> 0x27344d
             Animal.DOG -> 0xd9a25c
@@ -310,14 +362,10 @@ object IslandModel {
                 accent.cylinder(0.1, headY - 0.12, headY + 0.02, 6, cz = z + 0.5, topRadius = 0.02)
                 0xf59a23
             }
-            Animal.SQUIRREL, Animal.BEAVER, Animal.DOG -> {
+            Animal.BEAVER, Animal.DOG -> {
                 // Two ears on top of the head.
                 for (side in listOf(-1.0, 1.0)) accent.sphere(Vec3(side * 0.26, headY + 0.36, z + 0.05), 0.13, 8, 6)
-                when (animal) {
-                    Animal.SQUIRREL -> 0x9c4a1c
-                    Animal.BEAVER -> 0x6b4423
-                    else -> 0x8a5a33
-                }
+                if (animal == Animal.BEAVER) 0x6b4423 else 0x8a5a33
             }
             else -> 0xf47fb0
         }

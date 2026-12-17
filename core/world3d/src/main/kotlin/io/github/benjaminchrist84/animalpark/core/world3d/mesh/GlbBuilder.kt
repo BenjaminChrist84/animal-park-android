@@ -10,7 +10,7 @@ import kotlin.math.pow
 import kotlin.math.sin
 
 /** Flat-shaded triangles: three floats per position and normal, one index per corner. */
-class MeshData(val positions: FloatArray, val normals: FloatArray, val indices: IntArray) {
+class MeshData(val positions: FloatArray, val normals: FloatArray, val indices: IntArray, val uvs: FloatArray? = null) {
     val vertexCount: Int get() = positions.size / 3
 }
 
@@ -21,23 +21,61 @@ class MeshData(val positions: FloatArray, val normals: FloatArray, val indices: 
 class MeshBuilder {
     private val positions = ArrayList<Float>()
     private val normals = ArrayList<Float>()
+    private val uvs = ArrayList<Float>()
+
+    /** Applied to every corner (and outward hint) added from now on; `null` keeps the coordinates as given. */
+    var transform: Affine? = null
 
     fun triangle(a: Vec3, b: Vec3, c: Vec3, outward: Vec3) {
-        var normal = (b - a) cross (c - a)
-        val (second, third) = if (normal dot outward < 0) {
-            normal = normal * -1.0
-            c to b
+        val t = transform
+        if (t != null) {
+            addTriangle(t.point(a), t.point(b), t.point(c), t.direction(outward), null)
         } else {
-            b to c
+            addTriangle(a, b, c, outward, null)
         }
+    }
+
+    /** A triangle seen from both sides (two faces), e.g. a pennant. */
+    fun doubleSidedTriangle(a: Vec3, b: Vec3, c: Vec3) {
+        val n = (b - a) cross (c - a)
+        triangle(a, b, c, n)
+        triangle(a, b, c, n * -1.0)
+    }
+
+    /**
+     * A flat picture: a [width] × [height] rectangle in the xy plane around the origin, facing +z, with texture
+     * coordinates [u0]..[u1] × [v0]..[v1] (glTF: v grows downwards in the image).
+     */
+    fun picture(width: Double, height: Double, u0: Double, v0: Double, u1: Double, v1: Double) {
+        val w = width / 2
+        val h = height / 2
+        val corners = listOf(Vec3(-w, -h, 0.0), Vec3(w, -h, 0.0), Vec3(w, h, 0.0), Vec3(-w, h, 0.0))
+        val uv = listOf(u0 to v1, u1 to v1, u1 to v0, u0 to v0)
+        val t = transform ?: Affine.IDENTITY
+        val p = corners.map(t::point)
+        val outward = t.direction(Vec3(0.0, 0.0, 1.0))
+        addTriangle(p[0], p[1], p[2], outward, listOf(uv[0], uv[1], uv[2]))
+        addTriangle(p[0], p[2], p[3], outward, listOf(uv[0], uv[2], uv[3]))
+    }
+
+    private fun addTriangle(a: Vec3, b: Vec3, c: Vec3, outward: Vec3, uv: List<Pair<Double, Double>>?) {
+        var normal = (b - a) cross (c - a)
+        val flipped = normal dot outward < 0
+        if (flipped) normal = normal * -1.0
+        val corners = if (flipped) listOf(a, c, b) else listOf(a, b, c)
+        val cornerUvs = uv?.let { if (flipped) listOf(it[0], it[2], it[1]) else it }
         val n = normal.normalized()
-        for (p in listOf(a, second, third)) {
+        corners.forEachIndexed { i, p ->
             positions += p.x.toFloat()
             positions += p.y.toFloat()
             positions += p.z.toFloat()
             normals += n.x.toFloat()
             normals += n.y.toFloat()
             normals += n.z.toFloat()
+            if (cornerUvs != null) {
+                uvs += cornerUvs[i].first.toFloat()
+                uvs += cornerUvs[i].second.toFloat()
+            }
         }
     }
 
@@ -68,6 +106,7 @@ class MeshBuilder {
         cx: Double = 0.0,
         cz: Double = 0.0,
         topRadius: Double = radius,
+        bottomCap: Boolean = false,
     ) {
         for (i in 0 until segments) {
             val a0 = 2 * Math.PI * i / segments
@@ -79,6 +118,7 @@ class MeshBuilder {
             val mid = (a0 + a1) / 2
             quad(b0, b1, t1, t0, Vec3(cos(mid), 0.0, sin(mid)))
             if (topRadius > 0) triangle(Vec3(cx, top, cz), t0, t1, Vec3(0.0, 1.0, 0.0))
+            if (bottomCap && radius > 0) triangle(Vec3(cx, bottom, cz), b0, b1, Vec3(0.0, -1.0, 0.0))
         }
     }
 
@@ -111,10 +151,14 @@ class MeshBuilder {
         }
     }
 
-    /** A low-poly UV sphere around [center] ([segments] around, [rings] from pole to pole). */
-    fun sphere(center: Vec3, radius: Double, segments: Int = 10, rings: Int = 6, scaleY: Double = 1.0) {
+    /**
+     * A low-poly UV sphere around [center] ([segments] around, [rings] from pole to pole); with [upperHalf] only the
+     * dome above the centre (like three.js with `thetaLength = PI / 2`, [rings] then counts the dome's rings).
+     */
+    fun sphere(center: Vec3, radius: Double, segments: Int = 10, rings: Int = 6, scaleY: Double = 1.0, upperHalf: Boolean = false) {
+        val span = if (upperHalf) Math.PI / 2 else Math.PI
         fun at(ring: Int, segment: Int): Vec3 {
-            val polar = Math.PI * ring / rings
+            val polar = span * ring / rings
             val azimuth = 2 * Math.PI * segment / segments
             return Vec3(
                 center.x + sin(polar) * cos(azimuth) * radius,
@@ -130,7 +174,7 @@ class MeshBuilder {
                 val d = at(r + 1, s)
                 val outward = (a + b + c + d) * 0.25 - center
                 if (r > 0) triangle(a, b, c, outward)
-                if (r < rings - 1) triangle(a, c, d, outward)
+                if (r < rings - 1 || upperHalf) triangle(a, c, d, outward)
             }
         }
     }
@@ -177,18 +221,94 @@ class MeshBuilder {
         }
     }
 
-    fun build(): MeshData = MeshData(positions.toFloatArray(), normals.toFloatArray(), IntArray(positions.size / 3) { it })
+    /** A torus around the z axis in the xy plane (three.js `TorusGeometry`), [arc] radians of it. */
+    fun torus(radius: Double, tube: Double, radialSegments: Int, tubularSegments: Int, arc: Double = 2 * Math.PI) {
+        fun at(i: Int, j: Int): Vec3 {
+            val u = arc * i / tubularSegments
+            val v = 2 * Math.PI * j / radialSegments
+            val r = radius + tube * cos(v)
+            return Vec3(r * cos(u), r * sin(u), tube * sin(v))
+        }
+        for (i in 0 until tubularSegments) {
+            for (j in 0 until radialSegments) {
+                val a = at(i, j)
+                val b = at(i + 1, j)
+                val c = at(i + 1, j + 1)
+                val d = at(i, j + 1)
+                val mid = arc * (i + 0.5) / tubularSegments
+                val centre = Vec3(radius * cos(mid), radius * sin(mid), 0.0)
+                val outward = (a + b + c + d) * 0.25 - centre
+                quad(a, b, c, d, outward)
+            }
+        }
+    }
+
+    /** An icosphere of [radius] around the origin, subdivided [detail] times (three.js `IcosahedronGeometry`). */
+    fun icosphere(radius: Double, detail: Int = 1) {
+        for ((a, b, c) in icosphereFaces(detail)) triangle(a * radius, b * radius, c * radius, (a + b + c) * (1.0 / 3))
+    }
+
+    /** A capsule along y around the origin: a cylinder of [length] with half spheres on both ends. */
+    fun capsule(radius: Double, length: Double, segments: Int = 8) {
+        cylinder(radius, -length / 2, length / 2, segments)
+        sphere(Vec3(0.0, length / 2, 0.0), radius, segments, 3, upperHalf = true)
+        // The lower cap: the upper half mirrored by a turn around x.
+        val saved = transform
+        transform = (saved ?: Affine.IDENTITY) * Affine.rotationX(Math.PI)
+        sphere(Vec3(0.0, length / 2, 0.0), radius, segments, 3, upperHalf = true)
+        transform = saved
+    }
+
+    fun build(): MeshData = MeshData(
+        positions.toFloatArray(),
+        normals.toFloatArray(),
+        IntArray(positions.size / 3) { it },
+        if (uvs.isEmpty()) null else uvs.toFloatArray(),
+    )
+
+    private companion object {
+        private val faceCache = HashMap<Int, List<Triple<Vec3, Vec3, Vec3>>>()
+
+        fun icosphereFaces(detail: Int): List<Triple<Vec3, Vec3, Vec3>> = synchronized(faceCache) {
+            faceCache.getOrPut(detail) {
+                val t = (1 + kotlin.math.sqrt(5.0)) / 2
+                val v = listOf(
+                    Vec3(-1.0, t, 0.0), Vec3(1.0, t, 0.0), Vec3(-1.0, -t, 0.0), Vec3(1.0, -t, 0.0),
+                    Vec3(0.0, -1.0, t), Vec3(0.0, 1.0, t), Vec3(0.0, -1.0, -t), Vec3(0.0, 1.0, -t),
+                    Vec3(t, 0.0, -1.0), Vec3(t, 0.0, 1.0), Vec3(-t, 0.0, -1.0), Vec3(-t, 0.0, 1.0),
+                ).map { it.normalized() }
+                val idx = intArrayOf(
+                    0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8,
+                    3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1,
+                )
+                var faces = (idx.indices step 3).map { Triple(v[idx[it]], v[idx[it + 1]], v[idx[it + 2]]) }
+                repeat(detail) {
+                    faces = faces.flatMap { (a, b, c) ->
+                        val ab = ((a + b) * 0.5).normalized()
+                        val bc = ((b + c) * 0.5).normalized()
+                        val ca = ((c + a) * 0.5).normalized()
+                        listOf(Triple(a, ab, ca), Triple(ab, b, bc), Triple(ca, bc, c), Triple(ab, bc, ca))
+                    }
+                }
+                faces
+            }
+        }
+    }
 }
 
-/** Writes a binary glTF 2.0 (`.glb`) with plain PBR colour materials, meshes and a flat list of nodes. */
+/**
+ * Writes a binary glTF 2.0 (`.glb`) with plain PBR colour materials (and at most one picture texture), meshes and
+ * nodes, which may have children.
+ */
 class GlbBuilder {
     private class Primitive(val mesh: MeshData, val material: Int)
 
-    private class Node(val name: String, val mesh: Int, val translation: Vec3, val yaw: Double, val scale: Double)
+    private class Node(val name: String, val mesh: Int?, val local: Affine, val parent: Int?)
 
     private val materials = ArrayList<String>()
     private val meshes = ArrayList<Pair<String, List<Primitive>>>()
     private val nodes = ArrayList<Node>()
+    private var image: Pair<ByteArray, String>? = null
 
     /** A matte material; [srgb] is a colour like 0xc0392b, converted to linear for glTF. */
     fun material(name: String, srgb: Int, roughness: Double = 0.9): Int {
@@ -200,14 +320,35 @@ class GlbBuilder {
         return materials.lastIndex
     }
 
+    /** A matte material showing the image [bytes] ([mimeType] `image/png` or `image/jpeg`); only one per file. */
+    fun pictureMaterial(name: String, bytes: ByteArray, mimeType: String, roughness: Double = 0.85): Int {
+        check(image == null) { "Only one picture texture per file" }
+        image = bytes to mimeType
+        materials += """{"name":"$name","pbrMetallicRoughness":{"baseColorTexture":{"index":0},""" +
+            """"metallicFactor":0,"roughnessFactor":${f(roughness)}}}"""
+        return materials.lastIndex
+    }
+
     /** A mesh made of [parts], each a triangle set with a material index; returns the mesh index. */
     fun mesh(name: String, parts: List<Pair<MeshData, Int>>): Int {
         meshes += name to parts.filter { it.first.vertexCount > 0 }.map { Primitive(it.first, it.second) }
         return meshes.lastIndex
     }
 
-    fun node(name: String, mesh: Int, translation: Vec3 = Vec3(0.0, 0.0, 0.0), yaw: Double = 0.0, scale: Double = 1.0) {
-        nodes += Node(name, mesh, translation, yaw, scale)
+    /** A node placed at [translation], turned by [yaw] around y and scaled; returns the node index. */
+    fun node(
+        name: String,
+        mesh: Int?,
+        translation: Vec3 = Vec3(0.0, 0.0, 0.0),
+        yaw: Double = 0.0,
+        scale: Double = 1.0,
+        parent: Int? = null,
+    ): Int = node(name, mesh, Affine.compose(translation, Vec3(0.0, yaw, 0.0), Vec3(scale, scale, scale)), parent)
+
+    /** A node with the local matrix [local] under [parent] (a scene root without one); returns the node index. */
+    fun node(name: String, mesh: Int?, local: Affine, parent: Int? = null): Int {
+        nodes += Node(name, mesh, local, parent)
+        return nodes.lastIndex
     }
 
     fun build(): ByteArray {
@@ -215,24 +356,25 @@ class GlbBuilder {
         val bufferViews = ArrayList<String>()
         val accessors = ArrayList<String>()
 
-        fun addView(bytes: ByteArray, target: Int): Int {
+        fun addView(bytes: ByteArray, target: Int?): Int {
             val offset = binary.size()
             binary.write(bytes)
             while (binary.size() % 4 != 0) binary.write(0)
-            bufferViews += """{"buffer":0,"byteOffset":$offset,"byteLength":${bytes.size},"target":$target}"""
+            val targetJson = target?.let { ""","target":$it""" } ?: ""
+            bufferViews += """{"buffer":0,"byteOffset":$offset,"byteLength":${bytes.size}$targetJson}"""
             return bufferViews.lastIndex
         }
 
-        fun addVec3(values: FloatArray, withBounds: Boolean): Int {
+        fun addFloats(values: FloatArray, size: Int, type: String, withBounds: Boolean): Int {
             val view = addView(floatBytes(values), ARRAY_BUFFER)
             val bounds = if (withBounds) {
-                val min = FloatArray(3) { axis -> (axis until values.size step 3).minOf { values[it] } }
-                val max = FloatArray(3) { axis -> (axis until values.size step 3).maxOf { values[it] } }
+                val min = FloatArray(size) { axis -> (axis until values.size step size).minOf { values[it] } }
+                val max = FloatArray(size) { axis -> (axis until values.size step size).maxOf { values[it] } }
                 ""","min":[${min.joinToString(",") { f(it.toDouble()) }}],"max":[${max.joinToString(",") { f(it.toDouble()) }}]"""
             } else {
                 ""
             }
-            accessors += """{"bufferView":$view,"componentType":$FLOAT,"count":${values.size / 3},"type":"VEC3"$bounds}"""
+            accessors += """{"bufferView":$view,"componentType":$FLOAT,"count":${values.size / size},"type":"$type"$bounds}"""
             return accessors.lastIndex
         }
 
@@ -246,24 +388,32 @@ class GlbBuilder {
 
         val meshJson = meshes.map { (name, primitives) ->
             val prims = primitives.joinToString(",") { p ->
-                val position = addVec3(p.mesh.positions, withBounds = true)
-                val normal = addVec3(p.mesh.normals, withBounds = false)
+                val position = addFloats(p.mesh.positions, 3, "VEC3", withBounds = true)
+                val normal = addFloats(p.mesh.normals, 3, "VEC3", withBounds = false)
+                val uv = p.mesh.uvs?.let { ""","TEXCOORD_0":${addFloats(it, 2, "VEC2", withBounds = false)}""" } ?: ""
                 val indices = addIndices(p.mesh.indices)
-                """{"attributes":{"POSITION":$position,"NORMAL":$normal},"indices":$indices,"material":${p.material}}"""
+                """{"attributes":{"POSITION":$position,"NORMAL":$normal$uv},"indices":$indices,"material":${p.material}}"""
             }
             """{"name":"$name","primitives":[$prims]}"""
         }
-        val nodeJson = nodes.map { n ->
-            val half = n.yaw / 2
-            """{"name":"${n.name}","mesh":${n.mesh},"translation":[${f(n.translation.x)},${f(n.translation.y)},${f(n.translation.z)}],""" +
-                """"rotation":[0,${f(sin(half))},0,${f(cos(half))}],"scale":[${f(n.scale)},${f(n.scale)},${f(n.scale)}]}"""
+        val children = nodes.indices.groupBy { nodes[it].parent }
+        val nodeJson = nodes.mapIndexed { i, n ->
+            val mesh = n.mesh?.let { ""","mesh":$it""" } ?: ""
+            val kids = children[i]?.let { ""","children":[${it.joinToString(",")}]""" } ?: ""
+            """{"name":"${n.name}"$mesh,"matrix":[${n.local.columnMajor().joinToString(",") { f(it.toDouble()) }}]$kids}"""
         }
+        val imageJson = image?.let { (bytes, mime) ->
+            val view = addView(bytes, null)
+            """"images":[{"bufferView":$view,"mimeType":"$mime"}],"samplers":[{"magFilter":9729,"minFilter":9987,""" +
+                """"wrapS":33071,"wrapT":33071}],"textures":[{"sampler":0,"source":0}],"""
+        } ?: ""
         val json = buildString {
             append("""{"asset":{"version":"2.0","generator":"animalpark-world3d"},"scene":0,""")
-            append(""""scenes":[{"nodes":[${nodes.indices.joinToString(",")}]}],""")
+            append(""""scenes":[{"nodes":[${(children[null] ?: emptyList()).joinToString(",")}]}],""")
             append(""""nodes":[${nodeJson.joinToString(",")}],""")
             append(""""meshes":[${meshJson.joinToString(",")}],""")
             append(""""materials":[${materials.joinToString(",")}],""")
+            append(imageJson)
             append(""""accessors":[${accessors.joinToString(",")}],""")
             append(""""bufferViews":[${bufferViews.joinToString(",")}],""")
             append(""""buffers":[{"byteLength":${binary.size()}}]}""")
