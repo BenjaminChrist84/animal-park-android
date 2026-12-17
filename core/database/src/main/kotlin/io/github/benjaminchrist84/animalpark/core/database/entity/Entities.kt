@@ -89,3 +89,26 @@ data class CourseRecordEntity(
     val done: Boolean,
     @ColumnInfo(name = "best_carrots") val bestCarrots: Int,
 )
+
+/**
+ * When a profile last ended a round with one animal, in milliseconds since 1970 (the parent area's "last played").
+ * Written by `applyRoundResult`; profiles from before this table have no rows and read as never played.
+ */
+@Entity(
+    tableName = "last_played",
+    primaryKeys = ["profile_id", "animal"],
+    foreignKeys = [
+        ForeignKey(
+            entity = ProfileEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["profile_id"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("profile_id")],
+)
+data class LastPlayedEntity(
+    @ColumnInfo(name = "profile_id") val profileId: Long,
+    val animal: String,
+    @ColumnInfo(name = "played_at") val playedAt: Long,
+)

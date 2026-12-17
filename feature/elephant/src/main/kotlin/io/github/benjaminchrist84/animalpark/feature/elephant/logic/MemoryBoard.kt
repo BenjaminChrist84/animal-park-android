@@ -34,8 +34,7 @@ sealed interface TurnOutcome {
 /**
  * One memory board of the elephant (web `memory.js`): cards lie face down, two are turned over per try.
  * A try that finds no pair is a mistake only if the child could have known better (see [MistakeReason]);
- * a try counts at most one mistake. The board is completed when all pairs are found with at most
- * [MAX_MISTAKES] mistakes.
+ * a try counts at most one mistake. A board is one part of a [MemoryRound], which judges the mistakes.
  */
 class MemoryBoard(val cards: List<MemoryCard>) {
     private val seen = mutableSetOf<Int>()
@@ -87,15 +86,60 @@ class MemoryBoard(val cards: List<MemoryCard>) {
         if (openCards.size == 2) openCards.clear()
     }
 
-    fun result(): RoundResult {
-        check(finished) { "Board is not finished yet" }
-        return RoundResult(completed = mistakes <= MAX_MISTAKES, mistakes = mistakes, total = pairs)
+    private fun partnerOf(id: Int): Int = cards.first { it.id != id && it.picture == cards[id].picture }.id
+}
+
+/**
+ * A memory round (web `createMemoryRound`): the boards of [decks] (one list of cards each), played one after the
+ * other. Its mistakes are counted over the whole round, and it is completed when all boards are cleared with at
+ * most [MAX_MISTAKES_PER_BOARD] mistakes for each board it has: the user's "up to 3 mistakes still earn a star"
+ * was set for a round of one board, and a round of three small boards should not be stricter than one of a single
+ * board. A slip on one board can be made up for on the next.
+ */
+class MemoryRound(private val decks: List<List<MemoryCard>>) {
+    init {
+        require(decks.isNotEmpty()) { "A memory round needs at least one board" }
     }
 
-    private fun partnerOf(id: Int): Int = cards.first { it.id != id && it.picture == cards[id].picture }.id
+    /** The index of the current board. */
+    var index: Int = 0
+        private set
+
+    var board: MemoryBoard = MemoryBoard(decks[0])
+        private set
+
+    /** Mistakes on the boards already cleared. */
+    private var earlierMistakes = 0
+
+    val boardCount: Int get() = decks.size
+    val cards: List<MemoryCard> get() = decks[index]
+    val mistakes: Int get() = earlierMistakes + board.mistakes
+    val allowed: Int = allowedMistakes(decks.size)
+    private val total: Int = decks.sumOf { it.size / 2 }
+
+    /** The current board is cleared and another one follows. */
+    val hasNextBoard: Boolean get() = board.finished && index < decks.size - 1
+    val finished: Boolean get() = board.finished && index == decks.size - 1
+
+    /** Moves on to the next board once the current one is cleared. */
+    fun nextBoard(): MemoryBoard {
+        check(hasNextBoard) { "No next board yet" }
+        earlierMistakes += board.mistakes
+        index++
+        board = MemoryBoard(decks[index])
+        return board
+    }
+
+    fun result(): RoundResult {
+        check(finished) { "Round is not finished yet" }
+        val mistakes = mistakes
+        return RoundResult(completed = mistakes <= allowed, mistakes = mistakes, total = total)
+    }
 
     companion object {
-        const val MAX_MISTAKES = 3
+        const val MAX_MISTAKES_PER_BOARD = 3
+
+        fun allowedMistakes(boardCount: Int): Int = MAX_MISTAKES_PER_BOARD * boardCount
     }
 }
 

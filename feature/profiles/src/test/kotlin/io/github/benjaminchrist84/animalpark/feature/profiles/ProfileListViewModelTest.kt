@@ -79,7 +79,7 @@ class ProfileListViewModelTest {
     fun `a wrong parent gate answer clears the field and does not delete`() = runTest {
         viewModel.requestDelete(mia)
         viewModel.onGateInput("1")
-        viewModel.confirmDelete()
+        viewModel.confirmGate(onOpenParentArea = { error("must not open") })
         val gate = viewModel.gate.value!!
         assertTrue(gate.wrong)
         assertEquals("", gate.input)
@@ -92,9 +92,24 @@ class ProfileListViewModelTest {
         val task = viewModel.gate.value!!.task
         assertTrue(task.a in 6..9 && task.b in 6..9)
         viewModel.onGateInput("${task.answer}")
-        viewModel.confirmDelete()
+        viewModel.confirmGate(onOpenParentArea = { error("must not open") })
         assertNull(viewModel.gate.value)
         assertTrue(profiles.list.value.isEmpty())
+    }
+
+    @Test
+    fun `the parent area opens only behind the parent gate`() = runTest {
+        var opened = 0
+        viewModel.requestParentArea()
+        assertEquals(GatePurpose.OpenParentArea, viewModel.gate.value!!.purpose)
+        viewModel.onGateInput("1")
+        viewModel.confirmGate { opened++ }
+        assertEquals(0, opened)
+        viewModel.onGateInput("${viewModel.gate.value!!.task.answer}")
+        viewModel.confirmGate { opened++ }
+        assertEquals(1, opened)
+        assertNull(viewModel.gate.value)
+        assertEquals(listOf(mia), profiles.list.value)
     }
 
     @Test

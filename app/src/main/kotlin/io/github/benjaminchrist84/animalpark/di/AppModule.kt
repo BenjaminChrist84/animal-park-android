@@ -18,6 +18,7 @@ import io.github.benjaminchrist84.animalpark.feature.frog.frogModule
 import io.github.benjaminchrist84.animalpark.feature.island.islandModule
 import io.github.benjaminchrist84.animalpark.feature.octopus.octopusModule
 import io.github.benjaminchrist84.animalpark.feature.owl.owlModule
+import io.github.benjaminchrist84.animalpark.feature.parentarea.parentAreaModule
 import io.github.benjaminchrist84.animalpark.feature.parrot.parrotModule
 import io.github.benjaminchrist84.animalpark.feature.penguin.penguinModule
 import io.github.benjaminchrist84.animalpark.feature.profiles.profilesModule
@@ -44,6 +45,7 @@ val appModule = module {
         soundModule,
         dataModule,
         profilesModule,
+        parentAreaModule,
         islandModule,
         foxModule,
         owlModule,

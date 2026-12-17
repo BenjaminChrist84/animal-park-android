@@ -36,9 +36,13 @@ object ElephantPictures {
 
     fun kindOf(id: String): PictureKind? = KINDS.entries.firstOrNull { id in it.value }?.key
 
-    /** [count] different pictures: of one random kind when [sameKind], else of all kinds mixed. */
-    fun drawPictures(count: Int, sameKind: Boolean, random: Random): List<String> {
+    /**
+     * [count] different pictures: of one random kind when [sameKind], else of all kinds mixed. Pictures in
+     * [avoid] are left out as long as enough others remain.
+     */
+    fun drawPictures(count: Int, sameKind: Boolean, random: Random, avoid: Collection<String> = emptyList()): List<String> {
         val pool = if (sameKind) KINDS.getValue(random.pick(KINDS.keys.toList())) else ALL
-        return random.shuffled(pool).take(count)
+        val fresh = pool.filter { it !in avoid }
+        return random.shuffled(if (fresh.size >= count) fresh else pool).take(count)
     }
 }

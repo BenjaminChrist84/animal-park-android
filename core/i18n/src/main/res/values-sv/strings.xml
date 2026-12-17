@@ -28,6 +28,9 @@
     <string name="parentGate_confirm">Ta bort</string>
     <string name="parentGate_cancel">Avbryt</string>
     <string name="parentGate_wrong">Det stämmer tyvärr inte.</string>
+    <string name="parentGate_openParents">Öppna föräldrasidan?</string>
+    <string name="parentGate_open">Öppna</string>
+    <string name="profiles_parents">För föräldrar</string>
     <string name="hud_switchProfile">Byt profil</string>
     <string name="hud_language">Byt språk</string>
     <string name="hud_sound">Ljud på eller av</string>

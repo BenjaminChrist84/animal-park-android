@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="parents_title">För föräldrar</string>
+    <string name="parents_chooseChild">Välj barn</string>
+    <string name="parents_age">%1$d år</string>
+    <string name="parents_lastPlayed">Senast spelat: %1$s</string>
+    <string name="parents_never">aldrig</string>
+    <string name="parents_today">idag</string>
+    <string name="parents_yesterday">igår</string>
+    <string name="parents_daysAgo">för %1$d dagar sedan</string>
+    <string name="parents_hint">Stjärnor och medaljer hör till den valda avataren (%1$s), nivåerna till barnet. Med − och + ändrar du nivån för varje djur.</string>
+    <string name="parents_stars">⭐ %1$d</string>
+    <string name="parents_starsLabel">%1$d stjärnor</string>
+    <string name="parents_medal">Medalj vunnen</string>
+    <string name="parents_noMedal">Ingen medalj än</string>
+    <string name="parents_step">Nivå %1$d av %2$d</string>
+    <string name="parents_startStep">Startnivå efter ålder</string>
+    <string name="parents_stepDown">%1$s: sänk nivån</string>
+    <string name="parents_stepUp">%1$s: höj nivån</string>
+    <string name="parents_loading">Laddar …</string>
+</resources>

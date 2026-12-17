@@ -61,6 +61,7 @@ dependencies {
     implementation(projects.feature.rooster)
     implementation(projects.feature.squirrel)
     implementation(projects.feature.island)
+    implementation(projects.feature.parentarea)
     implementation(projects.feature.profiles)
 
     implementation(libs.androidx.activity.compose)

@@ -15,6 +15,7 @@ import io.github.benjaminchrist84.animalpark.core.model.Profile
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffect
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffects
 import io.github.benjaminchrist84.animalpark.core.speech.Speech
+import io.github.benjaminchrist84.animalpark.core.speech.awaitAfterSpeech
 import io.github.benjaminchrist84.animalpark.core.ui.messageRes
 import io.github.benjaminchrist84.animalpark.feature.bee.logic.BeePlay
 import io.github.benjaminchrist84.animalpark.feature.bee.logic.BeeSteps
@@ -30,7 +31,6 @@ import io.github.benjaminchrist84.animalpark.feature.bee.logic.Reaction
 import io.github.benjaminchrist84.animalpark.feature.bee.logic.SortTask
 import io.github.benjaminchrist84.animalpark.feature.bee.logic.createBeeTask
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -222,9 +222,10 @@ class BeeGameViewModel(
         later(if (correct) PAUSE_AFTER_CORRECT_MS else PAUSE_AFTER_WRONG_MS)
     }
 
+    /** Moves on once at least [ms] have passed and the voice has finished the feedback (web `afterSpeech`). */
     private fun later(ms: Long) {
         timer = viewModelScope.launch {
-            delay(ms)
+            speech.awaitAfterSpeech(ms)
             val round = round ?: return@launch
             if (round.next()) showTask() else finish(round)
         }

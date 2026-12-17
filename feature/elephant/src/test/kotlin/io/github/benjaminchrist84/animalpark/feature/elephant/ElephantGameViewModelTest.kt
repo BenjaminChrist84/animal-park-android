@@ -10,6 +10,8 @@ import io.github.benjaminchrist84.animalpark.core.model.Language
 import io.github.benjaminchrist84.animalpark.core.model.Profile
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffect
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffects
+import io.github.benjaminchrist84.animalpark.core.speech.SPEECH_BREATH_MS
+import io.github.benjaminchrist84.animalpark.core.speech.SPEECH_POLL_MS
 import io.github.benjaminchrist84.animalpark.core.speech.Speech
 import io.github.benjaminchrist84.animalpark.feature.elephant.logic.ElephantTarget
 import kotlinx.coroutines.Dispatchers
@@ -42,6 +44,9 @@ class ElephantGameViewModelTest {
     private val sounds = mutableListOf<SoundEffect>()
     private val spoken = mutableListOf<String>()
 
+    /** The voice reads until this virtual time (web `speech.speaking`). */
+    private var speakingUntil = 0L
+
     @BeforeTest
     fun setUp() = Dispatchers.setMain(dispatcher)
 
@@ -62,6 +67,7 @@ class ElephantGameViewModelTest {
                     spoken += text
                 }
                 override fun stop() = Unit
+                override val isSpeaking: Boolean get() = testScheduler.currentTime < speakingUntil
             },
             object : SoundEffects {
                 override val muted: StateFlow<Boolean> = MutableStateFlow(false)
@@ -83,14 +89,25 @@ class ElephantGameViewModelTest {
 
     private fun ElephantGameViewModel.select(target: ElephantTarget) = onCommand(Command.Select(target.id))
 
+    /** Finds all pairs of the board on show. */
+    private fun ElephantGameViewModel.clearBoard() {
+        val board = assertIs<ElephantStage.Memory>(playing.stage)
+        board.cards.groupBy { it.picture }.values.forEach { (first, second) ->
+            select(ElephantTarget.Card(first.id))
+            select(ElephantTarget.Card(second.id))
+        }
+    }
+
     @Test
-    fun `memory - avoidable mistakes count, up to three still give a star`() = runTest(dispatcher) {
+    fun `memory - several boards, avoidable mistakes count over the round, up to three per board give a star`() = runTest(dispatcher) {
         val vm = viewModel(memory = true)
         val board = assertIs<ElephantStage.Memory>(vm.playing.stage)
+        assertEquals(0 to 3, board.board to board.boards)
+        assertEquals(3, board.pairs)
         val byPicture = board.cards.groupBy { it.picture }.values.map { cards -> cards.map { it.id } }
         val (a, b) = byPicture
-        // A try of two new cards: no mistake. Then the same known card again: a mistake each time.
-        repeat(4) {
+        // A try of two new cards: no mistake. Then the same known cards again: a mistake each time.
+        repeat(5) {
             vm.select(ElephantTarget.Card(a[0]))
             vm.select(ElephantTarget.Card(b[0]))
             assertTrue(vm.playing.waiting)
@@ -98,16 +115,37 @@ class ElephantGameViewModelTest {
             advanceTimeBy(ElephantGameViewModel.SHOW_NO_PAIR_MS + 1)
             assertTrue(vm.playing.stage.let { it as ElephantStage.Memory }.cards.none { it.up })
         }
-        assertEquals(3, sounds.count { it == SoundEffect.WRONG })
-        byPicture.forEach { (first, second) ->
-            vm.select(ElephantTarget.Card(first))
-            vm.select(ElephantTarget.Card(second))
-        }
+        assertEquals(4, sounds.count { it == SoundEffect.WRONG })
+        vm.clearBoard()
+        // "Super! Noch eins!", then the next, a little bigger board is dealt in.
+        assertEquals("text ${R.string.elephant_nextBoard}", vm.playing.feedback)
+        assertTrue(vm.playing.waiting)
+        advanceTimeBy(ElephantGameViewModel.PAUSE_BEFORE_NEXT_BOARD_MS + 1)
+        val second = assertIs<ElephantStage.Memory>(vm.playing.stage)
+        assertEquals(1 to 4, second.board to second.pairs)
+        assertTrue(second.found.isEmpty())
+        assertEquals("", vm.playing.feedback)
+        vm.clearBoard()
+        advanceTimeBy(ElephantGameViewModel.PAUSE_BEFORE_NEXT_BOARD_MS + 1)
+        assertEquals(2, assertIs<ElephantStage.Memory>(vm.playing.stage).board)
+        vm.clearBoard()
         advanceUntilIdle()
+        // 4 mistakes on the first board are fine: 3 per board are allowed over the round of 3 boards.
         val finished = assertIs<ElephantUiState.Finished>(vm.state.value)
         assertEquals(1, finished.stars)
         assertEquals(2, progress.steps[Animal.ELEPHANT])
         assertEquals("text ${R.string.elephant_result_memoryStar}", finished.message)
+    }
+
+    @Test
+    fun `memory - the next board waits until the voice has finished`() = runTest(dispatcher) {
+        val vm = viewModel(memory = true)
+        speakingUntil = 5_000
+        vm.clearBoard()
+        advanceTimeBy(ElephantGameViewModel.PAUSE_BEFORE_NEXT_BOARD_MS + 1)
+        assertEquals(0, assertIs<ElephantStage.Memory>(vm.playing.stage).board)
+        advanceTimeBy(5_000 + SPEECH_BREATH_MS + SPEECH_POLL_MS)
+        assertEquals(1, assertIs<ElephantStage.Memory>(vm.playing.stage).board)
     }
 
     @Test

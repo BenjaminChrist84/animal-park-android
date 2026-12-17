@@ -31,10 +31,35 @@ class ElephantLogicTest {
         for (step in steps.drop(1)) {
             val now = ElephantSteps.SETTINGS.getValue(step)
             val before = ElephantSteps.SETTINGS.getValue(step - 1)
-            assertTrue(now.pairs >= before.pairs)
             assertTrue(now.show >= before.show)
             assertTrue(now.options >= before.options)
             assertTrue(now.lookMsPerPicture <= before.lookMsPerPicture)
+        }
+    }
+
+    @Test
+    fun `makes memory boards grow - within a round, from step to step, and fewer boards at the top`() {
+        for (step in steps) {
+            val boards = ElephantSteps.SETTINGS.getValue(step).boards
+            assertTrue(boards.size in 1..3, "step $step")
+            for (i in 1 until boards.size) assertTrue(boards[i] >= boards[i - 1], "step $step")
+            if (step == ElephantSteps.MIN_STEP) continue
+            val before = ElephantSteps.SETTINGS.getValue(step - 1).boards
+            assertTrue(boards.size <= before.size, "step $step")
+            assertTrue(boards[0] >= before[0], "step $step")
+            assertTrue(boards.max() >= before.max(), "step $step")
+        }
+        // Small children get small boards (the user: no big boards for 4-year-olds).
+        assertTrue(ElephantSteps.SETTINGS.getValue(ElephantSteps.MIN_STEP).boards.max() <= 4)
+        assertTrue(ElephantSteps.SETTINGS.getValue(ElephantSteps.MIN_STEP).boards.size > 1)
+        assertEquals(1, ElephantSteps.SETTINGS.getValue(ElephantSteps.MAX_STEP).boards.size)
+    }
+
+    @Test
+    fun `a memory round takes about 3 to 5 minutes at every step`() {
+        for (step in steps) {
+            val seconds = ElephantSteps.estimatedMemorySeconds(step)
+            assertTrue(seconds in 180.0..300.0, "step $step: $seconds s")
         }
     }
 
@@ -74,7 +99,9 @@ class ElephantLogicTest {
     fun `has enough pictures of each kind for the hardest step`() {
         val hardest = ElephantSteps.SETTINGS.getValue(ElephantSteps.MAX_STEP)
         for (list in ElephantPictures.KINDS.values) {
-            assertTrue(list.size >= hardest.pairs)
+            for (settings in ElephantSteps.SETTINGS.values) {
+                if (settings.sameKind) assertTrue(list.size >= settings.boards.max())
+            }
             assertTrue(list.size >= hardest.show + hardest.options - 1)
         }
     }
@@ -82,24 +109,34 @@ class ElephantLogicTest {
     // --- memory deck --------------------------------------------------------------
 
     @Test
-    fun `every picture exactly twice, as many pairs as the step says`() {
+    fun `one deck per board, every picture exactly twice, no picture of the board before`() {
         for (step in steps) {
             val settings = ElephantSteps.SETTINGS.getValue(step)
             for (seed in seeds) {
-                val cards = ElephantTasks.createMemoryDeck(step, Random(seed))
-                assertEquals(settings.pairs * 2, cards.size)
-                assertEquals(cards.indices.toList(), cards.map { it.id })
-                assertTrue(cards.groupingBy { it.picture }.eachCount().values.all { it == 2 })
-                if (settings.sameKind) assertEquals(1, cards.map { ElephantPictures.kindOf(it.picture) }.toSet().size)
+                val decks = ElephantTasks.createMemoryDecks(step, Random(seed))
+                assertEquals(settings.boards, decks.map { it.size / 2 })
+                decks.forEachIndexed { i, cards ->
+                    assertEquals(cards.indices.toList(), cards.map { it.id })
+                    assertTrue(cards.groupingBy { it.picture }.eachCount().values.all { it == 2 })
+                    if (settings.sameKind) assertEquals(1, cards.map { ElephantPictures.kindOf(it.picture) }.toSet().size)
+                    if (i > 0 && !settings.sameKind) {
+                        val before = decks[i - 1].map { it.picture }.toSet()
+                        assertTrue(cards.none { it.picture in before }, "step $step, seed $seed, board $i")
+                    }
+                }
             }
         }
     }
 
     @Test
-    fun `lays out every board size in a grid`() {
+    fun `lays out every board size in a grid, for every shape`() {
         for (step in steps) {
-            val count = ElephantSteps.SETTINGS.getValue(step).pairs * 2
-            assertEquals(0, count % ElephantTasks.boardColumns(count), "count $count")
+            for (pairs in ElephantSteps.SETTINGS.getValue(step).boards) {
+                val count = pairs * 2
+                for (shape in BoardShape.entries) {
+                    assertEquals(0, count % ElephantTasks.boardColumns(count, shape), "$count cards, $shape")
+                }
+            }
         }
     }
 
@@ -175,9 +212,34 @@ class ElephantLogicTest {
         assertNull(board.turn(1))
     }
 
-    /** Plays a whole board: [wrongTries] tries with a known card first, then all pairs. */
-    private fun play(wrongTries: Int): MemoryBoard {
+    @Test
+    fun `is finished when all pairs are found`() {
         val board = knownBoard()
+        for ((x, y) in listOf(0 to 1, 2 to 3, 4 to 5)) {
+            assertEquals(false, board.finished)
+            board.turn(x)
+            board.turn(y)
+        }
+        assertTrue(board.finished)
+    }
+
+    @Test
+    fun `closes with its own words, not the quiz ones`() {
+        assertEquals(MemoryClosing.STAR, memoryClosing(RoundResult(completed = true, mistakes = 0, total = 3)))
+        assertEquals(MemoryClosing.TRY, memoryClosing(RoundResult(completed = false, mistakes = 4, total = 3)))
+    }
+
+    // --- memory round -------------------------------------------------------------
+
+    /** A deck with known places: every picture twice, next to each other. */
+    private fun deck(vararg pictures: String) = pictures.flatMap { listOf(it, it) }.mapIndexed { id, picture -> MemoryCard(id, picture) }
+
+    /** Boards with known places: a a b b c c, then d d e e f f g g. */
+    private fun decks() = listOf(deck("a", "b", "c"), deck("d", "e", "f", "g"))
+
+    /** Clears the current board after [wrongTries] tries with a known card first. */
+    private fun clear(round: MemoryRound, wrongTries: Int = 0) {
+        val board = round.board
         board.turn(0)
         board.turn(2)
         board.hide()
@@ -186,30 +248,72 @@ class ElephantLogicTest {
             board.turn(2)
             board.hide()
         }
-        for ((a, b) in listOf(0 to 1, 2 to 3, 4 to 5)) {
+        for (a in 0 until board.pairs * 2 step 2) {
             board.turn(a)
-            board.turn(b)
+            board.turn(a + 1)
         }
-        return board
     }
 
     @Test
-    fun `is completed with up to 3 mistakes`() {
-        assertEquals(3, MemoryBoard.MAX_MISTAKES)
-        assertEquals(RoundResult(completed = true, mistakes = 0, total = 3), play(0).result())
-        assertEquals(RoundResult(completed = true, mistakes = 3, total = 3), play(3).result())
-        assertEquals(RoundResult(completed = false, mistakes = 4, total = 3), play(4).result())
+    fun `plays the boards one after the other`() {
+        val round = MemoryRound(decks())
+        assertEquals(2, round.boardCount)
+        assertEquals(0, round.index)
+        assertEquals(false, round.hasNextBoard)
+        assertFailsWith<IllegalStateException> { round.nextBoard() }
+        clear(round)
+        assertTrue(round.hasNextBoard)
+        assertEquals(false, round.finished)
+        assertFailsWith<IllegalStateException> { round.result() }
+        round.nextBoard()
+        assertEquals(1, round.index)
+        assertEquals(8, round.cards.size)
+        assertEquals(4, round.board.pairs)
+        clear(round)
+        assertEquals(false, round.hasNextBoard)
+        assertTrue(round.finished)
+        assertEquals(RoundResult(completed = true, mistakes = 0, total = 7), round.result())
     }
 
     @Test
-    fun `has no result before all pairs are found`() {
-        assertFailsWith<IllegalStateException> { knownBoard().result() }
+    fun `counts the mistakes over the whole round`() {
+        val round = MemoryRound(decks())
+        clear(round, 2)
+        assertEquals(2, round.mistakes)
+        round.nextBoard()
+        assertEquals(2, round.mistakes)
+        clear(round, 1)
+        assertEquals(3, round.mistakes)
+        assertEquals(3, round.result().mistakes)
     }
 
     @Test
-    fun `closes with its own words, not the quiz ones`() {
-        assertEquals(MemoryClosing.STAR, memoryClosing(RoundResult(completed = true, mistakes = 0, total = 3)))
-        assertEquals(MemoryClosing.TRY, memoryClosing(RoundResult(completed = false, mistakes = 4, total = 3)))
+    fun `allows 3 mistakes per board, spread over the round as the child likes`() {
+        assertEquals(3, MemoryRound.MAX_MISTAKES_PER_BOARD)
+        assertEquals(3, MemoryRound.allowedMistakes(1))
+        assertEquals(9, MemoryRound.allowedMistakes(3))
+        fun play(first: Int, second: Int): RoundResult {
+            val round = MemoryRound(decks())
+            clear(round, first)
+            round.nextBoard()
+            clear(round, second)
+            return round.result()
+        }
+        assertEquals(RoundResult(completed = true, mistakes = 6, total = 7), play(6, 0))
+        assertEquals(RoundResult(completed = true, mistakes = 6, total = 7), play(2, 4))
+        assertEquals(RoundResult(completed = false, mistakes = 7, total = 7), play(4, 3))
+    }
+
+    @Test
+    fun `keeps the old rule for a round of one board - up to 3 mistakes`() {
+        fun play(wrongTries: Int): RoundResult {
+            val round = MemoryRound(listOf(deck("a", "b", "c")))
+            clear(round, wrongTries)
+            assertEquals(false, round.hasNextBoard)
+            return round.result()
+        }
+        assertEquals(RoundResult(completed = true, mistakes = 3, total = 3), play(3))
+        assertEquals(RoundResult(completed = false, mistakes = 4, total = 3), play(4))
     }
 
     // --- what is missing ----------------------------------------------------------

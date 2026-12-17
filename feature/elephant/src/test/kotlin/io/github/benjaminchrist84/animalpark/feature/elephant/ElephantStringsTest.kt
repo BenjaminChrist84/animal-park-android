@@ -32,6 +32,8 @@ class ElephantStringsTest {
             "elephant_result_memoryTry",
             "elephant_mistake_seenCard",
             "elephant_mistake_seenPartner",
+            "elephant_boardProgress",
+            "elephant_nextBoard",
         )
         for (key in required) assertTrue(!de[key].isNullOrBlank(), key)
     }

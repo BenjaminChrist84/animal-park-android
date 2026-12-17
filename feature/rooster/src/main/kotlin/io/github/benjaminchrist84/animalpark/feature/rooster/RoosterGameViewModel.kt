@@ -15,6 +15,7 @@ import io.github.benjaminchrist84.animalpark.core.model.Profile
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffect
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffects
 import io.github.benjaminchrist84.animalpark.core.speech.Speech
+import io.github.benjaminchrist84.animalpark.core.speech.awaitAfterSpeech
 import io.github.benjaminchrist84.animalpark.core.ui.messageRes
 import io.github.benjaminchrist84.animalpark.feature.rooster.logic.ChoiceTask
 import io.github.benjaminchrist84.animalpark.feature.rooster.logic.NeighbourTask
@@ -190,7 +191,7 @@ class RoosterGameViewModel(
                 _state.value = current.copy(shownClock = task.answer)
             }
         }
-        later(if (correct) PAUSE_AFTER_CORRECT_MS else PAUSE_AFTER_WRONG_MS) {
+        afterSpeech(if (correct) PAUSE_AFTER_CORRECT_MS else PAUSE_AFTER_WRONG_MS) {
             if (round.next()) showTask(first = false) else finish(round)
         }
     }
@@ -248,10 +249,15 @@ class RoosterGameViewModel(
         speech.speak(message, language)
     }
 
-    private fun later(ms: Long, block: suspend () -> Unit) {
+    private fun later(ms: Long, block: suspend () -> Unit) = schedule({ delay(ms) }, block)
+
+    /** Runs [block] once at least [ms] have passed and the voice has finished the feedback (web `afterSpeech`). */
+    private fun afterSpeech(ms: Long, block: suspend () -> Unit) = schedule({ speech.awaitAfterSpeech(ms) }, block)
+
+    private fun schedule(wait: suspend () -> Unit, block: suspend () -> Unit) {
         lateinit var job: Job
         job = viewModelScope.launch {
-            delay(ms)
+            wait()
             timers.remove(job)
             block()
         }

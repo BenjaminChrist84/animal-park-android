@@ -30,6 +30,10 @@ class ProgressTest {
         override suspend fun wearMedal(profileId: Long, avatar: Avatar, animal: Animal) {
             worn[profileId to avatar] = animal
         }
+        val played = mutableListOf<Pair<Long, Animal>>()
+        override suspend fun markPlayed(profileId: Long, animal: Animal) {
+            played += profileId to animal
+        }
     }
 
     private val game = object : MiniGameDefinition {
@@ -71,6 +75,25 @@ class ProgressTest {
         assertTrue(hasMedal(5))
         assertTrue(hasMedal(7))
         assertFalse(hasMedal(4))
+    }
+
+    @Test
+    fun `remembers that a round with the animal ended, also a failed one`() = runTest {
+        val store = FakeStore()
+        applyRoundResult(store, 1, Avatar.GIRL, age = 7, game = game, result = failed)
+        assertEquals(listOf(1L to Animal.FOX), store.played)
+    }
+
+    @Test
+    fun `a store without last played still works`() = runTest {
+        val store = object : ProgressStore {
+            override suspend fun step(profileId: Long, animal: Animal): Int? = null
+            override suspend fun setStep(profileId: Long, animal: Animal, step: Int) = Unit
+            override suspend fun stars(profileId: Long, avatar: Avatar, animal: Animal) = 0
+            override suspend fun addStar(profileId: Long, avatar: Avatar, animal: Animal) = 1
+            override suspend fun wearMedal(profileId: Long, avatar: Avatar, animal: Animal) = Unit
+        }
+        assertEquals(6, applyRoundResult(store, 1, Avatar.GIRL, age = 7, game = game, result = perfect).step)
     }
 
     @Test

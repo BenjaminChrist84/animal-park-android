@@ -11,6 +11,7 @@ import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.binds
 import org.koin.dsl.module
+import java.time.Clock
 
 private val Context.profileDataStore: DataStore<Preferences> by preferencesDataStore(name = "profile_settings")
 
@@ -20,5 +21,6 @@ val dataModule = module {
     single<YearClock> { SystemYearClock() }
     singleOf(::DefaultProfileRepository) { bind<ProfileRepository>() }
     singleOf(::DefaultCourseRecordRepository) { bind<CourseRecordRepository>() }
-    singleOf(::DefaultProgressRepository) binds arrayOf(ProgressRepository::class, ProgressStore::class)
+    single<Clock> { Clock.systemDefaultZone() }
+    singleOf(::DefaultProgressRepository) binds arrayOf(ProgressRepository::class, ProgressStore::class, ProgressOverviewRepository::class)
 }

@@ -25,6 +25,12 @@ interface ProgressStore {
     suspend fun addStar(profileId: Long, avatar: Avatar, animal: Animal): Int
 
     suspend fun wearMedal(profileId: Long, avatar: Avatar, animal: Animal)
+
+    /**
+     * Remembers that a round with [animal] just ended, for the parent area's "last played". Optional, as on the
+     * web (`store.markPlayed?.()`): test doubles may leave it out; the app's repository stores it.
+     */
+    suspend fun markPlayed(profileId: Long, animal: Animal) = Unit
 }
 
 /** The encouragement message picked by the number of mistakes. */
@@ -74,7 +80,7 @@ fun isMedalEarned(starsBefore: Int, stars: Int): Boolean = starsBefore == MEDAL_
 
 /**
  * Applies a finished round to the stored progress (core-rules.md, "Applying a finished round"):
- * stores the new step, adds a star when earned and wears a newly earned medal.
+ * stores the new step, adds a star when earned, wears a newly earned medal and remembers when the animal was played.
  */
 suspend fun applyRoundResult(
     store: ProgressStore,
@@ -91,6 +97,7 @@ suspend fun applyRoundResult(
     val stars = if (starEarned) store.addStar(profileId, avatar, animal) else starsBefore
     val step = nextStep(previousStep, result, game.minStep, game.maxStep)
     store.setStep(profileId, animal, step)
+    store.markPlayed(profileId, animal)
     val medalEarned = isMedalEarned(starsBefore, stars)
     if (medalEarned) store.wearMedal(profileId, avatar, animal)
     return RoundOutcome(

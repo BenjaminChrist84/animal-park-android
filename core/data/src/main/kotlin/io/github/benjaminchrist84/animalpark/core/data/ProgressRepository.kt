@@ -2,12 +2,14 @@ package io.github.benjaminchrist84.animalpark.core.data
 
 import io.github.benjaminchrist84.animalpark.core.database.dao.ProgressDao
 import io.github.benjaminchrist84.animalpark.core.database.entity.DifficultyStepEntity
+import io.github.benjaminchrist84.animalpark.core.database.entity.LastPlayedEntity
 import io.github.benjaminchrist84.animalpark.core.database.entity.WornMedalEntity
 import io.github.benjaminchrist84.animalpark.core.domain.ProgressStore
 import io.github.benjaminchrist84.animalpark.core.model.Animal
 import io.github.benjaminchrist84.animalpark.core.model.Avatar
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.time.Clock
 
 /** Stars, medals and difficulty steps (ADR 0002). `applyRoundResult` works against it as a [ProgressStore]. */
 interface ProgressRepository : ProgressStore {
@@ -18,7 +20,22 @@ interface ProgressRepository : ProgressStore {
     fun observeWornMedal(profileId: Long, avatar: Avatar): Flow<Animal?>
 }
 
-internal class DefaultProgressRepository(private val dao: ProgressDao) : ProgressRepository {
+/**
+ * What the parent area shows besides the stars: every stored difficulty step of a profile and when it last ended a
+ * round with each animal. A separate interface, so the mini-games' test doubles of [ProgressRepository] stay small.
+ */
+interface ProgressOverviewRepository {
+    /** The stored steps per animal; animals without a stored step are missing (they start at the age's step). */
+    fun observeSteps(profileId: Long): Flow<Map<Animal, Int>>
+
+    /** When each animal's last round ended, in milliseconds since 1970; animals never played are missing. */
+    fun observeLastPlayed(profileId: Long): Flow<Map<Animal, Long>>
+}
+
+/** [clock] gives the time of "last played". */
+internal class DefaultProgressRepository(private val dao: ProgressDao, private val clock: Clock) :
+    ProgressRepository,
+    ProgressOverviewRepository {
     override suspend fun step(profileId: Long, animal: Animal): Int? = dao.step(profileId, animal.id)
 
     override suspend fun setStep(profileId: Long, animal: Animal, step: Int) =
@@ -30,6 +47,17 @@ internal class DefaultProgressRepository(private val dao: ProgressDao) : Progres
 
     override suspend fun wearMedal(profileId: Long, avatar: Avatar, animal: Animal) =
         dao.upsertWornMedal(WornMedalEntity(profileId, avatar.id, animal.id))
+
+    override suspend fun markPlayed(profileId: Long, animal: Animal) =
+        dao.upsertLastPlayed(LastPlayedEntity(profileId, animal.id, clock.millis()))
+
+    override fun observeSteps(profileId: Long): Flow<Map<Animal, Int>> = dao.observeSteps(profileId).map { rows ->
+        rows.mapNotNull { row -> Animal.fromId(row.animal)?.let { it to row.step } }.toMap()
+    }
+
+    override fun observeLastPlayed(profileId: Long): Flow<Map<Animal, Long>> = dao.observeLastPlayed(profileId).map { rows ->
+        rows.mapNotNull { row -> Animal.fromId(row.animal)?.let { it to row.playedAt } }.toMap()
+    }
 
     override fun observeStars(profileId: Long, avatar: Avatar): Flow<Map<Animal, Int>> =
         dao.observeStars(profileId, avatar.id).map { rows ->

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="parents_title">Elternbereich</string>
+    <string name="parents_chooseChild">Kind wählen</string>
+    <string name="parents_age">%1$d Jahre</string>
+    <string name="parents_lastPlayed">Zuletzt gespielt: %1$s</string>
+    <string name="parents_never">noch nie</string>
+    <string name="parents_today">heute</string>
+    <string name="parents_yesterday">gestern</string>
+    <string name="parents_daysAgo">vor %1$d Tagen</string>
+    <string name="parents_hint">Sterne und Medaillen gehören zum gewählten Avatar (%1$s), die Stufen zum Kind. Mit − und + lässt sich die Stufe je Tier ändern.</string>
+    <string name="parents_stars">⭐ %1$d</string>
+    <string name="parents_starsLabel">%1$d Sterne</string>
+    <string name="parents_medal">Medaille gewonnen</string>
+    <string name="parents_noMedal">Noch keine Medaille</string>
+    <string name="parents_step">Stufe %1$d von %2$d</string>
+    <string name="parents_startStep">Startstufe nach Alter</string>
+    <string name="parents_stepDown">%1$s: Stufe senken</string>
+    <string name="parents_stepUp">%1$s: Stufe erhöhen</string>
+    <string name="parents_loading">Wird geladen …</string>
+</resources>

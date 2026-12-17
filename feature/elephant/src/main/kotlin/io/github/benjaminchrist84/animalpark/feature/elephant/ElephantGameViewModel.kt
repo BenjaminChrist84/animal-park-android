@@ -18,13 +18,14 @@ import io.github.benjaminchrist84.animalpark.core.model.RoundResult
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffect
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffects
 import io.github.benjaminchrist84.animalpark.core.speech.Speech
+import io.github.benjaminchrist84.animalpark.core.speech.awaitAfterSpeech
 import io.github.benjaminchrist84.animalpark.core.ui.messageRes
 import io.github.benjaminchrist84.animalpark.feature.elephant.logic.ElephantSteps
 import io.github.benjaminchrist84.animalpark.feature.elephant.logic.ElephantTarget
 import io.github.benjaminchrist84.animalpark.feature.elephant.logic.ElephantTasks
 import io.github.benjaminchrist84.animalpark.feature.elephant.logic.ElephantVariant
-import io.github.benjaminchrist84.animalpark.feature.elephant.logic.MemoryBoard
 import io.github.benjaminchrist84.animalpark.feature.elephant.logic.MemoryClosing
+import io.github.benjaminchrist84.animalpark.feature.elephant.logic.MemoryRound
 import io.github.benjaminchrist84.animalpark.feature.elephant.logic.MissingTask
 import io.github.benjaminchrist84.animalpark.feature.elephant.logic.MistakeReason
 import io.github.benjaminchrist84.animalpark.feature.elephant.logic.TurnOutcome
@@ -68,6 +69,9 @@ sealed interface ElephantStage {
         val found: List<String>,
         val pairs: Int,
         val shake: CardShake?,
+        /** The index of this board in the round and the number of boards ("Memory 1 von 3" when more than one). */
+        val board: Int = 0,
+        val boards: Int = 1,
     ) : ElephantStage
 
     data class Missing(
@@ -100,8 +104,9 @@ sealed interface ElephantUiState {
 
 /**
  * Runs the elephant's memory game (web `elephantGame.js`). Each round picks one variant:
- * - memory: one board of cards; the round is completed when all pairs are found with at most
- *   [MemoryBoard.MAX_MISTAKES] mistakes (see [MemoryBoard] for what counts as one)
+ * - memory: one to three boards of cards, one after the other; the round is completed when all pairs are found
+ *   with at most [MemoryRound.MAX_MISTAKES_PER_BOARD] mistakes per board, counted over the whole round (see
+ *   [MemoryBoard] for what counts as one)
  * - missing: [tasksPerRound] tasks, one try each as in a quiz: a wrong picture is a mistake, and a round
  *   without mistakes gives a star
  */
@@ -118,7 +123,7 @@ class ElephantGameViewModel(
 
     private lateinit var profile: Profile
     private var variant: ElephantVariant? = null
-    private var board: MemoryBoard? = null
+    private var memory: MemoryRound? = null
     private val found = mutableListOf<String>()
     private var round: Round<MissingTask>? = null
     private var lookTimer: Job? = null
@@ -137,13 +142,13 @@ class ElephantGameViewModel(
             val step = progress.step(profile.id, ElephantSteps.animal) ?: ElephantSteps.startStepForAge(age)
             val picked = ElephantSteps.pickVariant(random)
             variant = picked
-            board = null
+            memory = null
             round = null
             found.clear()
             when (picked) {
                 ElephantVariant.MEMORY -> {
-                    val memory = MemoryBoard(ElephantTasks.createMemoryDeck(step, random))
-                    board = memory
+                    val memory = MemoryRound(ElephantTasks.createMemoryDecks(step, random))
+                    this@ElephantGameViewModel.memory = memory
                     val prompt = text(R.string.elephant_task_memory)
                     _state.value = ElephantUiState.Playing(
                         stage = memoryStage(memory, shake = null),
@@ -195,22 +200,40 @@ class ElephantGameViewModel(
 
     // --- Memory -------------------------------------------------------------------
 
+    /** A short, warm break between two boards; the next board's cards are dealt in (web `nextBoard`). */
+    private fun nextBoard() {
+        val memory = memory ?: return
+        memory.nextBoard()
+        found.clear()
+        val current = playing() ?: return
+        _state.value = current.copy(stage = memoryStage(memory, shake = null), feedback = "", waiting = false)
+    }
+
     private fun turnCard(id: Int) {
-        val board = board ?: return
+        val memory = memory ?: return
+        val board = memory.board
         val outcome = board.turn(id) ?: return
         val playing = playing() ?: return
-        var next = playing.copy(stage = memoryStage(board, shake = null), feedback = "")
+        var next = playing.copy(stage = memoryStage(memory, shake = null), feedback = "")
         when (outcome) {
             is TurnOutcome.First -> _state.value = next
             is TurnOutcome.Pair -> {
                 found += board.cards[outcome.cards[0]].picture
                 sound.play(SoundEffect.CORRECT)
-                next = next.copy(stage = memoryStage(board, shake = null), cheerTick = next.cheerTick + 1)
-                if (board.finished) {
-                    say(next.copy(waiting = true), praise())
-                    later(PAUSE_AFTER_LAST_PAIR_MS) { finish(board.result(), memoryClosing(board.result())) }
-                } else {
-                    say(next, R.string.elephant_pair)
+                next = next.copy(stage = memoryStage(memory, shake = null), cheerTick = next.cheerTick + 1)
+                when {
+                    memory.hasNextBoard -> {
+                        say(next.copy(waiting = true), R.string.elephant_nextBoard)
+                        afterSpeech(PAUSE_BEFORE_NEXT_BOARD_MS) { nextBoard() }
+                    }
+                    memory.finished -> {
+                        say(next.copy(waiting = true), praise())
+                        afterSpeech(PAUSE_AFTER_LAST_PAIR_MS) {
+                            val result = memory.result()
+                            finish(result, memoryClosing(result))
+                        }
+                    }
+                    else -> say(next, R.string.elephant_pair)
                 }
             }
             is TurnOutcome.NoPair -> {
@@ -218,19 +241,15 @@ class ElephantGameViewModel(
                 if (outcome.mistake) {
                     sound.play(SoundEffect.WRONG)
                     next = next.copy(
-                        stage = memoryStage(board, CardShake(outcome.cards, ++ticks)),
+                        stage = memoryStage(memory, CardShake(outcome.cards, ++ticks)),
                         wiggleTick = next.wiggleTick + 1,
                     )
-                    say(
-                        next,
-                        if (outcome.reason ==
-                            MistakeReason.SEEN_CARD
-                        ) {
-                            R.string.elephant_mistake_seenCard
-                        } else {
-                            R.string.elephant_mistake_seenPartner
-                        },
-                    )
+                    val line = if (outcome.reason == MistakeReason.SEEN_CARD) {
+                        R.string.elephant_mistake_seenCard
+                    } else {
+                        R.string.elephant_mistake_seenPartner
+                    }
+                    say(next, line)
                 } else {
                     say(next, R.string.elephant_noPair)
                 }
@@ -238,21 +257,26 @@ class ElephantGameViewModel(
                     board.hide()
                     val current = playing() ?: return@later
                     val stage = current.stage as? ElephantStage.Memory
-                    _state.value = current.copy(stage = memoryStage(board, stage?.shake), waiting = false)
+                    _state.value = current.copy(stage = memoryStage(memory, stage?.shake), waiting = false)
                 }
             }
         }
     }
 
-    private fun memoryStage(board: MemoryBoard, shake: CardShake?) = ElephantStage.Memory(
-        cards = board.cards.map { card ->
-            val matched = board.isMatched(card.id)
-            MemoryCardUi(card.id, card.picture, up = matched || card.id in board.open, matched = matched)
-        },
-        found = found.toList(),
-        pairs = board.pairs,
-        shake = shake,
-    )
+    private fun memoryStage(memory: MemoryRound, shake: CardShake?): ElephantStage.Memory {
+        val board = memory.board
+        return ElephantStage.Memory(
+            cards = board.cards.map { card ->
+                val matched = board.isMatched(card.id)
+                MemoryCardUi(card.id, card.picture, up = matched || card.id in board.open, matched = matched)
+            },
+            found = found.toList(),
+            pairs = board.pairs,
+            shake = shake,
+            board = memory.index,
+            boards = memory.boardCount,
+        )
+    }
 
     // --- What is missing? -----------------------------------------------------------
 
@@ -306,7 +330,7 @@ class ElephantGameViewModel(
             next = next.copy(wiggleTick = next.wiggleTick + 1)
             say(next, R.string.elephant_wrong)
         }
-        later(if (correct) PAUSE_AFTER_RIGHT_MS else PAUSE_AFTER_WRONG_MS) {
+        afterSpeech(if (correct) PAUSE_AFTER_RIGHT_MS else PAUSE_AFTER_WRONG_MS) {
             if (round.next()) showMissingTask() else finish(round.result(), closing = null)
         }
     }
@@ -333,7 +357,7 @@ class ElephantGameViewModel(
             Reward.STAR -> sound.play(SoundEffect.STAR)
             Reward.NONE -> Unit
         }
-        board = null
+        memory = null
         round = null
         _state.value = ElephantUiState.Finished(message, outcome.stars, outcome.medalEarned)
         speech.speak(message, language)
@@ -352,10 +376,15 @@ class ElephantGameViewModel(
 
     private fun playing(): ElephantUiState.Playing? = _state.value as? ElephantUiState.Playing
 
-    private fun later(ms: Long, block: suspend () -> Unit): Job {
+    private fun later(ms: Long, block: suspend () -> Unit): Job = schedule({ delay(ms) }, block)
+
+    /** Runs [block] once at least [ms] have passed and the voice has finished the feedback (web `afterSpeech`). */
+    private fun afterSpeech(ms: Long, block: suspend () -> Unit): Job = schedule({ speech.awaitAfterSpeech(ms) }, block)
+
+    private fun schedule(wait: suspend () -> Unit, block: suspend () -> Unit): Job {
         lateinit var job: Job
         job = viewModelScope.launch {
-            delay(ms)
+            wait()
             timers.remove(job)
             block()
         }
@@ -376,6 +405,7 @@ class ElephantGameViewModel(
     internal companion object {
         const val SHOW_NO_PAIR_MS = 1_300L
         const val PAUSE_AFTER_LAST_PAIR_MS = 1_600L
+        const val PAUSE_BEFORE_NEXT_BOARD_MS = 2_200L
         const val COVERED_MS = 1_300L
         const val PAUSE_AFTER_RIGHT_MS = 1_800L
         const val PAUSE_AFTER_WRONG_MS = 2_800L

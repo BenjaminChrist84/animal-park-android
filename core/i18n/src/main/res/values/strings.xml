@@ -28,6 +28,9 @@
     <string name="parentGate_confirm">Löschen</string>
     <string name="parentGate_cancel">Abbrechen</string>
     <string name="parentGate_wrong">Das stimmt leider nicht.</string>
+    <string name="parentGate_openParents">Elternbereich öffnen?</string>
+    <string name="parentGate_open">Öffnen</string>
+    <string name="profiles_parents">Für Eltern</string>
     <string name="hud_switchProfile">Profil wechseln</string>
     <string name="hud_language">Sprache wechseln</string>
     <string name="hud_sound">Ton an oder aus</string>
