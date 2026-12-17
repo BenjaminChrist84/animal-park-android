@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -57,6 +58,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -92,6 +94,8 @@ fun RabbitMapScreen(state: RabbitUiState.Map, onCommand: (Command) -> Unit, onHe
         // Wide screens: the path winds across; tall or narrow ones: it winds down.
         val wide = maxWidth > maxHeight && maxWidth >= 900.dp
         val narrowWidth = minOf(360.dp, maxWidth * 0.78f)
+        // The cards zigzag, but never so far that the focus ring (8 dp out, 4 dp thick) leaves the screen.
+        val zigzag = ((maxWidth - narrowWidth) / 2 - 12.dp).coerceIn(0.dp, 36.dp)
         Column(Modifier.fillMaxSize().safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
             MapBar(onQuit = { onCommand(Command.Back) }, onHearAgain = onHearAgain)
             // The path sits in the middle of the space below the bar and scrolls when it does not fit.
@@ -141,7 +145,7 @@ fun RabbitMapScreen(state: RabbitUiState.Map, onCommand: (Command) -> Unit, onHe
                                     calm = calm,
                                     onCommand = onCommand,
                                     modifier = Modifier
-                                        .offset(x = if (i % 2 == 1) 36.dp else (-36).dp)
+                                        .offset(x = if (i % 2 == 1) zigzag else -zigzag)
                                         .width(narrowWidth),
                                 )
                             }
@@ -155,26 +159,53 @@ fun RabbitMapScreen(state: RabbitUiState.Map, onCommand: (Command) -> Unit, onHe
 
 @Composable
 private fun MapBar(onQuit: () -> Unit, onHearAgain: () -> Unit) {
-    Row(
-        Modifier
+    Layout(
+        content = {
+            ChunkyButton(stringResource(CoreR.string.game_quit), onClick = onQuit)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(Animal.RABBIT.emoji, fontSize = 32.sp, modifier = Modifier.clearAndSetSemantics { })
+                Text(
+                    stringResource(R.string.rabbit_map_title),
+                    style = TextStyle(
+                        color = Color.White,
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        textAlign = TextAlign.Center,
+                        shadow = Shadow(RabbitColors.Ink, Offset(3f, 3f), blurRadius = 1f),
+                    ),
+                )
+            }
+            ChunkyButton("🔊", onClick = onHearAgain, label = stringResource(CoreR.string.stand_repeat))
+        },
+        modifier = Modifier
             .fillMaxWidth()
             .padding(start = 14.dp, end = 76.dp, top = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        ChunkyButton(stringResource(CoreR.string.game_quit), onClick = onQuit)
-        Text(Animal.RABBIT.emoji, fontSize = 32.sp, modifier = Modifier.clearAndSetSemantics { })
-        Text(
-            stringResource(R.string.rabbit_map_title),
-            style = TextStyle(
-                color = Color.White,
-                fontSize = 24.sp,
-                fontWeight = FontWeight.ExtraBold,
-                shadow = Shadow(RabbitColors.Ink, Offset(3f, 3f), blurRadius = 1f),
-            ),
-            modifier = Modifier.weight(1f, fill = false),
-        )
-        ChunkyButton("🔊", onClick = onHearAgain, label = stringResource(CoreR.string.stand_repeat))
+    ) { measurables, constraints ->
+        // One line when the title fits between the buttons; on narrow screens it gets its own line below them.
+        val gap = 10.dp.roundToPx()
+        val width = constraints.maxWidth
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val quit = measurables[0].measure(loose)
+        val hear = measurables[2].measure(loose)
+        val titleWanted = measurables[1].maxIntrinsicWidth(Constraints.Infinity)
+        val oneLine = quit.width + gap + titleWanted + gap + hear.width <= width
+        val title = measurables[1].measure(loose.copy(maxWidth = width))
+        val buttons = maxOf(quit.height, hear.height)
+        if (oneLine) {
+            val height = maxOf(buttons, title.height)
+            layout(width, height) {
+                quit.placeRelative(0, (height - quit.height) / 2)
+                title.placeRelative(quit.width + gap, (height - title.height) / 2)
+                hear.placeRelative(quit.width + gap + title.width + gap, (height - hear.height) / 2)
+            }
+        } else {
+            val lineGap = 6.dp.roundToPx()
+            layout(width, buttons + lineGap + title.height) {
+                quit.placeRelative(0, (buttons - quit.height) / 2)
+                hear.placeRelative(width - hear.width, (buttons - hear.height) / 2)
+                title.placeRelative((width - title.width) / 2, buttons + lineGap)
+            }
+        }
     }
 }
 

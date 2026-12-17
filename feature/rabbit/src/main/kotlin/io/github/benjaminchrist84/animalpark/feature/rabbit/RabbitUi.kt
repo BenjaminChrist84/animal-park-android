@@ -5,12 +5,14 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -71,15 +73,10 @@ internal fun Modifier.chunky(
         .border(border, borderColour, shape)
 }
 
-/** A paper button with an ink border, as on the web ("Quit", "Hear again"). */
+/** A paper button with an ink border, as on the web ("Quit", "Hear again"). The label sits in its middle. */
 @Composable
 internal fun ChunkyButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, label: String? = null) {
-    Text(
-        text,
-        fontWeight = FontWeight.ExtraBold,
-        fontSize = 17.sp,
-        color = RabbitColors.Ink,
-        maxLines = 1,
+    Box(
         modifier = modifier
             .defaultMinSize(minHeight = Dimens.MinTouchTarget, minWidth = Dimens.MinTouchTarget)
             .chunky(shadow = 4.dp)
@@ -95,7 +92,10 @@ internal fun ChunkyButton(text: String, onClick: () -> Unit, modifier: Modifier 
                 },
             )
             .padding(horizontal = 16.dp, vertical = 10.dp),
-    )
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = RabbitColors.Ink, maxLines = 1)
+    }
 }
 
 /** A pixel sprite as an image, scaled without smoothing. */

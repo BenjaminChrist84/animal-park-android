@@ -30,6 +30,7 @@ import io.github.benjaminchrist84.animalpark.feature.rabbit.logic.RunPhase
 import io.github.benjaminchrist84.animalpark.feature.rabbit.logic.createRun
 import io.github.benjaminchrist84.animalpark.feature.rabbit.logic.stepRun
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -38,6 +39,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.ceil
 import kotlin.math.min
 import io.github.benjaminchrist84.animalpark.core.i18n.R as CoreR
@@ -309,24 +311,39 @@ class RabbitGameViewModel(
         if (speak) speech.speak(message, profile.language)
     }
 
+    /**
+     * Ends the course and shows the result. Runs inside [endJob], so it only forgets that job instead of
+     * cancelling it (cancelling itself made the next suspension point throw and the goal banner stayed forever).
+     * Saving is not cancellable: once the course is over, its record, star and step are always written.
+     */
     private suspend fun finish(current: CoursePlay) {
+        endJob = null
+        play = null
         val result = current.run.result()
         val number = current.course.number
         val total = current.course.carrots.size
-        val beforeBest = records()[number]?.bestCarrots ?: 0
-        val saved = if (result.completed) {
-            courseRecords.saveCourse(profile.id, profile.avatar, RabbitSteps.animal, number, done = true, carrots = result.carrots)
-        } else {
-            CourseSaveResult(firstDone = false, newBest = false)
+        lastNumber = number
+        lastCompleted = result.completed
+        var beforeBest = 0
+        var saved = CourseSaveResult(firstDone = false, newBest = false)
+        val outcome = withContext(NonCancellable) {
+            beforeBest = records()[number]?.bestCarrots ?: 0
+            if (result.completed) {
+                saved = courseRecords.saveCourse(
+                    profile.id,
+                    profile.avatar,
+                    RabbitSteps.animal,
+                    number,
+                    done = true,
+                    carrots = result.carrots,
+                )
+            }
+            val roundResult = CourseProgress.courseRoundResult(result.completed, result.mistakes, saved.firstDone)
+            applyRoundResult(progress, profile.id, profile.avatar, profiles.ageOf(profile), RabbitSteps, roundResult)
         }
         val golden = result.completed && result.carrots >= total
         if (saved.firstDone && number < Courses.count) justOpened = number + 1
-        val roundResult = CourseProgress.courseRoundResult(result.completed, result.mistakes, saved.firstDone)
-        closeRun()
-        lastNumber = number
-        lastCompleted = result.completed
 
-        val outcome = applyRoundResult(progress, profile.id, profile.avatar, profiles.ageOf(profile), RabbitSteps, roundResult)
         val base = when {
             !result.completed -> text(R.string.rabbit_result_timeUp)
             saved.firstDone -> text(R.string.rabbit_result_star, profile.name)
@@ -370,7 +387,10 @@ class RabbitGameViewModel(
             closeRun()
             if (started) {
                 val result = CourseProgress.quitRoundResult(current.run.mistakes)
-                applyRoundResult(progress, profile.id, profile.avatar, profiles.ageOf(profile), RabbitSteps, result)
+                // The step goes down even when the game is left at once (web rule); do not lose that write.
+                withContext(NonCancellable) {
+                    applyRoundResult(progress, profile.id, profile.avatar, profiles.ageOf(profile), RabbitSteps, result)
+                }
             }
             showMap()
         }

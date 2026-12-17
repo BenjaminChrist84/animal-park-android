@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -28,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -39,6 +39,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -47,6 +50,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -120,16 +124,19 @@ fun RabbitRunScreen(
                 filterQuality = FilterQuality.None,
             )
         }
-        RunBar(state, onQuit = { onCommand(Command.Back) }, calm = calm)
+        // The banner stays below the bar, also on low landscape screens.
+        var barBottom by remember { mutableIntStateOf(0) }
+        RunBar(state, onQuit = { onCommand(Command.Back) }, calm = calm, modifier = Modifier.onSizeChanged { barBottom = it.height })
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val banner = state.banner
+            val belowBar = with(LocalDensity.current) { barBottom.toDp() } + 10.dp
             AnimatedVisibility(
                 visible = banner != null,
                 enter = fadeIn(tween(200)),
                 exit = fadeOut(tween(200)),
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .offset(y = maxHeight * (if (banner?.small == true) 0.24f else 0.30f) - 36.dp),
+                    .offset(y = maxOf(maxHeight * (if (banner?.small == true) 0.24f else 0.30f) - 36.dp, belowBar)),
             ) {
                 remember(banner) { banner }?.let { BannerView(it, calm, Modifier.widthIn(max = minOf(560.dp, maxWidth * 0.86f))) }
             }
@@ -138,31 +145,58 @@ fun RabbitRunScreen(
 }
 
 @Composable
-private fun RunBar(state: RabbitUiState.Running, onQuit: () -> Unit, calm: Boolean) {
-    Row(
-        Modifier
+private fun RunBar(state: RabbitUiState.Running, onQuit: () -> Unit, calm: Boolean, modifier: Modifier = Modifier) {
+    Layout(
+        content = {
+            ChunkyButton(stringResource(CoreR.string.game_quit), onClick = onQuit)
+            Text(
+                "${state.number} · ${stringResource(RabbitGameViewModel.courseNameRes(state.number))}",
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 18.sp,
+                color = RabbitColors.Ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .chunky(background = RabbitColors.Paper.copy(alpha = 0.92f))
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+            )
+            CarrotCounter(state.carrots, state.totalCarrots, calm)
+            state.secondsLeft?.let { Clock(it, calm) }
+        },
+        modifier = modifier
             .fillMaxWidth()
             .safeDrawingPadding()
             .padding(start = 14.dp, end = 14.dp, top = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        ChunkyButton(stringResource(CoreR.string.game_quit), onClick = onQuit)
-        Text(
-            "${state.number} · ${stringResource(RabbitGameViewModel.courseNameRes(state.number))}",
-            fontWeight = FontWeight.ExtraBold,
-            fontSize = 18.sp,
-            color = RabbitColors.Ink,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .weight(1f, fill = false)
-                .chunky(background = RabbitColors.Paper.copy(alpha = 0.92f))
-                .padding(horizontal = 12.dp, vertical = 6.dp),
+    ) { measurables, constraints ->
+        // The course's name has priority: it gets a line of its own under the buttons when one line is too narrow.
+        val gap = 10.dp.roundToPx()
+        val lineGap = 8.dp.roundToPx()
+        val width = constraints.maxWidth
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val quit = measurables[0].measure(loose)
+        val right = measurables.drop(2).map { it.measure(loose) }
+        val rightWidth = right.sumOf { it.width } + gap * right.size
+        val nameWanted = measurables[1].maxIntrinsicWidth(Constraints.Infinity)
+        val oneLine = quit.width + gap + nameWanted + rightWidth <= width
+        val name = measurables[1].measure(
+            loose.copy(maxWidth = if (oneLine) nameWanted else width),
         )
-        Spacer(Modifier.weight(0.001f))
-        CarrotCounter(state.carrots, state.totalCarrots, calm)
-        state.secondsLeft?.let { Clock(it, calm) }
+        val topHeight = maxOf(quit.height, right.maxOfOrNull { it.height } ?: 0, if (oneLine) name.height else 0)
+        val height = if (oneLine) topHeight else topHeight + lineGap + name.height
+        layout(width, height) {
+            quit.placeRelative(0, (topHeight - quit.height) / 2)
+            if (oneLine) {
+                name.placeRelative(quit.width + gap, (topHeight - name.height) / 2)
+            } else {
+                name.placeRelative(0, topHeight + lineGap)
+            }
+            var x = width
+            for (item in right.asReversed()) {
+                x -= item.width
+                item.placeRelative(x, (topHeight - item.height) / 2)
+                x -= gap
+            }
+        }
     }
 }
 
