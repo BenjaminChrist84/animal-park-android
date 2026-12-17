@@ -19,5 +19,6 @@ val dataModule = module {
     single { ActiveProfileStore(androidContext().profileDataStore) }
     single<YearClock> { SystemYearClock() }
     singleOf(::DefaultProfileRepository) { bind<ProfileRepository>() }
+    singleOf(::DefaultCourseRecordRepository) { bind<CourseRecordRepository>() }
     singleOf(::DefaultProgressRepository) binds arrayOf(ProgressRepository::class, ProgressStore::class)
 }

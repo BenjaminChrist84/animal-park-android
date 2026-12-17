@@ -36,7 +36,8 @@ import io.github.benjaminchrist84.animalpark.core.model.Animal
 
 /**
  * The end of a round: the message (with the medal text when one was won), the animal's stars,
- * and "Play again" / "Done".
+ * and "Play again" / "Done". A mini-game may add a [detail] under the stars (the rabbit's carrots)
+ * and name the primary button with [playAgainText] (default "Play again").
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -48,6 +49,8 @@ fun RoundResultScreen(
     onPlayAgain: () -> Unit,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
+    playAgainText: String? = null,
+    detail: (@Composable () -> Unit)? = null,
 ) {
     val compact = isCompactWidth() || isCompactHeight()
     // Scrolls when the content does not fit (phones in landscape, large fonts), centred otherwise.
@@ -96,11 +99,12 @@ fun RoundResultScreen(
                 style = MaterialTheme.typography.titleLarge,
                 textAlign = TextAlign.Center,
             )
+            detail?.invoke()
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(Dimens.Spacing, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(Dimens.SmallSpacing),
             ) {
-                BigButton(text = stringResource(R.string.game_playAgain), onClick = onPlayAgain)
+                BigButton(text = playAgainText ?: stringResource(R.string.game_playAgain), onClick = onPlayAgain)
                 BigOutlinedButton(text = stringResource(R.string.game_done), onClick = onDone)
             }
         }

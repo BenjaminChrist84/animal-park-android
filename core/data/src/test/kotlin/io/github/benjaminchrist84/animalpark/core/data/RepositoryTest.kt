@@ -46,6 +46,7 @@ class RepositoryTest {
     private val year = 2026
     private val profiles = DefaultProfileRepository(db.profileDao(), activeStore) { year }
     private val progress = DefaultProgressRepository(db.progressDao())
+    private val courses = DefaultCourseRecordRepository(db.courseRecordDao())
 
     @After
     fun tearDown() {
@@ -109,5 +110,31 @@ class RepositoryTest {
         assertEquals(Animal.FOX, progress.observeWornMedal(id, Avatar.GIRL).first())
         assertEquals(8, progress.step(id, Animal.FOX))
         assertEquals(emptyMap(), progress.observeStars(id, Avatar.FOX).first())
+    }
+
+    @Test
+    fun `course records per avatar - done once, best carrots only grow`() = runTest {
+        val id = profiles.create("Mia", 6, Avatar.GIRL, Language.DE)
+        assertEquals(emptyMap(), courses.records(id, Avatar.GIRL, Animal.RABBIT))
+        assertEquals(
+            CourseSaveResult(firstDone = true, newBest = true),
+            courses.saveCourse(id, Avatar.GIRL, Animal.RABBIT, 1, done = true, carrots = 7),
+        )
+        assertEquals(
+            CourseSaveResult(firstDone = false, newBest = false),
+            courses.saveCourse(id, Avatar.GIRL, Animal.RABBIT, 1, done = true, carrots = 5),
+        )
+        assertEquals(
+            CourseSaveResult(firstDone = false, newBest = true),
+            courses.saveCourse(id, Avatar.GIRL, Animal.RABBIT, 2, done = false, carrots = 3),
+        )
+        assertEquals(
+            mapOf(1 to CourseRecord(done = true, bestCarrots = 7), 2 to CourseRecord(done = false, bestCarrots = 3)),
+            courses.observeRecords(id, Avatar.GIRL, Animal.RABBIT).first(),
+        )
+        // Another avatar starts without records; the first one keeps its own.
+        assertEquals(emptyMap(), courses.records(id, Avatar.CAT, Animal.RABBIT))
+        assertEquals(emptyMap(), courses.records(id, Avatar.GIRL, Animal.FOX))
+        assertEquals(true, courses.records(id, Avatar.GIRL, Animal.RABBIT)[1]?.done)
     }
 }

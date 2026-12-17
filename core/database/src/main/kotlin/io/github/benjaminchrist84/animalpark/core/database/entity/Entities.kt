@@ -63,3 +63,29 @@ data class StarCountEntity(@ColumnInfo(name = "profile_id") val profileId: Long,
     indices = [Index("profile_id")],
 )
 data class WornMedalEntity(@ColumnInfo(name = "profile_id") val profileId: Long, val avatar: String, val animal: String)
+
+/**
+ * The record of one course of an animal's mini-game (the rabbit's courses) for a profile's avatar, like stars
+ * (ADR 0002): whether it was finished once and the most carrots of a finished run.
+ */
+@Entity(
+    tableName = "course_records",
+    primaryKeys = ["profile_id", "avatar", "animal", "course"],
+    foreignKeys = [
+        ForeignKey(
+            entity = ProfileEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["profile_id"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("profile_id")],
+)
+data class CourseRecordEntity(
+    @ColumnInfo(name = "profile_id") val profileId: Long,
+    val avatar: String,
+    val animal: String,
+    val course: Int,
+    val done: Boolean,
+    @ColumnInfo(name = "best_carrots") val bestCarrots: Int,
+)

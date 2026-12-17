@@ -10,4 +10,5 @@ val databaseModule = module {
     }
     single { get<AnimalParkDatabase>().profileDao() }
     single { get<AnimalParkDatabase>().progressDao() }
+    single { get<AnimalParkDatabase>().courseRecordDao() }
 }
