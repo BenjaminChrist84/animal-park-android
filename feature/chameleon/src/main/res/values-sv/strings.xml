@@ -1,2 +1,55 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources />
+<resources>
+    <string name="chameleon_task_hide">Hjälp mig att gömma mig %1$s! Vilken färg behöver jag?</string>
+    <string name="chameleon_task_mix">Jag vill gömma mig %1$s. Blanda två färger åt mig!</string>
+    <string name="chameleon_task_find">Tryck på allt som har %1$s färg!</string>
+    <string name="chameleon_task_findTwo">Tryck på allt som har %1$s eller %2$s färg!</string>
+    <string name="chameleon_task_paint">Måla %1$s med %2$s färg!</string>
+    <string name="chameleon_task_paintTwo">Måla %1$s med %2$s färg och %3$s med %4$s färg!</string>
+    <string name="chameleon_hidden">Hurra, nu kan ingen se mig!</string>
+    <string name="chameleon_seen">Hihi, här syns jag fortfarande! Prova en annan färg.</string>
+    <string name="chameleon_mixWrong">Hmm, det blev inte rätt. Prova två andra färger!</string>
+    <string name="chameleon_found">Toppen, du hittade alla!</string>
+    <string name="chameleon_otherColor">Det där har en annan färg. Titta noga en gång till!</string>
+    <string name="chameleon_painted">Vad fint du målade!</string>
+    <string name="chameleon_paintWrong">Hoppsan! Lyssna noga en gång till.</string>
+    <string name="chameleon_pickColor">Ta en färg först!</string>
+    <string name="chameleon_color_red">röd</string>
+    <string name="chameleon_color_blue">blå</string>
+    <string name="chameleon_color_yellow">gul</string>
+    <string name="chameleon_color_green">grön</string>
+    <string name="chameleon_color_orange">orange</string>
+    <string name="chameleon_color_purple">lila</string>
+    <string name="chameleon_color_pink">rosa</string>
+    <string name="chameleon_color_brown">brun</string>
+    <string name="chameleon_color_black">svart</string>
+    <string name="chameleon_color_white">vit</string>
+    <string name="chameleon_color_grey">grå</string>
+    <string name="chameleon_place_leaf">på bladet</string>
+    <string name="chameleon_place_grass">i gräset</string>
+    <string name="chameleon_place_apple">på äpplet</string>
+    <string name="chameleon_place_sky">på himlen</string>
+    <string name="chameleon_place_water">i vattnet</string>
+    <string name="chameleon_place_lemon">på citronen</string>
+    <string name="chameleon_place_orangeFruit">på apelsinen</string>
+    <string name="chameleon_place_plum">på plommonet</string>
+    <string name="chameleon_place_blossom">på blomman</string>
+    <string name="chameleon_place_trunk">på trädstammen</string>
+    <string name="chameleon_place_cave">i den mörka grottan</string>
+    <string name="chameleon_place_snow">i snön</string>
+    <string name="chameleon_place_stone">på stenen</string>
+    <string name="chameleon_thing_ball">bollen</string>
+    <string name="chameleon_thing_balloon">ballongen</string>
+    <string name="chameleon_thing_house">huset</string>
+    <string name="chameleon_thing_flower">blomman</string>
+    <string name="chameleon_thing_butterfly">fjärilen</string>
+    <string name="chameleon_thing_kite">draken</string>
+    <string name="chameleon_thing_car">bilen</string>
+    <string name="chameleon_thing_hat">hatten</string>
+    <string name="chameleon_thing_fish">fisken</string>
+    <string name="chameleon_thing_umbrella">paraplyet</string>
+    <string name="chameleon_thing_star">stjärnan</string>
+    <string name="chameleon_thing_heart">hjärtat</string>
+    <string name="chameleon_thing_boat">båten</string>
+    <string name="chameleon_thing_cup">koppen</string>
+</resources>

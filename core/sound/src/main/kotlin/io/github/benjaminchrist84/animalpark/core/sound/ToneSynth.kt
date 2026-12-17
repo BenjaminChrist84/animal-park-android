@@ -52,8 +52,11 @@ object ToneSynth {
             Tone(G5, 120),
             Tone(C6, 420),
         )
+        // The web app's `sound.blocked`: two short, low knocks at 196 Hz.
+        SoundEffect.BLOCKED -> listOf(Tone(G3, 80), Tone(0.0, 20), Tone(G3, 80))
     }
 
+    private const val G3 = 196.0
     private const val C4 = 261.63
     private const val E4 = 329.63
     private const val C5 = 523.25

@@ -1,2 +1,55 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources />
+<resources>
+    <string name="chameleon_task_hide">Hilf mir, mich %1$s zu verstecken! Welche Farbe brauche ich?</string>
+    <string name="chameleon_task_mix">Ich will mich %1$s verstecken. Mische zwei Farben für mich!</string>
+    <string name="chameleon_task_find">Tippe auf alles, was %1$s ist!</string>
+    <string name="chameleon_task_findTwo">Tippe auf alles, was %1$s oder %2$s ist!</string>
+    <string name="chameleon_task_paint">Male %1$s %2$s an!</string>
+    <string name="chameleon_task_paintTwo">Male %1$s %2$s und %3$s %4$s an!</string>
+    <string name="chameleon_hidden">Juhu, jetzt sieht mich keiner mehr!</string>
+    <string name="chameleon_seen">Hihi, hier sieht man mich noch! Probier eine andere Farbe.</string>
+    <string name="chameleon_mixWrong">Hmm, das passt noch nicht. Probier zwei andere Farben!</string>
+    <string name="chameleon_found">Super, du hast alle gefunden!</string>
+    <string name="chameleon_otherColor">Das hat eine andere Farbe. Schau nochmal genau!</string>
+    <string name="chameleon_painted">Wunderschön gemalt!</string>
+    <string name="chameleon_paintWrong">Hoppla! Hör nochmal genau hin.</string>
+    <string name="chameleon_pickColor">Nimm zuerst eine Farbe!</string>
+    <string name="chameleon_color_red">rot</string>
+    <string name="chameleon_color_blue">blau</string>
+    <string name="chameleon_color_yellow">gelb</string>
+    <string name="chameleon_color_green">grün</string>
+    <string name="chameleon_color_orange">orange</string>
+    <string name="chameleon_color_purple">lila</string>
+    <string name="chameleon_color_pink">rosa</string>
+    <string name="chameleon_color_brown">braun</string>
+    <string name="chameleon_color_black">schwarz</string>
+    <string name="chameleon_color_white">weiß</string>
+    <string name="chameleon_color_grey">grau</string>
+    <string name="chameleon_place_leaf">auf dem Blatt</string>
+    <string name="chameleon_place_grass">im Gras</string>
+    <string name="chameleon_place_apple">auf dem Apfel</string>
+    <string name="chameleon_place_sky">am Himmel</string>
+    <string name="chameleon_place_water">im Wasser</string>
+    <string name="chameleon_place_lemon">auf der Zitrone</string>
+    <string name="chameleon_place_orangeFruit">auf der Orange</string>
+    <string name="chameleon_place_plum">auf der Pflaume</string>
+    <string name="chameleon_place_blossom">auf der Blüte</string>
+    <string name="chameleon_place_trunk">auf dem Baumstamm</string>
+    <string name="chameleon_place_cave">in der dunklen Höhle</string>
+    <string name="chameleon_place_snow">im Schnee</string>
+    <string name="chameleon_place_stone">auf dem Stein</string>
+    <string name="chameleon_thing_ball">den Ball</string>
+    <string name="chameleon_thing_balloon">den Luftballon</string>
+    <string name="chameleon_thing_house">das Haus</string>
+    <string name="chameleon_thing_flower">die Blume</string>
+    <string name="chameleon_thing_butterfly">den Schmetterling</string>
+    <string name="chameleon_thing_kite">den Drachen</string>
+    <string name="chameleon_thing_car">das Auto</string>
+    <string name="chameleon_thing_hat">den Hut</string>
+    <string name="chameleon_thing_fish">den Fisch</string>
+    <string name="chameleon_thing_umbrella">den Regenschirm</string>
+    <string name="chameleon_thing_star">den Stern</string>
+    <string name="chameleon_thing_heart">das Herz</string>
+    <string name="chameleon_thing_boat">das Boot</string>
+    <string name="chameleon_thing_cup">die Tasse</string>
+</resources>

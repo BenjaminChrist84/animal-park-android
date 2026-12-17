@@ -2,8 +2,8 @@ package io.github.benjaminchrist84.animalpark.core.sound
 
 import kotlinx.coroutines.flow.StateFlow
 
-/** The short sound effects of the app. */
-enum class SoundEffect { CORRECT, WRONG, STAR, MEDAL }
+/** The short sound effects of the app. [BLOCKED] is a soft knock: that does not work (yet), no mistake. */
+enum class SoundEffect { CORRECT, WRONG, STAR, MEDAL, BLOCKED }
 
 /** Plays generated sound effects; one persisted mute switch (core-rules.md, "Sound"). */
 interface SoundEffects {
