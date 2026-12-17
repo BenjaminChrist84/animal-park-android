@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
@@ -44,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
@@ -144,34 +147,51 @@ internal fun RoosterGameScreen(
                 val wide = width > height
                 if (wide) {
                     val hostWidth = if (compactHeight) min(width * 0.3f, 220.dp) else max(210.dp, width * 0.28f)
+                    // The rooster has a fixed size and the bubble takes the rest of the column, so nothing moves
+                    // when the words change; the words shrink to fit the bubble.
+                    val roosterSize = min(min(260.dp, hostWidth), height * 0.42f)
                     Row(horizontalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 16.dp)) {
                         Column(
                             Modifier
                                 .width(hostWidth)
                                 .fillMaxHeight(),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.Bottom),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            Bubble(playing, compact, onHearAgain, Modifier.fillMaxWidth())
-                            RoosterCharacter(
-                                playing.crowTick,
-                                playing.sorryTick,
+                            Bubble(
+                                playing,
+                                compact,
+                                onHearAgain,
                                 Modifier
-                                    .widthIn(max = min(260.dp, height * 0.5f))
-                                    .fillMaxWidth(),
+                                    .fillMaxWidth()
+                                    .weight(1f),
                             )
+                            RoosterCharacter(playing.crowTick, playing.sorryTick, Modifier.size(roosterSize))
                         }
                         BoardCard(playing, onCommand, compact, Modifier.weight(1f))
                     }
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        // A bubble of a fixed size: the board and the rooster stay put when the words change.
+                        val bubbleHeight = if (compact) 112.dp else min(150.dp, height * 0.16f).coerceAtLeast(112.dp)
                         Row(
+                            Modifier
+                                .widthIn(max = 760.dp)
+                                .fillMaxWidth()
+                                .height(bubbleHeight),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 18.dp, Alignment.CenterHorizontally),
+                            horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 18.dp),
                         ) {
-                            val roosterSize: Dp = if (compact) min(110.dp, width * 0.3f) else min(220.dp, height * 0.18f)
-                            RoosterCharacter(playing.crowTick, playing.sorryTick, Modifier.width(roosterSize))
-                            Bubble(playing, compact, onHearAgain, Modifier.widthIn(max = 520.dp))
+                            val roosterSize: Dp = min(bubbleHeight, if (compact) min(110.dp, width * 0.3f) else 150.dp)
+                            RoosterCharacter(playing.crowTick, playing.sorryTick, Modifier.size(roosterSize))
+                            Bubble(
+                                playing,
+                                compact,
+                                onHearAgain,
+                                Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight(),
+                            )
                         }
                         BoardCard(playing, onCommand, compact, Modifier.weight(1f))
                     }
@@ -215,17 +235,23 @@ private fun Bubble(playing: RoosterUiState.Playing, compact: Boolean, onHearAgai
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(
-            playing.bubble,
-            modifier = Modifier
-                .weight(1f, fill = false)
-                .semantics { liveRegion = LiveRegionMode.Polite },
-            fontSize = if (compact) 17.sp else 21.sp,
-            lineHeight = if (compact) 21.sp else 27.sp,
-            fontWeight = FontWeight.Bold,
-            color = Ink,
-            textAlign = TextAlign.Start,
-        )
+        // The words shrink to fit the bubble's fixed size instead of growing it or breaking words apart.
+        Box(
+            Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Text(
+                playing.bubble,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                fontWeight = FontWeight.Bold,
+                color = Ink,
+                textAlign = TextAlign.Start,
+                lineHeight = 1.25.em,
+                autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = if (compact) 17.sp else 21.sp),
+            )
+        }
         val hearAgain = stringResource(CoreR.string.stand_repeat)
         FilledTonalButton(
             onClick = onHearAgain,

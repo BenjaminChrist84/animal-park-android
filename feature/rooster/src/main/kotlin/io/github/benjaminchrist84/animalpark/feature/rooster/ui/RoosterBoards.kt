@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -133,6 +134,8 @@ private fun ChoiceBoard(playing: RoosterUiState.Playing, task: ChoiceTask, width
     val optionsWidth = if (sideBySide) width * 0.58f else width
     val displaySize = when {
         !hasDisplay -> 0.dp
+        // Before/after stacks its two pictures beside the answers, so it gets the full height.
+        sideBySide && task is NeighbourTask -> height
         sideBySide -> min(width * 0.38f, height)
         else -> min(height * 0.42f, 290.dp)
     }
@@ -148,7 +151,9 @@ private fun ChoiceBoard(playing: RoosterUiState.Playing, task: ChoiceTask, width
     val cellWidth = (optionsWidth - gap * (columns - 1)) / columns
     val cellHeight = ((optionsHeight - gap * (rows - 1)) / rows).coerceAtLeast(56.dp)
 
-    val display: @Composable () -> Unit = { Display(playing, task, displaySize, if (sideBySide) width * 0.38f else width) }
+    val display: @Composable () -> Unit = {
+        Display(playing, task, displaySize, if (sideBySide) width * 0.38f else width, stacked = sideBySide)
+    }
     val options: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(gap), horizontalAlignment = Alignment.CenterHorizontally) {
             task.options.indices.chunked(columns).forEach { line ->
@@ -201,13 +206,15 @@ private fun ChoiceOption(
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(value.picture, fontSize = if (small) 30.sp else 44.sp)
+                // One line for every card, so the pictures stay level; a long word shrinks instead of breaking.
                 Text(
                     label,
                     color = if (value == DayPart.NIGHT) Color.White else Ink,
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = if (small) 15.sp else 18.sp,
                     textAlign = TextAlign.Center,
-                    maxLines = 2,
+                    maxLines = 1,
+                    softWrap = false,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = if (small) 15.sp else 18.sp),
                 )
             }
         }
@@ -260,14 +267,29 @@ private fun ChoiceOption(
 
 @Composable
 private fun Picture(activity: Activity, label: String, small: Boolean) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(activity.picture, fontSize = if (small) 30.sp else 44.sp)
+    // The picture takes the room the name leaves, so a low card shows both whole.
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                activity.picture,
+                maxLines = 1,
+                softWrap = false,
+                autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = if (small) 30.sp else 44.sp),
+            )
+        }
         Text(
             label,
             color = Ink,
             fontWeight = FontWeight.ExtraBold,
             textAlign = TextAlign.Center,
             maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 2.dp),
             // Long words ("Kindergarten") shrink instead of breaking in the middle.
             autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = if (small) 15.sp else 17.sp),
         )
@@ -276,18 +298,39 @@ private fun Picture(activity: Activity, label: String, small: Boolean) {
 
 /** What is shown above (or beside) the answers. */
 @Composable
-private fun Display(playing: RoosterUiState.Playing, task: ChoiceTask, size: Dp, width: Dp) {
+private fun Display(playing: RoosterUiState.Playing, task: ChoiceTask, size: Dp, width: Dp, stacked: Boolean) {
     when (task) {
         is WhenTask -> BigPicture(task.activity, playing.pictureName, min(size, 150.dp))
         is NeighbourTask -> {
-            // Two pictures and the arrow side by side.
-            val box = min(min(size, 150.dp), (width - 76.dp) / 2)
+            // Two pictures and the arrow: side by side, or (beside the answers) one above the other.
+            val box = if (stacked) {
+                min(min(150.dp, width), (size - 64.dp) / 2)
+            } else {
+                min(min(size, 150.dp), (width - 76.dp) / 2)
+            }
             val known: @Composable () -> Unit = { BigPicture(task.activity, playing.pictureName, box) }
             val unknown: @Composable () -> Unit = { UnknownPicture(box) }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (task.after) known() else unknown()
-                Text("➜", fontSize = 40.sp, color = Accent, fontWeight = FontWeight.Black)
-                if (task.after) unknown() else known()
+            val arrow: @Composable () -> Unit = {
+                Text(
+                    "➜",
+                    fontSize = if (stacked) 32.sp else 40.sp,
+                    color = Accent,
+                    fontWeight = FontWeight.Black,
+                    modifier = if (stacked) Modifier.graphicsLayer { rotationZ = 90f } else Modifier,
+                )
+            }
+            if (stacked) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (task.after) known() else unknown()
+                    arrow()
+                    if (task.after) unknown() else known()
+                }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (task.after) known() else unknown()
+                    arrow()
+                    if (task.after) unknown() else known()
+                }
             }
         }
         is CompareTask -> Row(
@@ -340,6 +383,8 @@ private fun BigPicture(activity: Activity, label: String, size: Dp) {
             color = Ink,
             fontWeight = FontWeight.ExtraBold,
             maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.padding(horizontal = 4.dp),
             autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = (size.value * 0.11f).coerceIn(13f, 19f).sp),
         )
     }
@@ -386,7 +431,8 @@ private fun OrderBoard(playing: RoosterUiState.Playing, task: OrderTask, width: 
     val rows = (count + perRow - 1) / perRow
     // A little slack so rounding never pushes the last card of a row into the next one.
     val cardWidth = min(136.dp, (width - 12.dp * (perRow - 1)) / perRow - 1.dp)
-    val cardHeight = min(128.dp, (height - slot - 60.dp - 12.dp * (rows - 1)) / rows).coerceAtLeast(64.dp)
+    // The strip (slot + its padding), the gap below it and room for the cards' shadow leave the cards' height.
+    val cardHeight = min(128.dp, (height - slot - 16.dp - 16.dp - 10.dp - 12.dp * (rows - 1)) / rows).coerceAtLeast(56.dp)
     Column(verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("🌅", fontSize = endSize)
@@ -477,8 +523,11 @@ private fun SetBoard(playing: RoosterUiState.Playing, task: SetClockTask, width:
         3
     }
     val below = if (controlRows == 1) controlHeight else controlHeight * (controlRows - 1) + confirmHeight + 10.dp * (controlRows - 1)
+    // Beside the clock (landscape): a column wide enough for "−", the hand's name and "+" on one line.
+    val sideWidth = if (compactControls) 204.dp else 250.dp
+    val sideGap = if (compactControls) 14.dp else 28.dp
     val clockHeight = if (wide) {
-        min(height, 380.dp)
+        min(min(height, 380.dp), (width - sideWidth - sideGap) / (CLOCK_WIDTH / CLOCK_HEIGHT)).coerceAtLeast(120.dp)
     } else {
         min(height - below - 12.dp, min(width / (CLOCK_WIDTH / CLOCK_HEIGHT), 480.dp)).coerceAtLeast(120.dp)
     }
@@ -511,16 +560,28 @@ private fun SetBoard(playing: RoosterUiState.Playing, task: SetClockTask, width:
                 onClick = { onCommand(Command.Confirm) },
                 enabled = !locked,
                 colors = ButtonDefaults.buttonColors(containerColor = Good, contentColor = Color.White),
-                modifier = Modifier.heightIn(min = if (compactControls) 64.dp else 76.dp),
+                modifier = Modifier
+                    .then(if (wide) Modifier.fillMaxWidth() else Modifier)
+                    .heightIn(min = if (compactControls) 56.dp else 76.dp),
             ) {
-                Text("✔ ${stringResource(R.string.rooster_set_confirm)}", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                Text(
+                    "✔ ${stringResource(R.string.rooster_set_confirm)}",
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
+                    softWrap = false,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 22.sp),
+                )
             }
         }
         if (wide) {
-            Column(Modifier.width(250.dp), verticalArrangement = Arrangement.spacedBy(if (compactControls) 8.dp else 14.dp)) {
+            Column(
+                Modifier.width(sideWidth),
+                verticalArrangement = Arrangement.spacedBy(if (compactControls) 8.dp else 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 hourControl()
                 if (!hoursOnly) minuteControl()
-                Box(Modifier.fillMaxWidth()) { Box(Modifier.align(Alignment.Center)) { confirm() } }
+                confirm()
             }
         } else {
             FlowRow(
@@ -535,7 +596,7 @@ private fun SetBoard(playing: RoosterUiState.Playing, task: SetClockTask, width:
         }
     }
     if (wide) {
-        Row(horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(sideGap), verticalAlignment = Alignment.CenterVertically) {
             clock()
             controls()
         }
@@ -559,7 +620,7 @@ private fun HandControl(
     onForward: () -> Unit,
 ) {
     val shape = RoundedCornerShape(40.dp)
-    val stepSize = if (compact) 56.dp else 68.dp
+    val stepSize = if (compact) 52.dp else 68.dp
     Row(
         Modifier
             .background(Card, shape)
@@ -570,7 +631,7 @@ private fun HandControl(
     ) {
         StepButton("−", "$label −", color, stepSize, enabled, onBack)
         Column(
-            Modifier.widthIn(min = 64.dp),
+            Modifier.width(if (compact) 68.dp else 76.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -579,7 +640,15 @@ private fun HandControl(
                     .size(swatch, 10.dp)
                     .background(color, RoundedCornerShape(5.dp)),
             )
-            Text(label, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = Ink)
+            // A fixed width (so "−" and "+" never move) and one line: a long name shrinks.
+            Text(
+                label,
+                fontWeight = FontWeight.ExtraBold,
+                color = Ink,
+                maxLines = 1,
+                softWrap = false,
+                autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 17.sp),
+            )
         }
         StepButton("+", "$label +", color, stepSize, enabled, onForward)
     }
