@@ -10,8 +10,9 @@ import io.github.benjaminchrist84.animalpark.core.model.Language
 import io.github.benjaminchrist84.animalpark.core.model.Profile
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffect
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffects
+import io.github.benjaminchrist84.animalpark.core.speech.SPEECH_BREATH_MS
+import io.github.benjaminchrist84.animalpark.core.speech.SPEECH_POLL_MS
 import io.github.benjaminchrist84.animalpark.core.speech.Speech
-import io.github.benjaminchrist84.animalpark.feature.squirrel.logic.AfterSpeech
 import io.github.benjaminchrist84.animalpark.feature.squirrel.logic.OddTask
 import io.github.benjaminchrist84.animalpark.feature.squirrel.logic.SortTask
 import io.github.benjaminchrist84.animalpark.feature.squirrel.logic.SquirrelTarget
@@ -137,7 +138,7 @@ class SquirrelGameViewModelTest {
         advanceTimeBy(SquirrelGameViewModel.PAUSE_AFTER_SOLVED_MS + 2_000)
         assertEquals(1, vm.playing.current)
         speaking = false
-        advanceTimeBy(AfterSpeech.SPEECH_POLL_MS + AfterSpeech.SPEECH_BREATH_MS + 1)
+        advanceTimeBy(SPEECH_POLL_MS + SPEECH_BREATH_MS + 1)
         assertEquals(2, vm.playing.current)
         assertTrue(!vm.playing.waiting)
 

@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -49,11 +50,13 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -105,6 +108,9 @@ data class QuizAnswer(val correct: Boolean, val text: String, val chosen: Int? =
  * Optional per-option tweaks (all default to the plain look): [isOptionEnabled] disables single options
  * (e.g. used letter tiles), [optionTextStyle] changes the label style (e.g. big pictures), [fontStyle] is merged
  * into the labels and the feedback (e.g. a school font with its font features), and [optionModifier] adds a modifier per option (e.g. a shake).
+ * [optionContent] replaces the label inside an answer button with the game's own drawing (e.g. a big face over a small
+ * name); it gets the option index and draws in the button's content colour ([androidx.compose.material3.LocalContentColor]).
+ * [optionContentPadding] is the padding inside the buttons, `null` for the plain look.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -122,9 +128,12 @@ fun QuizTaskLayout(
     optionTextStyle: TextStyle? = null,
     fontStyle: TextStyle? = null,
     optionModifier: (index: Int) -> Modifier = { Modifier },
+    optionContent: (@Composable (index: Int) -> Unit)? = null,
+    optionContentPadding: PaddingValues? = null,
     prompt: @Composable () -> Unit,
 ) {
-    val compact = isCompactWidth() || isCompactHeight()
+    val compactWidth = isCompactWidth()
+    val compact = compactWidth || isCompactHeight()
     // Tablets: content centred in a column of readable width, bigger buttons.
     val large = !compact
     // Where the burst starts, in this layout's coordinates: the right button, else the middle of the prompt.
@@ -170,8 +179,15 @@ fun QuizTaskLayout(
                 }
                 // The bubble has its own slot between the prompt and the buttons, always reserved: it never covers
                 // the question and the buttons do not move when it appears.
-                Box(Modifier.bubbleSlot(if (large) BubbleSlot else CompactBubbleSlot).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    FeedbackBubble(answer, fontStyle)
+                // Phones in portrait have the height for two lines of feedback, with a little air to the buttons;
+                // elsewhere the bubble is wide enough for one. A text that still does not fit gets smaller.
+                val (slot, bubbleHeight) = when {
+                    large -> BubbleSlot to BubbleSlot
+                    compactWidth -> PortraitBubbleSlot to PortraitBubbleSlot - 4.dp
+                    else -> CompactBubbleSlot to CompactBubbleSlot
+                }
+                Box(Modifier.bubbleSlot(slot).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    FeedbackBubble(answer, fontStyle, bubbleHeight)
                 }
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
@@ -194,6 +210,8 @@ fun QuizTaskLayout(
                                 )
                             },
                             onClick = { onCommand(Command.Select(AnswerTargets.of(index))) },
+                            contentPadding = optionContentPadding ?: AnswerPadding,
+                            customContent = optionContent?.let { content -> { content(index) } },
                             modifier = optionModifier(index).onGloballyPositioned { origins[index] = centreOf(it) },
                         )
                     }
@@ -238,6 +256,8 @@ private fun AnswerButton(
     large: Boolean,
     textStyle: TextStyle,
     onClick: () -> Unit,
+    contentPadding: PaddingValues,
+    customContent: (@Composable () -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val face = AnswerButtonColors[index % AnswerButtonColors.size]
@@ -284,7 +304,7 @@ private fun AnswerButton(
             disabledContentColor = content,
         ),
         border = if (look == AnswerLook.RIGHT) BorderStroke(4.dp, RightEdge) else null,
-        contentPadding = PaddingValues(horizontal = 28.dp, vertical = 12.dp),
+        contentPadding = contentPadding,
         modifier = modifier
             .graphicsLayer {
                 val stepBack = 1f - 0.05f * dim
@@ -298,35 +318,66 @@ private fun AnswerButton(
             .widthIn(min = if (large) 168.dp else 120.dp)
             .defaultMinSize(minWidth = Dimens.MinTouchTarget, minHeight = if (large) 112.dp else Dimens.BigButtonMinHeight),
     ) {
-        Text(label, style = textStyle, textAlign = TextAlign.Center)
+        if (customContent != null) customContent() else Text(label, style = textStyle, textAlign = TextAlign.Center)
     }
 }
 
-/** "Right!" or "That was 7." in a little bubble between the prompt and the buttons (the web's `.quiz-feedback`). */
+/**
+ * "Right!" or "That was 7." in a little bubble between the prompt and the buttons (the web's `.quiz-feedback`).
+ * The text gets smaller (down to [MinBubbleText]) until the bubble is at most [maxHeight] high, so a long text on a
+ * narrow phone does not reach over the buttons.
+ */
 @Composable
-private fun FeedbackBubble(answer: QuizAnswer?, fontStyle: TextStyle?, modifier: Modifier = Modifier) {
+private fun FeedbackBubble(answer: QuizAnswer?, fontStyle: TextStyle?, maxHeight: Dp, modifier: Modifier = Modifier) {
     // Keeps the last answer while fading out.
     var shown by remember { mutableStateOf(answer) }
     if (answer != null) shown = answer
-    AnimatedVisibility(
-        visible = answer != null,
-        enter = fadeIn() + scaleIn(initialScale = 0.7f),
-        exit = fadeOut(),
-        modifier = modifier,
-    ) {
-        val last = shown ?: return@AnimatedVisibility
-        Surface(
-            color = if (last.correct) GoodSoft else WrongSoft,
-            contentColor = if (last.correct) RightText else WrongNote,
-            shape = MaterialTheme.shapes.extraLarge,
-            shadowElevation = 6.dp,
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val room = maxWidth
+        AnimatedVisibility(
+            visible = answer != null,
+            enter = fadeIn() + scaleIn(initialScale = 0.7f),
+            exit = fadeOut(),
         ) {
-            Text(
-                last.text,
-                style = MaterialTheme.typography.headlineSmall.merge(fontStyle).copy(fontWeight = FontWeight.ExtraBold),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-            )
+            val last = shown ?: return@AnimatedVisibility
+            val base = MaterialTheme.typography.headlineSmall.merge(fontStyle).copy(fontWeight = FontWeight.ExtraBold)
+            val style = fittedBubbleStyle(last.text, base, maxHeight, room)
+            Surface(
+                color = if (last.correct) GoodSoft else WrongSoft,
+                contentColor = if (last.correct) RightText else WrongNote,
+                shape = MaterialTheme.shapes.extraLarge,
+                shadowElevation = 6.dp,
+            ) {
+                Text(
+                    last.text,
+                    style = style,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = BubblePaddingX, vertical = BubblePaddingY),
+                )
+            }
+        }
+    }
+}
+
+/** [base], made smaller in steps of 1 sp until [text] in the bubble is at most [height] high within [width]. */
+@Composable
+private fun fittedBubbleStyle(text: String, base: TextStyle, height: Dp, width: Dp): TextStyle {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(text, base, height, width, density) {
+        with(density) {
+            val maxWidth = (width - BubblePaddingX * 2).roundToPx().coerceAtLeast(1)
+            val maxHeight = (height - BubblePaddingY * 2).roundToPx()
+            val lineFactor = if (base.lineHeight.isSp && base.fontSize.isSp) base.lineHeight.value / base.fontSize.value else 1.3f
+            var size = base.fontSize.value
+            var style = base
+            while (true) {
+                style = base.copy(fontSize = size.sp, lineHeight = (size * lineFactor).sp)
+                val measured = measurer.measure(text, style, constraints = Constraints(maxWidth = maxWidth)).size.height
+                if (measured <= maxHeight || size <= MinBubbleText.value) break
+                size -= 1f
+            }
+            style
         }
     }
 }
@@ -419,6 +470,11 @@ private fun AnimalBadge(animal: Animal, size: Dp) {
 private const val LARGE_TEXT_SCALE = 1.3f
 private val BubbleSlot = 64.dp
 private val CompactBubbleSlot = 48.dp
+private val PortraitBubbleSlot = 76.dp
+private val MinBubbleText = 16.sp
+private val BubblePaddingX = 24.dp
+private val BubblePaddingY = 8.dp
+private val AnswerPadding = PaddingValues(horizontal = 28.dp, vertical = 12.dp)
 private val RightFace = Color(0xFFC6EEBA)
 private val RightText = Color(0xFF1F6E2C)
 private val RightEdge = Color(0xFF3FA34D)

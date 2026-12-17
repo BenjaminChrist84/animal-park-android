@@ -62,4 +62,16 @@ class ParentOverviewTest {
         assertEquals(1, changedStep(owl, -1))
         assertEquals(8, changedStep(owl.copy(step = 8), +1))
     }
+
+    @Test
+    fun `lists the animals in the web's order and names every animal`() {
+        assertEquals(Animal.entries.toSet(), PARENT_AREA_ORDER.toSet())
+        assertEquals(Animal.entries.size, PARENT_AREA_ORDER.size)
+        val registered = listOf(Animal.DOG, Animal.FROG, Animal.FOX, Animal.ELEPHANT, Animal.SQUIRREL, Animal.BEAVER)
+            .associateWith { game(it, 8) { 1 } }
+        assertEquals(
+            listOf(Animal.FOX, Animal.FROG, Animal.ELEPHANT, Animal.SQUIRREL, Animal.BEAVER, Animal.DOG),
+            parentAreaGames { registered[it] }.map { it.animal },
+        )
+    }
 }

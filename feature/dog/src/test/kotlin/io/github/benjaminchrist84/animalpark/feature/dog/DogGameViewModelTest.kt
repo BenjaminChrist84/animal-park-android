@@ -10,9 +10,10 @@ import io.github.benjaminchrist84.animalpark.core.model.Language
 import io.github.benjaminchrist84.animalpark.core.model.Profile
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffect
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffects
+import io.github.benjaminchrist84.animalpark.core.speech.SPEECH_BREATH_MS
+import io.github.benjaminchrist84.animalpark.core.speech.SPEECH_POLL_MS
 import io.github.benjaminchrist84.animalpark.core.speech.Speech
 import io.github.benjaminchrist84.animalpark.core.ui.AnswerTargets
-import io.github.benjaminchrist84.animalpark.feature.dog.logic.AfterSpeech
 import io.github.benjaminchrist84.animalpark.feature.dog.logic.DogTaskKind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -117,7 +118,7 @@ class DogGameViewModelTest {
         runCurrent()
         assertEquals(1, vm.playing.current)
         assertNotNull(vm.playing.feedback)
-        advanceTimeBy(100 + AfterSpeech.POLL_MS + AfterSpeech.BREATH_MS)
+        advanceTimeBy(100 + SPEECH_POLL_MS + SPEECH_BREATH_MS)
         runCurrent()
         assertEquals(2, vm.playing.current)
         assertNull(vm.playing.feedback)

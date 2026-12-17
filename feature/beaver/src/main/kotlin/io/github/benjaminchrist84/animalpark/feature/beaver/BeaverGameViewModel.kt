@@ -15,6 +15,7 @@ import io.github.benjaminchrist84.animalpark.core.model.Profile
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffect
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffects
 import io.github.benjaminchrist84.animalpark.core.speech.Speech
+import io.github.benjaminchrist84.animalpark.core.speech.awaitAfterSpeech
 import io.github.benjaminchrist84.animalpark.feature.beaver.logic.BeaverClosing
 import io.github.benjaminchrist84.animalpark.feature.beaver.logic.BeaverSteps
 import io.github.benjaminchrist84.animalpark.feature.beaver.logic.BeaverTarget
@@ -311,23 +312,10 @@ class BeaverGameViewModel(
     }
 
     /**
-     * Calls [block] once at least [minMs] have passed and the voice is quiet (web `afterSpeech`): a new text would cut
-     * off the feedback being read. If the voice was heard, a short breath follows; a voice that never reports its end
-     * is waited for at most [MAX_SPEECH_WAIT_MS].
+     * Calls [block] once at least [minMs] have passed and the voice is quiet ([awaitAfterSpeech], web `afterSpeech`):
+     * a new text would cut off the feedback being read.
      */
-    private fun afterSpeech(minMs: Long, block: suspend () -> Unit) {
-        later(minMs) {
-            var waited = 0L
-            var heard = false
-            while (speech.isSpeaking && waited < MAX_SPEECH_WAIT_MS) {
-                heard = true
-                delay(SPEECH_POLL_MS)
-                waited += SPEECH_POLL_MS
-            }
-            if (heard) delay(SPEECH_BREATH_MS)
-            block()
-        }
-    }
+    private fun afterSpeech(minMs: Long, block: suspend () -> Unit) = schedule({ speech.awaitAfterSpeech(minMs) }, block)
 
     private fun update(change: (BeaverUiState.Playing) -> BeaverUiState.Playing) {
         val playing = playing() ?: return
@@ -338,10 +326,12 @@ class BeaverGameViewModel(
 
     private fun text(@StringRes res: Int): String = strings.get(profile.language, res)
 
-    private fun later(ms: Long, block: suspend () -> Unit): Job {
+    private fun later(ms: Long, block: suspend () -> Unit): Job = schedule({ delay(ms) }, block)
+
+    private fun schedule(wait: suspend () -> Unit, block: suspend () -> Unit): Job {
         lateinit var job: Job
         job = viewModelScope.launch {
-            delay(ms)
+            wait()
             timers.remove(job)
             block()
         }
@@ -360,9 +350,6 @@ class BeaverGameViewModel(
 
     internal companion object {
         const val PAUSE_AFTER_PICTURE_MS = 3_200L
-        const val SPEECH_POLL_MS = 150L
-        const val SPEECH_BREATH_MS = 350L
-        const val MAX_SPEECH_WAIT_MS = 12_000L
         private val PRAISE = listOf(R.string.beaver_right_1, R.string.beaver_right_2, R.string.beaver_right_3)
     }
 }

@@ -6,12 +6,13 @@ import io.github.benjaminchrist84.animalpark.core.data.ProfileRepository
 import io.github.benjaminchrist84.animalpark.core.data.ProgressOverviewRepository
 import io.github.benjaminchrist84.animalpark.core.data.ProgressRepository
 import io.github.benjaminchrist84.animalpark.core.domain.MiniGameRegistry
-import io.github.benjaminchrist84.animalpark.core.model.Animal
 import io.github.benjaminchrist84.animalpark.core.model.Profile
 import io.github.benjaminchrist84.animalpark.feature.parentarea.logic.AnimalOverview
+import io.github.benjaminchrist84.animalpark.feature.parentarea.logic.PARENT_AREA_ORDER
 import io.github.benjaminchrist84.animalpark.feature.parentarea.logic.ParentOverview
 import io.github.benjaminchrist84.animalpark.feature.parentarea.logic.buildOverview
 import io.github.benjaminchrist84.animalpark.feature.parentarea.logic.changedStep
+import io.github.benjaminchrist84.animalpark.feature.parentarea.logic.parentAreaGames
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -91,8 +92,8 @@ class ParentAreaViewModel(
         viewModelScope.launch { progress.setStep(profile.id, row.animal, step) }
     }
 
-    /** The mini-games that exist, in the order of the island's animals. */
-    private fun games() = Animal.entries.mapNotNull { registry[it] }
+    /** The mini-games that exist, in the web's order ([PARENT_AREA_ORDER]). */
+    private fun games() = parentAreaGames { registry[it] }
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L

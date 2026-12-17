@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -53,6 +54,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
@@ -73,6 +75,7 @@ import io.github.benjaminchrist84.animalpark.feature.dog.logic.Feeling
 import io.github.benjaminchrist84.animalpark.feature.dog.logic.SITUATIONS
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.math.ceil
+import kotlin.math.floor
 
 /** The dog's feelings mini-game. [onDone] leaves it (quit, back or "Done"). */
 @Composable
@@ -111,17 +114,11 @@ fun DogGameRoute(onDone: () -> Unit, modifier: Modifier = Modifier, viewModel: D
 /** How the screen is laid out: phones in portrait, phones in landscape, tablets. */
 private enum class DogLayout { PORTRAIT, LANDSCAPE, LARGE }
 
-/** How an answer face is labelled: the face over its name, next to it, or the face alone (no room for names). */
-private enum class LabelForm { TWO_LINES, ONE_LINE, FACE_ONLY }
-
-private fun label(feeling: Feeling, name: String, form: LabelForm) = when (form) {
-    LabelForm.TWO_LINES -> "${feeling.emoji}\n$name"
-    LabelForm.ONE_LINE -> "${feeling.emoji} $name"
-    LabelForm.FACE_ONLY -> feeling.emoji
-}
-
-/** The answer buttons of a layout: one width for all, the label form and the text style. */
-private data class OptionsLook(val width: Dp, val form: LabelForm, val style: TextStyle)
+/**
+ * The answer buttons of a layout (the web's `.quiz-option.is-feeling`): one width for all, a big face and, where
+ * there is room, its name small under it.
+ */
+private data class OptionsLook(val width: Dp, val faceStyle: TextStyle, val nameStyle: TextStyle?)
 
 @Composable
 internal fun DogPlayingScreen(
@@ -154,13 +151,17 @@ internal fun DogPlayingScreen(
             animal = DogSteps.animal,
             current = playing.current,
             total = playing.total,
-            options = task.options.map { label(it, playing.texts.feelingNames.getValue(it), look.form) },
+            options = task.options.map { playing.texts.feelingNames.getValue(it) },
             answersEnabled = feedback == null,
             onCommand = onCommand,
             onHearAgain = onHearAgain,
             answer = feedback?.let { QuizAnswer(it.correct, it.text, chosen = it.chosen, right = task.options.indexOf(task.answer)) },
-            optionTextStyle = look.style,
             optionModifier = { Modifier.width(look.width) },
+            optionContentPadding = FaceButtonPadding,
+            optionContent = { index ->
+                val feeling = task.options[index]
+                FaceLabel(feeling.emoji, playing.texts.feelingNames.getValue(feeling), look)
+            },
         ) {
             // A new task brings a new stage, so the dog or the pictures hop in again.
             key(playing.current) { DogPrompt(playing, layout, available) }
@@ -169,42 +170,62 @@ internal fun DogPlayingScreen(
 }
 
 /**
- * One width for all answer buttons, so the faces stand in tidy rows, and the largest text that fits every
- * feeling's name in the profile's language without breaking a word. The look depends only on the number of
- * options, which is the same for the whole round, so nothing moves from task to task.
+ * One width for all answer buttons, so the faces stand in tidy rows, and the largest name size that fits every
+ * feeling's name in the profile's language on one line. Phones in portrait put three faces in a row like the web
+ * (two if the names do not fit); phones in landscape put all faces in one row and leave the names out if they do not
+ * fit at a readable size. The look depends only on the number of options, which is the same for the whole round, so
+ * nothing moves from task to task.
  */
 @Composable
 private fun optionsLook(layout: DogLayout, available: Dp, count: Int, texts: DogLayoutTexts): OptionsLook {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val base = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
-    // QuizTaskLayout makes the labels 1.3 times bigger on tablets.
-    val growth = if (layout == DogLayout.LARGE) 1.3f else 1f
+    val (faceSize, nameSize) = when (layout) {
+        DogLayout.LARGE -> LargeFaceSize to LargeNameSize
+        DogLayout.PORTRAIT -> FaceSize to NameSize
+        DogLayout.LANDSCAPE -> LandscapeFaceSize to NameSize
+    }
+    val faceStyle = TextStyle(fontSize = faceSize, lineHeight = faceSize * FACE_LINE_FACTOR, textAlign = TextAlign.Center)
+    val base = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+    fun nameStyle(size: TextUnit) = base.copy(fontSize = size, lineHeight = size * NAME_LINE_FACTOR)
+    fun widthFor(perRow: Int): Dp {
+        val maxWidth = if (layout == DogLayout.LARGE) 260.dp else 200.dp
+        // Rounded down to whole dp, so pixel rounding never pushes the last face into a new row.
+        return min(maxWidth, floor(((available - Dimens.Spacing * (perRow - 1)) / perRow).value).dp)
+    }
+
+    // The room for a name: the button's width minus its padding and a little slack.
+    fun room(width: Dp): Float = with(density) { (width - FaceButtonPaddingX * 2 - 4.dp).toPx() }
+    val widestAtMin = Feeling.entries.maxOf { feeling ->
+        measurer.measure(texts.feelingNames.getValue(feeling), nameStyle(MinNameSize), softWrap = false).size.width.toFloat()
+    }
     val perRow = when (layout) {
-        DogLayout.PORTRAIT -> minOf(count, 2)
+        DogLayout.PORTRAIT -> if (widestAtMin <= room(widthFor(minOf(count, 3)))) minOf(count, 3) else minOf(count, 2)
         DogLayout.LANDSCAPE -> count
         DogLayout.LARGE -> if (count <= 4) count else ceil(count / 2.0).toInt()
     }
-    val maxWidth = if (layout == DogLayout.LARGE) 260.dp else 200.dp
-    val width = min(maxWidth, (available - Dimens.Spacing * (perRow - 1)) / perRow)
-    // The button's own padding (28 dp on each side) and a little slack.
-    val room = with(density) { (width - 60.dp).toPx() }
-    fun widest(form: LabelForm, style: TextStyle): Float = Feeling.entries.maxOf { feeling ->
-        val text = label(feeling, texts.feelingNames.getValue(feeling), form)
-        measurer.measure(text, style.copy(fontSize = style.fontSize * growth), constraints = Constraints()).size.width.toFloat()
+    val width = widthFor(perRow)
+    val room = room(width)
+    if (layout == DogLayout.LANDSCAPE && widestAtMin > room) {
+        // Faces only: no name would fit without breaking a word.
+        return OptionsLook(width, faceStyle, nameStyle = null)
     }
-    val form = when (layout) {
-        DogLayout.LANDSCAPE -> {
-            // One row: the names only if they fit at a readable size.
-            val smallest = base.copy(fontSize = MinLabelSize, lineHeight = MinLabelSize * LINE_FACTOR)
-            if (widest(LabelForm.ONE_LINE, smallest) <= room) LabelForm.ONE_LINE else LabelForm.FACE_ONLY
+    val widest = Feeling.entries.maxOf { feeling ->
+        measurer.measure(texts.feelingNames.getValue(feeling), nameStyle(nameSize), softWrap = false).size.width.toFloat()
+    }
+    val size = if (widest > room) maxOf(MinNameSize.value, nameSize.value * room / widest).sp else nameSize
+    return OptionsLook(width, faceStyle, nameStyle(size))
+}
+
+/** A big face with its feeling's name small under it (the web's face on the first line, the name on the second). */
+@Composable
+private fun FaceLabel(face: String, name: String, look: OptionsLook) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(face, style = look.faceStyle)
+        if (look.nameStyle != null) {
+            Text(name, style = look.nameStyle, maxLines = 1, softWrap = false)
         }
-        else -> LabelForm.TWO_LINES
     }
-    val needed = widest(form, base)
-    val shrink = if (needed > room) room / needed else 1f
-    val fontSize = base.fontSize * shrink
-    return OptionsLook(width, form, base.copy(fontSize = fontSize, lineHeight = fontSize * LINE_FACTOR))
 }
 
 /** The prompt and the stage: the dog with its feeling, or the pictures of a situation. */
@@ -373,8 +394,16 @@ private fun SunAndFence() {
     }
 }
 
-private const val LINE_FACTOR = 1.25f
-private val MinLabelSize = 13.sp
+private const val FACE_LINE_FACTOR = 1.15f
+private const val NAME_LINE_FACTOR = 1.1f
+private val FaceSize = 42.sp
+private val LandscapeFaceSize = 38.sp
+private val LargeFaceSize = 56.sp
+private val NameSize = 15.sp
+private val LargeNameSize = 20.sp
+private val MinNameSize = 12.sp
+private val FaceButtonPaddingX = 6.dp
+private val FaceButtonPadding = PaddingValues(start = FaceButtonPaddingX, end = FaceButtonPaddingX, top = 8.dp, bottom = 10.dp)
 private val SkyTop = Color(0xFFBFE6FF)
 private val SkyBottom = Color(0xFFFFF4DC)
 private val SunGlow = Color(0xF2FFFAD2)

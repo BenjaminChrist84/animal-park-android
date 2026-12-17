@@ -17,8 +17,8 @@ import io.github.benjaminchrist84.animalpark.core.model.RoundResult
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffect
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffects
 import io.github.benjaminchrist84.animalpark.core.speech.Speech
+import io.github.benjaminchrist84.animalpark.core.speech.awaitAfterSpeech
 import io.github.benjaminchrist84.animalpark.core.ui.messageRes
-import io.github.benjaminchrist84.animalpark.feature.squirrel.logic.AfterSpeech
 import io.github.benjaminchrist84.animalpark.feature.squirrel.logic.Board
 import io.github.benjaminchrist84.animalpark.feature.squirrel.logic.OddTask
 import io.github.benjaminchrist84.animalpark.feature.squirrel.logic.PlacingTask
@@ -91,7 +91,7 @@ sealed interface SquirrelUiState {
  * - odd: one tap per task as in a quiz: a wrong picture is a mistake.
  *
  * A round without mistakes gives a star (the quiz rule). After spoken feedback the next task waits until the voice
- * is done ([AfterSpeech]).
+ * is done ([awaitAfterSpeech]).
  */
 class SquirrelGameViewModel(
     private val profiles: ProfileRepository,
@@ -276,7 +276,7 @@ class SquirrelGameViewModel(
     private fun afterSpeech(minMs: Long, block: () -> Unit) {
         lateinit var job: Job
         job = viewModelScope.launch {
-            AfterSpeech.await(minMs) { speech.isSpeaking }
+            speech.awaitAfterSpeech(minMs)
             timers.remove(job)
             block()
         }
