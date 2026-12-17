@@ -1,2 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources />
+<resources>
+    <string name="beaver_intro">Hilf mir, das Bild zu bauen! Tippe auf ein Teil und dann auf seinen Platz.</string>
+    <string name="beaver_boxHint">Das kleine Bild zeigt dir, wie es fertig aussieht.</string>
+    <string name="beaver_next">Noch ein Bild! Tippe auf ein Teil.</string>
+    <string name="beaver_picked">Und wo gehört es hin? Tippe auf seinen Platz.</string>
+    <string name="beaver_pickFirst">Tippe zuerst auf ein Teil.</string>
+    <string name="beaver_right_1">Passt!</string>
+    <string name="beaver_right_2">Genau da!</string>
+    <string name="beaver_right_3">Super gebaut!</string>
+    <string name="beaver_wrong">Das passt hier nicht. Probier einen anderen Platz!</string>
+    <string name="beaver_help">Schau mal, wo es leuchtet!</string>
+    <string name="beaver_done">Geschafft! Das ist %1$s.</string>
+    <string name="beaver_progress">Bild %1$d von %2$d</string>
+    <string name="beaver_box">So sieht das Bild fertig aus</string>
+    <string name="beaver_piece">Teil %1$d</string>
+    <string name="beaver_place">Platz %1$d</string>
+    <string name="beaver_result_perfect">Super, %1$s! Alles gebaut, ohne einen Fehler. Du bekommst einen Stern!</string>
+    <string name="beaver_result_done">Geschafft, %1$s! Alle Bilder sind fertig. Du bekommst einen Stern!</string>
+    <string name="beaver_picture_farm">ein Bauernhof</string>
+    <string name="beaver_picture_sea">das Meer</string>
+    <string name="beaver_picture_pond">mein Teich</string>
+    <string name="beaver_picture_space">das Weltall</string>
+    <string name="beaver_picture_garden">ein Garten</string>
+    <string name="beaver_picture_town">eine Stadt</string>
+    <string name="beaver_picture_jungle">der Dschungel</string>
+    <string name="beaver_picture_winter">ein Wintertag</string>
+</resources>

@@ -1,2 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources />
+<resources>
+    <string name="beaver_intro">Hjälp mig att bygga bilden! Tryck på en pusselbit och sedan där den ska sitta.</string>
+    <string name="beaver_boxHint">Den lilla bilden visar hur den ser ut när den är klar.</string>
+    <string name="beaver_next">En bild till! Tryck på en pusselbit.</string>
+    <string name="beaver_picked">Var ska den sitta? Tryck på platsen.</string>
+    <string name="beaver_pickFirst">Tryck först på en pusselbit.</string>
+    <string name="beaver_right_1">Den passar!</string>
+    <string name="beaver_right_2">Precis där!</string>
+    <string name="beaver_right_3">Snyggt byggt!</string>
+    <string name="beaver_wrong">Den passar inte här. Prova en annan plats!</string>
+    <string name="beaver_help">Titta, där det lyser!</string>
+    <string name="beaver_done">Klart! Det är %1$s.</string>
+    <string name="beaver_progress">Bild %1$d av %2$d</string>
+    <string name="beaver_box">Så ser bilden ut när den är klar</string>
+    <string name="beaver_piece">Bit %1$d</string>
+    <string name="beaver_place">Plats %1$d</string>
+    <string name="beaver_result_perfect">Toppen, %1$s! Allt är byggt, utan ett enda fel. Du får en stjärna!</string>
+    <string name="beaver_result_done">Klart, %1$s! Alla bilder är färdiga. Du får en stjärna!</string>
+    <string name="beaver_picture_farm">en bondgård</string>
+    <string name="beaver_picture_sea">havet</string>
+    <string name="beaver_picture_pond">min damm</string>
+    <string name="beaver_picture_space">rymden</string>
+    <string name="beaver_picture_garden">en trädgård</string>
+    <string name="beaver_picture_town">en stad</string>
+    <string name="beaver_picture_jungle">djungeln</string>
+    <string name="beaver_picture_winter">en vinterdag</string>
+</resources>
