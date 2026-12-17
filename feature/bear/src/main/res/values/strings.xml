@@ -1,2 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources />
+<resources>
+    <string name="bear_task_three">Du hast die roten Steine. Wer zuerst drei in einer Reihe hat, gewinnt! Tippe auf eine Spalte.</string>
+    <string name="bear_task_four">Du hast die roten Steine. Wer zuerst vier in einer Reihe hat, gewinnt! Tippe auf eine Spalte.</string>
+    <string name="bear_turn">Jetzt bin ich dran … hmm …</string>
+    <string name="bear_yourTurn">Du bist dran!</string>
+    <string name="bear_hint">Pass auf! Ich kann gleich gewinnen.</string>
+    <string name="bear_end_win">Du hast eine Reihe! Du hast gewonnen!</string>
+    <string name="bear_end_lose">Ich habe eine Reihe! Diesmal habe ich gewonnen.</string>
+    <string name="bear_end_draw">Das Brett ist voll. Unentschieden!</string>
+    <string name="bear_result_win">Super, %1$s! Du hast den Bären besiegt und bekommst einen Stern!</string>
+    <string name="bear_result_lose">Diesmal hat der Bär gewonnen. Versuch es gleich nochmal!</string>
+    <string name="bear_result_draw">Unentschieden! Das war knapp, %1$s.</string>
+</resources>
