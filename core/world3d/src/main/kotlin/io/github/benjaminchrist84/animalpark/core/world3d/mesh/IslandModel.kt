@@ -39,6 +39,10 @@ object IslandModel {
         Animal.ELEPHANT to 0x7d8fa8,
         Animal.FROG to 0x2e9e6a,
         Animal.PARROT to 0xd63a3a,
+        Animal.SQUIRREL to 0xc8642a,
+        Animal.BEAVER to 0x7a4a24,
+        Animal.PENGUIN to 0x3b8beb,
+        Animal.DOG to 0xd9a25c,
     )
 
     /** Animals that stand at their stand as a code-built placeholder (no Kenney model yet). */
@@ -50,6 +54,10 @@ object IslandModel {
         Animal.ELEPHANT,
         Animal.FROG,
         Animal.PARROT,
+        Animal.SQUIRREL,
+        Animal.BEAVER,
+        Animal.PENGUIN,
+        Animal.DOG,
     )
 
     private const val GRASS = 0x7ccb62
@@ -78,7 +86,12 @@ object IslandModel {
     private const val BLACK = 0x1d1d1d
 
     /** Stripe colours on the counters (web `stripeColor`). */
-    private val stripeColors = mapOf(Animal.RABBIT to 0x5cb85c, Animal.PARROT to 0x2f7fd8)
+    private val stripeColors = mapOf(
+        Animal.RABBIT to 0x5cb85c,
+        Animal.PARROT to 0x2f7fd8,
+        Animal.BEAVER to 0x6fb7d9,
+        Animal.DOG to 0xe85d5d,
+    )
 
     const val SEA_RADIUS = 300.0
     const val SEA_LEVEL = -0.25
@@ -251,16 +264,24 @@ object IslandModel {
 
     /** A simple figure for an animal without a model yet, behind the counter and facing the plaza. */
     private fun placeholder(animal: Animal, m: Materials): List<Pair<MeshData, Int>> = when (animal) {
-        Animal.ELEPHANT, Animal.FROG, Animal.PARROT -> spherePlaceholder(animal, m)
+        Animal.ELEPHANT, Animal.FROG, Animal.PARROT, Animal.SQUIRREL, Animal.BEAVER, Animal.PENGUIN, Animal.DOG ->
+            spherePlaceholder(animal, m)
         else -> blockPlaceholder(animal, m)
     }
 
-    /** Two stacked spheres with eyes, like the web's placeholders: elephant, frog and parrot. */
+    /**
+     * Two stacked spheres with eyes, like the web's placeholders: elephant, frog and parrot, and (until their models
+     * are ported) squirrel, beaver, penguin and dog in their web body colours.
+     */
     private fun spherePlaceholder(animal: Animal, m: Materials): List<Pair<MeshData, Int>> {
         val z = StandGeometry.ANIMAL_Z
         val color = when (animal) {
             Animal.ELEPHANT -> 0x9aa5b4
             Animal.FROG -> 0x4fae45
+            Animal.SQUIRREL -> 0xc8642a
+            Animal.BEAVER -> 0x8b5a2b
+            Animal.PENGUIN -> 0x27344d
+            Animal.DOG -> 0xd9a25c
             else -> 0xe2362b
         }
         // Raised so the head looks over the counter.
@@ -283,6 +304,20 @@ object IslandModel {
             Animal.PARROT -> {
                 accent.cylinder(0.12, headY - 0.18, headY + 0.02, 6, cz = z + 0.5, topRadius = 0.02)
                 0xffc93c
+            }
+            Animal.PENGUIN -> {
+                // An orange beak.
+                accent.cylinder(0.1, headY - 0.12, headY + 0.02, 6, cz = z + 0.5, topRadius = 0.02)
+                0xf59a23
+            }
+            Animal.SQUIRREL, Animal.BEAVER, Animal.DOG -> {
+                // Two ears on top of the head.
+                for (side in listOf(-1.0, 1.0)) accent.sphere(Vec3(side * 0.26, headY + 0.36, z + 0.05), 0.13, 8, 6)
+                when (animal) {
+                    Animal.SQUIRREL -> 0x9c4a1c
+                    Animal.BEAVER -> 0x6b4423
+                    else -> 0x8a5a33
+                }
             }
             else -> 0xf47fb0
         }

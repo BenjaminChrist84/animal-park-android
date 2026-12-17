@@ -20,3 +20,7 @@ A new kind of input needs only a new translator; the mini-games stay unchanged. 
 ## Addendum: holding
 
 The rabbit's jump-and-run jumps higher the longer the child holds. For that the layer got a fifth command, **release**: the key or finger behind a `confirm` or `direction` was let go. Games that do not care about holding ignore it. Pressing anywhere on a one-button game's canvas gives `confirm` (`src/input/pressInput.js`), so the jump works by tap, click, Space, Arrow up or W alike.
+
+## Addendum: undo
+
+In the penguin's "lay a path" the child takes back the last arrow card. For that the layer got a sixth command, **undo**: Backspace or Delete on the keyboard; by touch it is the game's own ⌫ button (a `select`). Games without a last step to take back ignore it. On Android: `Command.Undo`, from `Key.Backspace` and `Key.Delete` in `KeyTranslator`.

@@ -22,7 +22,8 @@ The web app replaces the Nature Kit colours in code (`NATURE_COLORS` in `src/wor
 Notes for Android (gltfio):
 - The Nature Kit files list node 1 (a child of `tmpParent`) as the scene root, which gltfio rejects. `GlbFixes.sceneRootFromParent` patches this in memory when loading; the files stay unchanged.
 - Cube Pets and Mini Characters both reference `Textures/colormap.png`; each model folder gets its own gltfio `ResourceLoader`, so the two atlases do not mix.
-- The stands, the island ground, the fountain and the placeholder animals (owl, octopus, chameleon, rooster) are built in code (`IslandModel.kt`).
+- The stands, the island ground, the fountain and the placeholder animals (owl, octopus, chameleon, rooster, elephant, frog, parrot, squirrel, beaver, penguin, dog) are built in code (`IslandModel.kt`).
+- The web app takes the grown-up elephant, parrot, beaver, penguin and dog from Cube Pets (`pets/animal-elephant.glb`, `animal-parrot.glb`, `animal-beaver.glb`, `animal-penguin.glb`, `animal-dog.glb`, same source and licence as the other Cube Pets). They are not in the Android assets yet (see ROADMAP); add their rows to the table when they are copied over. The squirrel, like the frog, has no Cube Pets model and stays built in code.
 
 ## Fonts
 

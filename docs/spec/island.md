@@ -27,10 +27,14 @@ Directions are compass angles in degrees seen from above: 0 = north (−z), 90 =
 | elephant (outer) | 0 | #7d8fa8 |
 | frog (outer) | 45 | #2e9e6a |
 | parrot (outer) | 315 | #d63a3a (stripe #2f7fd8) |
+| squirrel (outer) | 135 | #c8642a |
+| beaver (outer) | 180 | #7a4a24 (stripe #6fb7d9) |
+| penguin (outer) | 225 | #3b8beb |
+| dog (outer) | 270 | #d9a25c (stripe #e85d5d) |
 
-Free places on the outer path for later animals: 135, 180, 225, 270.
+All seven places on the outer path are taken (never east, the way to the jetty).
 
-- A stand is a simple counter with a coloured roof (boxes/primitives are fine). The grown-up animal stands at it: use the Kenney models where they exist (fox: `pets/animal-fox.glb`, bee: `pets/animal-bee.glb`, rabbit: `pets/animal-bunny.glb`, bear: `pets/animal-polar.glb`), a simple coloured placeholder for the others (elephant #9aa5b4, frog #4fae45, parrot #e2362b: two stacked spheres with eyes, like the web).
+- A stand is a simple counter with a coloured roof (boxes/primitives are fine). The grown-up animal stands at it: use the Kenney models where they exist (fox: `pets/animal-fox.glb`, bee: `pets/animal-bee.glb`, rabbit: `pets/animal-bunny.glb`, bear: `pets/animal-polar.glb`), a simple coloured placeholder for the others (elephant #9aa5b4, frog #4fae45, parrot #e2362b, squirrel #c8642a, beaver #8b5a2b, penguin #27344d, dog #d9a25c: two stacked spheres with eyes, like the web's first placeholders).
 - The avatar starts on the plaza at (0, 3.2) looking north. Avatar models: girl `characters/character-female-b.glb`, boy `characters/character-male-f.glb`, cat `pets/animal-cat.glb`, fox `pets/animal-fox.glb`.
 - A few Kenney trees on the grass outside the round path are welcome but optional.
 - Kenney `.glb` files reference an external `Textures/colormap.png`; load it through gltfio's resource loader from assets.

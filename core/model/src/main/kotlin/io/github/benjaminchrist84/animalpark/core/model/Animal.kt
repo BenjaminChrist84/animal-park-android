@@ -13,6 +13,10 @@ enum class Animal(val id: String) {
     ELEPHANT("elephant"),
     FROG("frog"),
     PARROT("parrot"),
+    SQUIRREL("squirrel"),
+    BEAVER("beaver"),
+    PENGUIN("penguin"),
+    DOG("dog"),
     ;
 
     companion object {

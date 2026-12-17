@@ -104,24 +104,26 @@ class ObstaclesTest {
 
     @Test
     fun `plans the same decoration as the web`() {
-        assertEquals(165, decoration.size)
+        assertEquals(170, decoration.size)
         assertEquals(44, decoration.count { it.fades })
         val counts = decoration.groupingBy { it.name }.eachCount()
         assertEquals(10, counts["tree_fat"])
-        assertEquals(14, counts["tree_default"])
-        assertEquals(15, counts["plant_bushDetailed"])
-        assertEquals(22, counts["flower_purpleA"])
+        assertEquals(10, counts["tree_default"])
+        assertEquals(8, counts["plant_bushDetailed"])
+        assertEquals(15, counts["flower_purpleA"])
+        assertEquals(28, counts["flower_redA"])
         assertEquals(8, counts["lily_large"])
         val first = decoration[0]
         assertEquals("tree_fat", first.name)
         assertTrue(near(first.position.x, 10.329636432442081, 1e-9) && near(first.position.z, -6.931104253726273, 1e-9))
         assertTrue(near(first.rotation, 5.182514733523634, 1e-9) && near(first.scale, 2.6630622554337604, 1e-9))
         val palm = decoration[44]
-        assertEquals("tree_palmShort", palm.name)
-        assertTrue(near(palm.position.x, 10.382232279931033, 1e-9) && near(palm.position.z, 25.57282254436452, 1e-9))
+        assertEquals("tree_palmDetailedTall", palm.name)
+        assertTrue(near(palm.position.x, 25.29200809426529, 1e-9) && near(palm.position.z, 11.048725110148192, 1e-9))
         val lily = decoration.last()
         assertEquals("lily_large", lily.name)
-        assertTrue(near(lily.position.x, 28.92270077523816, 1e-9) && near(lily.position.y, -0.2, 1e-12))
+        assertTrue(near(lily.position.x, -3.163191970360942, 1e-9) && near(lily.position.y, -0.2, 1e-12))
+        assertTrue(near(lily.position.z, -31.81998396023545, 1e-9))
     }
 
     @Test
@@ -241,10 +243,10 @@ class ObstaclesTest {
         val goal = GroundPoint(-12.0, 6.0)
         val route = assertNotNull(island.findRoute(AVATAR_START, goal))
         assertEquals(route, island.findRoute(AVATAR_START, goal))
-        // From the web app: [{-4.25, 1.25}, {-7.75, 1.75}, {-11.2298…, 5.6810…}].
+        // From the web app: [{-4.25, 6.25}, {-9.75, 5.75}, {-11.2298…, 5.6810…}].
         assertEquals(3, route.size)
-        assertTrue(route[0].distanceTo(GroundPoint(-4.25, 1.25)) < 1e-9)
-        assertTrue(route[1].distanceTo(GroundPoint(-7.75, 1.75)) < 1e-9)
+        assertTrue(route[0].distanceTo(GroundPoint(-4.25, 6.25)) < 1e-9)
+        assertTrue(route[1].distanceTo(GroundPoint(-9.75, 5.75)) < 1e-9)
         assertTrue(route[2].distanceTo(GroundPoint(-11.22980322280521, 5.680974049189869)) < 1e-9)
     }
 

@@ -26,11 +26,29 @@ class IslandLayoutTest {
         for (stand in IslandLayout.stands) {
             val expected = when (stand.animal) {
                 Animal.OCTOPUS -> 15.5
-                Animal.ELEPHANT, Animal.FROG, Animal.PARROT -> 24.0
+                Animal.ELEPHANT, Animal.FROG, Animal.PARROT, Animal.SQUIRREL, Animal.BEAVER, Animal.PENGUIN, Animal.DOG -> 24.0
                 else -> 14.0
             }
             assertTrue(close(hypot(stand.position.x, stand.position.z), expected))
         }
+    }
+
+    @Test
+    fun `outer stands take all seven outer places at the web's angles`() {
+        val outer = IslandLayout.stands.filter { it.outer }.associate { it.animal to it.angle }
+        assertEquals(
+            mapOf(
+                Animal.ELEPHANT to 0.0,
+                Animal.FROG to 45.0,
+                Animal.PARROT to 315.0,
+                Animal.SQUIRREL to 135.0,
+                Animal.BEAVER to 180.0,
+                Animal.PENGUIN to 225.0,
+                Animal.DOG to 270.0,
+            ),
+            outer,
+        )
+        assertTrue(IslandLayout.stands.filter { it.outer }.all { it.animalHeight == 0.5 })
     }
 
     @Test

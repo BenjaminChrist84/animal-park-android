@@ -35,6 +35,10 @@
     <string name="stand_elephant_greeting">Hallo %1$s! Ich bin der Elefant. Ein Elefant vergisst nie etwas! Spielst du mit mir Merkspiele?</string>
     <string name="stand_frog_greeting">Hallo %1$s! Ich bin der Frosch. Quak! Hör gut zu und spiel meine Töne nach!</string>
     <string name="stand_parrot_greeting">Hallo %1$s! Ich bin der Papagei. Ich kann zwei Sprachen! Willst du mit mir Schwedisch lernen?</string>
+    <string name="stand_squirrel_greeting">Hallo %1$s! Ich bin das Eichhörnchen. Bei mir hat alles seinen Platz. Hilfst du mir beim Sortieren?</string>
+    <string name="stand_beaver_greeting">Hallo %1$s! Ich bin der Biber. Ich baue für mein Leben gern! Puzzelst du mit mir?</string>
+    <string name="stand_penguin_greeting">Hallo %1$s! Ich bin der Pinguin. Links, rechts, oben, unten: Findest du mit mir den Weg?</string>
+    <string name="stand_dog_greeting">Hallo %1$s! Ich bin der Hund. Man sieht mir immer an, wie es mir geht. Errätst du, wie ich mich fühle?</string>
     <string name="stand_octopus_greeting">Hallo %1$s! Ich bin die Oktopus-Mama. Mein Kleines hat sich im Labyrinth verirrt. Hilfst du ihm?</string>
     <string name="stand_play">Spielen</string>
     <string name="stand_repeat">Nochmal hören</string>
@@ -75,6 +79,10 @@
     <string name="medal_elephant">Elefanten-Medaille</string>
     <string name="medal_frog">Frosch-Medaille</string>
     <string name="medal_parrot">Papageien-Medaille</string>
+    <string name="medal_squirrel">Eichhörnchen-Medaille</string>
+    <string name="medal_beaver">Biber-Medaille</string>
+    <string name="medal_penguin">Pinguin-Medaille</string>
+    <string name="medal_dog">Hunde-Medaille</string>
     <string name="animal_fox">Fuchs</string>
     <string name="animal_owl">Eule</string>
     <string name="animal_octopus">Oktopus</string>
@@ -86,6 +94,10 @@
     <string name="animal_elephant">Elefant</string>
     <string name="animal_frog">Frosch</string>
     <string name="animal_parrot">Papagei</string>
+    <string name="animal_squirrel">Eichhörnchen</string>
+    <string name="animal_beaver">Biber</string>
+    <string name="animal_penguin">Pinguin</string>
+    <string name="animal_dog">Hund</string>
 
     <!-- Language names are shown in their own language, so they are the same in every locale. -->
     <string name="language_de" translatable="false">Deutsch</string>

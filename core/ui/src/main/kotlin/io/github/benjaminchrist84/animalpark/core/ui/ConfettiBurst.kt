@@ -35,6 +35,10 @@ internal val Animal.burstEmojis: List<String>
         Animal.PARROT -> listOf("🪶", "⭐", "🌺")
         Animal.RABBIT -> listOf("🥕", "⭐", "🌼")
         Animal.FROG -> listOf("🎵", "⭐", "🎶")
+        Animal.SQUIRREL -> listOf("🌰", "⭐", "🍂")
+        Animal.BEAVER -> listOf("🪵", "⭐", "💧")
+        Animal.PENGUIN -> listOf("❄️", "⭐", "🐟")
+        Animal.DOG -> listOf("🦴", "⭐", "💛")
         else -> listOf("⭐", "✨", "🌟")
     }
 

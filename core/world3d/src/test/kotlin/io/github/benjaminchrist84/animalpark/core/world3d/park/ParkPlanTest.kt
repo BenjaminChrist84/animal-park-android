@@ -34,7 +34,10 @@ class ParkPlanTest {
             setOf(Animal.FOX, Animal.OWL, Animal.OCTOPUS, Animal.BEAR, Animal.CHAMELEON, Animal.BEE, Animal.ROOSTER, Animal.RABBIT),
             stands.filter { !it.outer }.map { it.animal }.toSet(),
         )
-        assertEquals(setOf(Animal.ELEPHANT, Animal.FROG, Animal.PARROT), stands.filter { it.outer }.map { it.animal }.toSet())
+        assertEquals(
+            setOf(Animal.ELEPHANT, Animal.FROG, Animal.PARROT, Animal.SQUIRREL, Animal.BEAVER, Animal.PENGUIN, Animal.DOG),
+            stands.filter { it.outer }.map { it.animal }.toSet(),
+        )
     }
 
     @Test
@@ -102,8 +105,8 @@ class ParkPlanTest {
 
     @Test
     fun `has the web's nodes and edges, weighting the plaza ring and the spokes`() {
-        assertEquals(100, graph.nodes.size)
-        assertEquals(108, graph.edges.size)
+        assertEquals(104, graph.nodes.size)
+        assertEquals(112, graph.edges.size)
         for (edge in graph.edges) {
             val expected = if (edge.kind == EdgeKind.RING || edge.kind == EdgeKind.SPOKE) 1.25 else 1.0
             assertEquals(expected, edge.weight)
@@ -221,13 +224,18 @@ class ParkPlanTest {
         val furniture = placeFurniture(stands)
         val shown = furniture.signposts.flatMap { post -> post.boards.flatMap { it.stands } }
         for (s in stands.filter { !it.outer }) assertTrue(s.animal in shown)
-        assertTrue(Animal.FROG in shown && Animal.PARROT in shown)
-        assertEquals(7, furniture.signposts.size)
-        assertEquals(19, furniture.lampPosts.size)
-        // The web's boards, post by post.
+        for (s in stands.filter { it.outer && it.animal != Animal.ELEPHANT }) assertTrue(s.animal in shown)
+        assertEquals(8, furniture.signposts.size)
+        assertEquals(23, furniture.lampPosts.size)
+        // The web's boards by the outer round path, post by post.
         assertEquals(
-            listOf(listOf(Animal.PARROT), listOf(Animal.FROG)),
-            furniture.signposts[4].boards.map { it.stands },
+            listOf(
+                listOf(listOf(Animal.PARROT, Animal.DOG), listOf(Animal.FROG)),
+                listOf(listOf(Animal.FROG, Animal.ELEPHANT), listOf(Animal.SQUIRREL, Animal.BEAVER)),
+                listOf(listOf(Animal.SQUIRREL), listOf(Animal.PENGUIN, Animal.DOG)),
+                listOf(listOf(Animal.PENGUIN, Animal.BEAVER), listOf(Animal.PARROT, Animal.ELEPHANT)),
+            ),
+            furniture.signposts.drop(4).map { post -> post.boards.map { it.stands } },
         )
     }
 

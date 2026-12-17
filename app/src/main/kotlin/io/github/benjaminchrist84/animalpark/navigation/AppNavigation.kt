@@ -11,8 +11,10 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import io.github.benjaminchrist84.animalpark.core.model.Animal
 import io.github.benjaminchrist84.animalpark.feature.bear.BearGameRoute
+import io.github.benjaminchrist84.animalpark.feature.beaver.BeaverGameRoute
 import io.github.benjaminchrist84.animalpark.feature.bee.BeeGameRoute
 import io.github.benjaminchrist84.animalpark.feature.chameleon.ChameleonGameRoute
+import io.github.benjaminchrist84.animalpark.feature.dog.DogGameRoute
 import io.github.benjaminchrist84.animalpark.feature.elephant.ElephantGameRoute
 import io.github.benjaminchrist84.animalpark.feature.fox.FoxGameRoute
 import io.github.benjaminchrist84.animalpark.feature.frog.FrogGameRoute
@@ -20,12 +22,14 @@ import io.github.benjaminchrist84.animalpark.feature.island.IslandRoute
 import io.github.benjaminchrist84.animalpark.feature.octopus.OctopusGameRoute
 import io.github.benjaminchrist84.animalpark.feature.owl.OwlGameRoute
 import io.github.benjaminchrist84.animalpark.feature.parrot.ParrotGameRoute
+import io.github.benjaminchrist84.animalpark.feature.penguin.PenguinGameRoute
 import io.github.benjaminchrist84.animalpark.feature.profiles.MedalCollectionRoute
 import io.github.benjaminchrist84.animalpark.feature.profiles.ProfileFormRoute
 import io.github.benjaminchrist84.animalpark.feature.profiles.ProfileListRoute
 import io.github.benjaminchrist84.animalpark.feature.profiles.TitleScreen
 import io.github.benjaminchrist84.animalpark.feature.rabbit.RabbitGameRoute
 import io.github.benjaminchrist84.animalpark.feature.rooster.RoosterGameRoute
+import io.github.benjaminchrist84.animalpark.feature.squirrel.SquirrelGameRoute
 import kotlinx.serialization.Serializable
 
 /** Navigation 3 keys of all screens. */
@@ -99,6 +103,10 @@ fun AnimalParkNavDisplay(modifier: Modifier = Modifier) {
                     Animal.ELEPHANT -> ElephantGameRoute(onDone = { backStack.removeLastOrNull() })
                     Animal.FROG -> FrogGameRoute(onDone = { backStack.removeLastOrNull() })
                     Animal.PARROT -> ParrotGameRoute(onDone = { backStack.removeLastOrNull() })
+                    Animal.SQUIRREL -> SquirrelGameRoute(onDone = { backStack.removeLastOrNull() })
+                    Animal.BEAVER -> BeaverGameRoute(onDone = { backStack.removeLastOrNull() })
+                    Animal.PENGUIN -> PenguinGameRoute(onDone = { backStack.removeLastOrNull() })
+                    Animal.DOG -> DogGameRoute(onDone = { backStack.removeLastOrNull() })
                 }
             }
             entry<MedalCollection> {

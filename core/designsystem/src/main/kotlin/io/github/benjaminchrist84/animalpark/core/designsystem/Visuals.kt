@@ -19,6 +19,10 @@ val Animal.emoji: String
         Animal.ELEPHANT -> "🐘"
         Animal.FROG -> "🐸"
         Animal.PARROT -> "🦜"
+        Animal.SQUIRREL -> "🐿️"
+        Animal.BEAVER -> "🦫"
+        Animal.PENGUIN -> "🐧"
+        Animal.DOG -> "🐶"
     }
 
 /** The roof colour of the animal's stand (docs/spec/island.md). */
@@ -35,6 +39,10 @@ val Animal.color: Color
         Animal.ELEPHANT -> Color(0xFF7D8FA8)
         Animal.FROG -> Color(0xFF2E9E6A)
         Animal.PARROT -> Color(0xFFD63A3A)
+        Animal.SQUIRREL -> Color(0xFFC8642A)
+        Animal.BEAVER -> Color(0xFF7A4A24)
+        Animal.PENGUIN -> Color(0xFF3B8BEB)
+        Animal.DOG -> Color(0xFFD9A25C)
     }
 
 val Avatar.emoji: String

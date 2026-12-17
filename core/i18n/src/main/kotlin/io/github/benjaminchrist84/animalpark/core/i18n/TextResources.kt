@@ -20,6 +20,10 @@ val Animal.nameRes: Int
         Animal.ELEPHANT -> R.string.animal_elephant
         Animal.FROG -> R.string.animal_frog
         Animal.PARROT -> R.string.animal_parrot
+        Animal.SQUIRREL -> R.string.animal_squirrel
+        Animal.BEAVER -> R.string.animal_beaver
+        Animal.PENGUIN -> R.string.animal_penguin
+        Animal.DOG -> R.string.animal_dog
     }
 
 /** Name of the animal's medal, e.g. "Fuchs-Medaille". */
@@ -37,6 +41,10 @@ val Animal.medalNameRes: Int
         Animal.ELEPHANT -> R.string.medal_elephant
         Animal.FROG -> R.string.medal_frog
         Animal.PARROT -> R.string.medal_parrot
+        Animal.SQUIRREL -> R.string.medal_squirrel
+        Animal.BEAVER -> R.string.medal_beaver
+        Animal.PENGUIN -> R.string.medal_penguin
+        Animal.DOG -> R.string.medal_dog
     }
 
 /** The stand greeting of an animal with a mini-game (takes the child's name), or `null` ("coming soon"). */
@@ -47,6 +55,10 @@ val Animal.greetingRes: Int?
         Animal.ELEPHANT -> R.string.stand_elephant_greeting
         Animal.FROG -> R.string.stand_frog_greeting
         Animal.PARROT -> R.string.stand_parrot_greeting
+        Animal.SQUIRREL -> R.string.stand_squirrel_greeting
+        Animal.BEAVER -> R.string.stand_beaver_greeting
+        Animal.PENGUIN -> R.string.stand_penguin_greeting
+        Animal.DOG -> R.string.stand_dog_greeting
         Animal.OCTOPUS -> R.string.stand_octopus_greeting
         Animal.OWL -> R.string.stand_owl_greeting
         Animal.BEAR -> R.string.stand_bear_greeting

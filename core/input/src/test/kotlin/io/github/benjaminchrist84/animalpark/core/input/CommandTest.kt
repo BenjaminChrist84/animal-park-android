@@ -35,4 +35,12 @@ class CommandTest {
         assertEquals(Command.Release, KeyTranslator.onKeyUp(Key.Spacebar))
         assertNull(KeyTranslator.onKeyUp(Key.Escape))
     }
+
+    @Test
+    fun `backspace and delete undo, and letting go of them gives nothing`() {
+        assertEquals(Command.Undo, KeyTranslator.onKeyDown(Key.Backspace))
+        assertEquals(Command.Undo, KeyTranslator.onKeyDown(Key.Delete))
+        assertNull(KeyTranslator.onKeyUp(Key.Backspace))
+        assertNull(KeyTranslator.onKeyUp(Key.Delete))
+    }
 }

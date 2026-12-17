@@ -35,6 +35,10 @@
     <string name="stand_elephant_greeting">Hej %1$s! Jag är elefanten. En elefant glömmer aldrig! Vill du spela minnesspel med mig?</string>
     <string name="stand_frog_greeting">Hej %1$s! Jag är grodan. Kvack! Lyssna noga och spela mina toner!</string>
     <string name="stand_parrot_greeting">Hej %1$s! Jag är papegojan. Jag kan två språk! Vill du lära dig tyska med mig?</string>
+    <string name="stand_squirrel_greeting">Hej %1$s! Jag är ekorren. Hos mig har allt sin plats. Hjälper du mig att sortera?</string>
+    <string name="stand_beaver_greeting">Hej %1$s! Jag är bävern. Jag älskar att bygga! Vill du lägga pussel med mig?</string>
+    <string name="stand_penguin_greeting">Hej %1$s! Jag är pingvinen. Vänster, höger, upp, ner: hittar du vägen med mig?</string>
+    <string name="stand_dog_greeting">Hej %1$s! Jag är hunden. Man ser alltid hur jag mår. Gissar du hur jag känner mig?</string>
     <string name="stand_octopus_greeting">Hej %1$s! Jag är bläckfiskmamman. Min lilla har gått vilse i labyrinten. Hjälper du den?</string>
     <string name="stand_play">Spela</string>
     <string name="stand_repeat">Lyssna igen</string>
@@ -75,6 +79,10 @@
     <string name="medal_elephant">elefantmedaljen</string>
     <string name="medal_frog">grodmedaljen</string>
     <string name="medal_parrot">papegojmedaljen</string>
+    <string name="medal_squirrel">ekorrmedaljen</string>
+    <string name="medal_beaver">bävermedaljen</string>
+    <string name="medal_penguin">pingvinmedaljen</string>
+    <string name="medal_dog">hundmedaljen</string>
     <string name="animal_fox">Räv</string>
     <string name="animal_owl">Uggla</string>
     <string name="animal_octopus">Bläckfisk</string>
@@ -86,6 +94,10 @@
     <string name="animal_elephant">Elefant</string>
     <string name="animal_frog">Groda</string>
     <string name="animal_parrot">Papegoja</string>
+    <string name="animal_squirrel">Ekorre</string>
+    <string name="animal_beaver">Bäver</string>
+    <string name="animal_penguin">Pingvin</string>
+    <string name="animal_dog">Hund</string>
     <string name="stand_owl_greeting">Hej %1$s! Jag är ugglan. Vill du lära dig ord med mig?</string>
     <string name="stand_bear_greeting">Hej %1$s! Jag är björnen. Vill du spela fyra i rad med mig?</string>
     <string name="stand_chameleon_greeting">Hej %1$s! Jag är kameleonten. Jag kan byta färg! Vill du upptäcka färger med mig?</string>

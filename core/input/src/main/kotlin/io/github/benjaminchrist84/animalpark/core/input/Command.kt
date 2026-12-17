@@ -30,4 +30,10 @@ sealed interface Command {
 
     /** The key or finger behind a [Confirm] or [Direction] was let go (holding, see ADR 0001 addendum). */
     data object Release : Command
+
+    /**
+     * Take back the last step, e.g. the penguin's last arrow card (ADR 0001 addendum). By touch it is the game's own
+     * ⌫ button (a [Select]); games without a last step to take back ignore it.
+     */
+    data object Undo : Command
 }
