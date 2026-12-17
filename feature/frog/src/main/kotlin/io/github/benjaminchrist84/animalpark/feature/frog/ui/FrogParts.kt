@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,6 +39,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
@@ -51,6 +53,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -353,6 +356,7 @@ internal fun BigFrog(singTick: Int, shakeTick: Int, cheerTick: Int, width: Dp, m
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ProgressDots(done: Int, total: Int, label: String, small: Boolean, modifier: Modifier = Modifier) {
+    val style = if (small) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleMedium
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(if (small) 4.dp else 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             repeat(total) { i ->
@@ -371,15 +375,21 @@ internal fun ProgressDots(done: Int, total: Int, label: String, small: Boolean, 
             label,
             color = PondInk,
             fontWeight = FontWeight.Bold,
-            style = if (small) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleMedium,
-            maxLines = 2,
+            style = style,
+            maxLines = 1,
+            softWrap = false,
+            // "Töne: 0 von 7" stays on one line; on a narrow phone it shrinks a little instead.
+            autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = style.fontSize),
         )
     }
 }
 
-/** The big frog's speech bubble; with [tail] it points left to the frog. */
+/**
+ * The big frog's speech bubble; with [tail] it points left to the frog. It is as big as the longest of [lines] (all
+ * it may say), so neither the bubble nor the frog beside it moves when the words change.
+ */
 @Composable
-internal fun SpeechBubble(text: String, tail: Boolean, compact: Boolean, modifier: Modifier = Modifier) {
+internal fun SpeechBubble(text: String, lines: List<String>, tail: Boolean, compact: Boolean, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(if (compact) 20.dp else 26.dp)
     Box(
         modifier.drawBehind {
@@ -398,20 +408,26 @@ internal fun SpeechBubble(text: String, tail: Boolean, compact: Boolean, modifie
                 }
                 drawPath(tip, Cream)
             }
-        },
+        }
+            .background(Cream, shape)
+            .border(4.dp, Color.White, shape)
+            .padding(horizontal = if (compact) 14.dp else 20.dp, vertical = if (compact) 8.dp else 14.dp),
+        contentAlignment = if (tail) Alignment.CenterStart else Alignment.Center,
     ) {
-        Text(
-            text,
-            modifier = Modifier
-                .background(Cream, shape)
-                .border(4.dp, Color.White, shape)
-                .padding(horizontal = if (compact) 14.dp else 20.dp, vertical = if (compact) 8.dp else 14.dp),
-            color = Ink,
-            fontWeight = FontWeight.Bold,
-            fontSize = if (compact) 18.sp else 23.sp,
-            lineHeight = if (compact) 23.sp else 30.sp,
-            textAlign = if (tail) TextAlign.Start else TextAlign.Center,
-        )
+        val bubbleText: @Composable (String, Modifier) -> Unit = { line, textModifier ->
+            Text(
+                line,
+                modifier = textModifier,
+                color = Ink,
+                fontWeight = FontWeight.Bold,
+                fontSize = if (compact) 18.sp else 23.sp,
+                lineHeight = if (compact) 23.sp else 30.sp,
+                textAlign = if (tail) TextAlign.Start else TextAlign.Center,
+            )
+        }
+        // The invisible lines only give the bubble its size.
+        for (line in lines + text) bubbleText(line, Modifier.alpha(0f).clearAndSetSemantics {})
+        bubbleText(text, Modifier)
     }
 }
 

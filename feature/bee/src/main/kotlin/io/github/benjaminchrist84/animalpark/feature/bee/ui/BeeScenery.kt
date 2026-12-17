@@ -12,8 +12,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -158,15 +157,15 @@ internal fun BeeBuddy(mood: BeeMood, moodTick: Int, modifier: Modifier = Modifie
 }
 
 /** The honeycomb progress: one cell per task, full or half full when done, pulsing for the current one. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun HoneyProgress(total: Int, current: Int, results: List<Boolean>, modifier: Modifier = Modifier) {
     val pulse = rememberInfiniteTransition(label = "pulse")
     val s by pulse.animateFloat(1f, 0.8f, infiniteRepeatable(tween(600), RepeatMode.Reverse), label = "s")
     BoxWithConstraints(modifier) {
-        val gap = 4.dp
-        val cellW = ((maxWidth - gap * (total - 1)) / total).coerceIn(14.dp, 26.dp)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        // Always one row: with many tasks on a narrow phone the cells and gaps shrink instead of wrapping.
+        val gap = if ((maxWidth - 4.dp * (total - 1)) / total < 14.dp) 2.dp else 4.dp
+        val cellW = ((maxWidth - gap * (total - 1)) / total).coerceIn(4.dp, 26.dp)
+        Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
             for (i in 0 until total) {
                 val result = results.getOrNull(i)
                 Canvas(
