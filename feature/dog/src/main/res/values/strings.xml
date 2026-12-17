@@ -1,2 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources />
+<resources>
+    <string name="dog_task_face">Wie fühlt sich der Hund?</string>
+    <string name="dog_feeling_happy">fröhlich</string>
+    <string name="dog_feeling_sad">traurig</string>
+    <string name="dog_feeling_angry">wütend</string>
+    <string name="dog_feeling_scared">ängstlich</string>
+    <string name="dog_feeling_surprised">überrascht</string>
+    <string name="dog_feeling_tired">müde</string>
+    <string name="dog_correct_dog">Genau! Der Hund ist %1$s.</string>
+    <string name="dog_wrong_dog">Schau mal genau: Der Hund ist %1$s.</string>
+    <string name="dog_correct_situation">Genau! Da ist man %1$s.</string>
+    <string name="dog_wrong_situation">Hm, ich glaube, da ist man %1$s.</string>
+    <string name="dog_situation_present">Der Hase bekommt ein Geschenk. Wie fühlt sich der Hase?</string>
+    <string name="dog_situation_birthday_cake">Der Bär hat Geburtstag und bekommt eine Torte. Wie fühlt sich der Bär?</string>
+    <string name="dog_situation_wins_race">Der Fuchs gewinnt das Wettrennen. Wie fühlt sich der Fuchs?</string>
+    <string name="dog_situation_ice_cream_falls">Das Eis vom Hasen fällt auf den Boden. Wie fühlt sich der Hase?</string>
+    <string name="dog_situation_balloon_flies_away">Der Luftballon vom Bären fliegt weg. Wie fühlt sich der Bär?</string>
+    <string name="dog_situation_rain_no_playing">Es regnet, und die Eule kann nicht draußen spielen. Wie fühlt sich die Eule?</string>
+    <string name="dog_situation_nut_taken">Jemand nimmt dem Eichhörnchen einfach seine Nuss weg. Wie fühlt sich das Eichhörnchen?</string>
+    <string name="dog_situation_tower_knocked_over">Jemand wirft den Turm vom Biber mit Absicht um. Wie fühlt sich der Biber?</string>
+    <string name="dog_situation_queue_jumping">Der Hahn wartet in der Reihe, und jemand drängelt sich vor. Wie fühlt sich der Hahn?</string>
+    <string name="dog_situation_thunder">Es blitzt und donnert ganz laut. Wie fühlt sich der kleine Hase?</string>
+    <string name="dog_situation_rustle_in_the_dark">Es ist dunkel, und im Gebüsch raschelt es. Wie fühlt sich der Igel?</string>
+    <string name="dog_situation_big_dog_barks">Ein großer Hund bellt die kleine Katze ganz laut an. Wie fühlt sich die Katze?</string>
+    <string name="dog_situation_elephant_in_garden">Der Hase schaut aus dem Fenster. Da steht ein Elefant im Garten! Wie fühlt sich der Hase?</string>
+    <string name="dog_situation_snow_in_summer">Mitten im Sommer fängt es plötzlich an zu schneien. Wie fühlt sich der Frosch?</string>
+    <string name="dog_situation_frog_in_box">Die Eule macht eine Schachtel auf. Da sitzt ein kleiner Frosch drin! Wie fühlt sich die Eule?</string>
+    <string name="dog_situation_played_all_day">Der Bär hat den ganzen Tag gespielt. Jetzt ist es Abend. Wie fühlt sich der Bär?</string>
+    <string name="dog_situation_awake_all_night">Der Hahn war die ganze Nacht wach. Wie fühlt sich der Hahn am Morgen?</string>
+    <string name="dog_situation_worked_all_day">Das Eichhörnchen hat den ganzen Tag Nüsse gesammelt und gähnt. Wie fühlt sich das Eichhörnchen?</string>
+    <string name="dog_situation_grandma_visits">Der Hase hat seine Oma lange nicht gesehen. Heute kommt sie zu Besuch. Wie fühlt sich der Hase?</string>
+    <string name="dog_situation_friend_has_no_time">Der Pinguin möchte mit seinem Freund spielen, aber der hat heute keine Zeit. Wie fühlt sich der Pinguin?</string>
+    <string name="dog_situation_scribbled_picture">Der Bär hat ein schönes Bild gemalt. Jemand kritzelt mit Absicht darauf herum. Wie fühlt sich der Bär?</string>
+    <string name="dog_situation_kitten_in_tree">Die kleine Katze ist ganz hoch auf den Baum geklettert und kommt nicht mehr herunter. Wie fühlt sich die Katze?</string>
+    <string name="dog_situation_cow_crows">Der Hahn kräht. Da antwortet eine Kuh: Kikeriki! Wie fühlt sich der Hahn?</string>
+</resources>
