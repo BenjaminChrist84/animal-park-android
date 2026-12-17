@@ -32,7 +32,7 @@ import kotlinx.coroutines.launch
 import kotlin.random.Random
 
 /** Feedback after an answer; taps are ignored while it is shown. */
-data class Feedback(val correct: Boolean, val text: String)
+data class Feedback(val correct: Boolean, val text: String, val chosen: Int? = null)
 
 sealed interface FoxUiState {
     data object Loading : FoxUiState
@@ -86,7 +86,7 @@ class FoxGameViewModel(
         val playing = _state.value as? FoxUiState.Playing ?: return
         if (playing.feedback != null) return
         val value = playing.task.options.getOrNull(index) ?: return
-        answer(playing, value)
+        answer(playing, index, value)
     }
 
     fun hearAgain() {
@@ -96,7 +96,7 @@ class FoxGameViewModel(
 
     fun quit() = speech.stop()
 
-    private fun answer(playing: FoxUiState.Playing, value: Int) {
+    private fun answer(playing: FoxUiState.Playing, index: Int, value: Int) {
         val round = round ?: return
         val correct = round.answer(value)
         sound.play(if (correct) SoundEffect.CORRECT else SoundEffect.WRONG)
@@ -105,7 +105,7 @@ class FoxGameViewModel(
         } else {
             strings.get(profile.language, R.string.game_wrong, playing.task.answer.toString())
         }
-        _state.value = playing.copy(feedback = Feedback(correct, text))
+        _state.value = playing.copy(feedback = Feedback(correct, text, chosen = index))
         speech.speak(text, profile.language)
         viewModelScope.launch {
             delay(if (correct) CORRECT_DELAY_MS else WRONG_DELAY_MS)

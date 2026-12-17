@@ -1,7 +1,7 @@
 # Assets
 
 Third-party files in `core/world3d/src/main/assets/models/` (the same files and subfolders as `public/models/` in the web app). All of them are CC0 (public domain); crediting is voluntary, and we do it here.
-In the web app, the rabbit's jump-and-run art and everything else in the 3D world (owl, octopus, chameleon, rooster, stands, decoration, water, sky, ...) is built in code, without image or font files. The Android app follows the same approach: anything not in the table below is drawn in code (`:core:world3d` for the island, Compose for the mini-games), and animal pictures in the UI are the system's emoji.
+In the web app, the rabbit's jump-and-run art and everything else in the 3D world (owl, octopus, chameleon, rooster, stands, decoration, water, sky, ...) is built in code, without image or font files. The Android app follows the same approach: anything not in the table below is drawn in code (`:core:world3d` for the island, Compose for the mini-games), and animal pictures in the UI are the system's emoji. The only bundled font is the owl's school font (see Fonts below).
 
 | File(s) | Used for | Source | Licence |
 | --- | --- | --- | --- |
@@ -23,6 +23,12 @@ Notes for Android (gltfio):
 - The Nature Kit files list node 1 (a child of `tmpParent`) as the scene root, which gltfio rejects. `GlbFixes.sceneRootFromParent` patches this in memory when loading; the files stay unchanged.
 - Cube Pets and Mini Characters both reference `Textures/colormap.png`; each model folder gets its own gltfio `ResourceLoader`, so the two atlases do not mix.
 - The stands, the island ground, the fountain and the placeholder animals (owl, octopus, chameleon, rooster) are built in code (`IslandModel.kt`).
+
+## Fonts
+
+| File | Used for | Source | Licence |
+| --- | --- | --- | --- |
+| `feature/owl/src/main/res/font/andika_bold.ttf` (Andika Bold, unmodified) | The owl's letters and words: answer tiles, chalkboard, spelling slots and feedback. Its character variant `cv39` (turned on in code) gives the lowercase "l" a tail, so it differs from a capital "I". | [Andika by SIL International](https://software.sil.org/andika/), file from [google/fonts](https://github.com/google/fonts/tree/main/ofl/andika) | [SIL Open Font License 1.1](https://openfontlicense.org/) (Reserved Font Names "Andika" and "SIL"; bundling the unmodified file is allowed; a subset or other modified version must be renamed) |
 
 ## Adding a model
 

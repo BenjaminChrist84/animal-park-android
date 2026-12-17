@@ -33,7 +33,7 @@ import kotlin.random.Random
 import io.github.benjaminchrist84.animalpark.core.i18n.R as I18nR
 
 /** Feedback after an answer; taps are ignored while it is shown. */
-data class OwlFeedback(val correct: Boolean, val text: String)
+data class OwlFeedback(val correct: Boolean, val text: String, val chosen: Int? = null)
 
 /** A wrong letter tile tapped while spelling; [serial] restarts the shake on repeated taps. */
 data class WrongTile(val tile: Int, val serial: Int)
@@ -99,7 +99,7 @@ class OwlGameViewModel(
         val playing = _state.value as? OwlUiState.Playing ?: return
         if (playing.feedback != null) return
         val value = playing.task.options.getOrNull(index) ?: return
-        if (playing.task.isSpelling) spellLetter(playing, index, value) else answer(playing, value)
+        if (playing.task.isSpelling) spellLetter(playing, index, value) else answer(playing, value, chosen = index)
     }
 
     fun hearAgain() {
@@ -125,7 +125,7 @@ class OwlGameViewModel(
         if (spelled.size == word.size) answer(next, playing.task.answer)
     }
 
-    private fun answer(playing: OwlUiState.Playing, value: String) {
+    private fun answer(playing: OwlUiState.Playing, value: String, chosen: Int? = null) {
         val round = round ?: return
         val correct = round.answer(value)
         sound.play(if (correct) SoundEffect.CORRECT else SoundEffect.WRONG)
@@ -134,7 +134,7 @@ class OwlGameViewModel(
         } else {
             strings.get(profile.language, I18nR.string.game_wrong, playing.task.answer)
         }
-        _state.value = playing.copy(feedback = OwlFeedback(correct, text))
+        _state.value = playing.copy(feedback = OwlFeedback(correct, text, chosen))
         speech.speak(text, profile.language)
         viewModelScope.launch {
             delay(if (correct) CORRECT_DELAY_MS else WRONG_DELAY_MS)

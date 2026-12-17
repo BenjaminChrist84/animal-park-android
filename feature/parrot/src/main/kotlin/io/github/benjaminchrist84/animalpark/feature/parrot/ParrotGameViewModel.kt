@@ -36,7 +36,7 @@ import kotlin.random.Random
 import io.github.benjaminchrist84.animalpark.core.i18n.R as I18nR
 
 /** Feedback after an answer; taps are ignored while it is shown. */
-data class ParrotAnswerFeedback(val correct: Boolean, val text: String)
+data class ParrotAnswerFeedback(val correct: Boolean, val text: String, val chosen: Int? = null)
 
 sealed interface ParrotUiState {
     data object Loading : ParrotUiState
@@ -95,7 +95,7 @@ class ParrotGameViewModel(
         val playing = _state.value as? ParrotUiState.Playing ?: return
         if (playing.feedback != null) return
         val value = playing.task.options.getOrNull(index) ?: return
-        answer(playing, value)
+        answer(playing, index, value)
     }
 
     /** The "hear again" button and the big speaker: the prompt and the word once more. */
@@ -129,7 +129,7 @@ class ParrotGameViewModel(
         }
     }
 
-    private fun answer(playing: ParrotUiState.Playing, value: String) {
+    private fun answer(playing: ParrotUiState.Playing, index: Int, value: String) {
         val round = round ?: return
         val correct = round.answer(value)
         sound.play(if (correct) SoundEffect.CORRECT else SoundEffect.WRONG)
@@ -137,12 +137,12 @@ class ParrotGameViewModel(
         val feedback = playing.task.feedback
         if (correct) {
             val text = strings.get(language, R.string.parrot_correct)
-            _state.value = playing.copy(feedback = ParrotAnswerFeedback(true, text))
+            _state.value = playing.copy(feedback = ParrotAnswerFeedback(true, text, index))
             speech.speak(text, language)
         } else {
             // The lead in the child's language, then the right word in the practice language.
             val lead = strings.get(language, R.string.parrot_wrong, feedback.meaning)
-            _state.value = playing.copy(feedback = ParrotAnswerFeedback(false, "$lead ${feedback.word.text}"))
+            _state.value = playing.copy(feedback = ParrotAnswerFeedback(false, "$lead ${feedback.word.text}", index))
             speech.speakAll(listOf(SpeechPart(lead, language), feedback.word.toSpeech()))
         }
         viewModelScope.launch {

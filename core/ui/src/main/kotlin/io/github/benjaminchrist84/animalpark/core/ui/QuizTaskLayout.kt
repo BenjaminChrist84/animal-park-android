@@ -1,40 +1,73 @@
 package io.github.benjaminchrist84.animalpark.core.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.github.benjaminchrist84.animalpark.core.designsystem.component.BigButton
+import androidx.compose.ui.unit.sp
+import io.github.benjaminchrist84.animalpark.core.designsystem.color
+import io.github.benjaminchrist84.animalpark.core.designsystem.emoji
 import io.github.benjaminchrist84.animalpark.core.designsystem.theme.AnswerButtonColors
 import io.github.benjaminchrist84.animalpark.core.designsystem.theme.Dimens
 import io.github.benjaminchrist84.animalpark.core.designsystem.theme.isCompactHeight
 import io.github.benjaminchrist84.animalpark.core.designsystem.theme.isCompactWidth
 import io.github.benjaminchrist84.animalpark.core.i18n.R
 import io.github.benjaminchrist84.animalpark.core.input.Command
+import io.github.benjaminchrist84.animalpark.core.model.Animal
 
 /** Target ids of answer options in [Command.Select]. */
 object AnswerTargets {
@@ -51,17 +84,31 @@ object AnswerTargets {
 }
 
 /**
- * The shared screen of quiz mini-games: a header with "Task x of y", "hear again" and "quit"; the prompt;
- * big answer buttons. Every interaction leaves as a generic [Command] (ADR 0001): an answer is
+ * The answer to the current task, shown until the next task (the web's `showAnswer`): the [chosen] option
+ * turns red if it was wrong, the [right] option green, the others step back; a right answer bursts into
+ * confetti, and [text] ("Right!" / "That was 7.") appears in a little speech bubble.
+ *
+ * [chosen] and [right] are option indexes; `null` where there is no such button (e.g. a spelled word).
+ */
+@Immutable
+data class QuizAnswer(val correct: Boolean, val text: String, val chosen: Int? = null, val right: Int? = null)
+
+/**
+ * The shared screen of quiz mini-games: a header with the [animal], "hear again", "Task x of y" and "quit";
+ * the prompt; big answer buttons. Every interaction leaves as a generic [Command] (ADR 0001): an answer is
  * [Command.Select] with [AnswerTargets.of], quit is [Command.Back]; "hear again" is a UI action, not a command.
  *
+ * While [answer] is set the buttons show it (see [QuizAnswer]) and do not react.
+ * The prompt is scaled down when it does not fit above the buttons, so it must not scroll itself.
+ *
  * Optional per-option tweaks (all default to the plain look): [isOptionEnabled] disables single options
- * (e.g. used letter tiles), [optionTextStyle] changes the label style (e.g. big pictures), and
- * [optionModifier] adds a modifier per option (e.g. a shake for a wrong tile).
+ * (e.g. used letter tiles), [optionTextStyle] changes the label style (e.g. big pictures), [fontStyle] is merged
+ * into the labels and the feedback (e.g. a school font with its font features), and [optionModifier] adds a modifier per option (e.g. a shake).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun QuizTaskLayout(
+    animal: Animal,
     current: Int,
     total: Int,
     options: List<String>,
@@ -69,89 +116,302 @@ fun QuizTaskLayout(
     onCommand: (Command) -> Unit,
     onHearAgain: () -> Unit,
     modifier: Modifier = Modifier,
+    answer: QuizAnswer? = null,
     isOptionEnabled: (index: Int) -> Boolean = { true },
     optionTextStyle: TextStyle? = null,
+    fontStyle: TextStyle? = null,
     optionModifier: (index: Int) -> Modifier = { Modifier },
     prompt: @Composable () -> Unit,
 ) {
     val compact = isCompactWidth() || isCompactHeight()
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .safeDrawingPadding()
-            .padding(if (compact) Dimens.Spacing else Dimens.ScreenPadding),
-        verticalArrangement = Arrangement.spacedBy(Dimens.Spacing),
-    ) {
-        QuizHeader(current, total, onHearAgain = onHearAgain, onQuit = { onCommand(Command.Back) })
-        Box(
+    // Tablets: content centred in a column of readable width, bigger buttons.
+    val large = !compact
+    // Where the burst starts, in this layout's coordinates: the right button, else the middle of the prompt.
+    val origins = remember { mutableMapOf<Int, Offset>() }
+    var promptCentre by remember { mutableStateOf(Offset.Zero) }
+    var root by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    fun centreOf(coordinates: LayoutCoordinates): Offset {
+        val bounds = coordinates.boundsInRoot()
+        val rootBounds = root?.boundsInRoot()?.topLeft ?: Offset.Zero
+        return bounds.center - rootBounds
+    }
+
+    Box(modifier.fillMaxSize().onGloballyPositioned { root = it }) {
+        Column(
             modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            contentAlignment = Alignment.Center,
+                .fillMaxSize()
+                .safeDrawingPadding()
+                .padding(if (compact) Dimens.Spacing else Dimens.ScreenPadding),
+            verticalArrangement = Arrangement.spacedBy(if (compact) Dimens.SmallSpacing else Dimens.Spacing),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            prompt()
-        }
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(Dimens.Spacing, Alignment.CenterHorizontally),
-            verticalArrangement = Arrangement.spacedBy(Dimens.Spacing),
-        ) {
-            options.forEachIndexed { index, option ->
-                BigButton(
-                    onClick = { onCommand(Command.Select(AnswerTargets.of(index))) },
-                    enabled = answersEnabled && isOptionEnabled(index),
-                    containerColor = AnswerButtonColors[index % AnswerButtonColors.size],
-                    modifier = optionModifier(index).widthIn(min = 120.dp),
+            QuizHeader(animal, current, total, onHearAgain = onHearAgain, onQuit = { onCommand(Command.Back) })
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .widthIn(max = if (large) 960.dp else Dp.Unspecified)
+                    .fillMaxWidth(),
+                verticalArrangement = if (large) {
+                    Arrangement.spacedBy(Dimens.Spacing, Alignment.CenterVertically)
+                } else {
+                    Arrangement.spacedBy(Dimens.Spacing)
+                },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f, fill = !large)
+                        .fillMaxWidth()
+                        .onGloballyPositioned { promptCentre = centreOf(it) },
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Text(option, style = optionTextStyle ?: MaterialTheme.typography.headlineLarge)
+                    ScaleDownToFit(Modifier.fillMaxWidth()) { prompt() }
+                    // Phones: the bubble floats over the top of the prompt, where the question was.
+                    if (!large) FeedbackBubble(answer, fontStyle, Modifier.align(Alignment.TopCenter))
+                }
+                // Tablets have room for it between the prompt and the buttons.
+                if (large) {
+                    Box(Modifier.height(BubbleSlot), contentAlignment = Alignment.Center) { FeedbackBubble(answer, fontStyle) }
+                }
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.Spacing, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.Spacing),
+                ) {
+                    options.forEachIndexed { index, option ->
+                        AnswerButton(
+                            label = option,
+                            index = index,
+                            look = answerLook(answer, index),
+                            enabled = answersEnabled && answer == null && isOptionEnabled(index),
+                            usable = isOptionEnabled(index),
+                            large = large,
+                            textStyle = (optionTextStyle ?: MaterialTheme.typography.headlineLarge).merge(fontStyle).let { style ->
+                                style.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = if (large) style.fontSize * LARGE_TEXT_SCALE else style.fontSize,
+                                    lineHeight = if (large) style.lineHeight * LARGE_TEXT_SCALE else style.lineHeight,
+                                )
+                            },
+                            onClick = { onCommand(Command.Select(AnswerTargets.of(index))) },
+                            modifier = optionModifier(index).onGloballyPositioned { origins[index] = centreOf(it) },
+                        )
+                    }
                 }
             }
+        }
+        if (answer?.correct == true) {
+            val from = (answer.right ?: answer.chosen)?.let { origins[it] } ?: promptCentre
+            ConfettiBurst(key = answer, origin = from, animal = animal, modifier = Modifier.fillMaxSize())
+        }
+    }
+}
+
+private enum class AnswerLook { NORMAL, RIGHT, WRONG, STEP_BACK }
+
+private fun answerLook(answer: QuizAnswer?, index: Int): AnswerLook = when {
+    answer == null -> AnswerLook.NORMAL
+    index == answer.right -> AnswerLook.RIGHT
+    index == answer.chosen -> if (answer.correct) AnswerLook.RIGHT else AnswerLook.WRONG
+    else -> AnswerLook.STEP_BACK
+}
+
+/** One big answer button; after the answer it turns green or red, or steps back (the web's `.quiz-option`). */
+@Composable
+private fun AnswerButton(
+    label: String,
+    index: Int,
+    look: AnswerLook,
+    enabled: Boolean,
+    usable: Boolean,
+    large: Boolean,
+    textStyle: TextStyle,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val face = AnswerButtonColors[index % AnswerButtonColors.size]
+    val (container, content) = when {
+        look == AnswerLook.RIGHT -> RightFace to RightText
+        look == AnswerLook.WRONG -> WrongFace to WrongText
+        !usable -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f) to MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+        else -> face to Color.White
+    }
+    val dim by animateFloatAsState(if (look == AnswerLook.STEP_BACK) 1f else 0f, label = "answer-step-back")
+    // Right: a happy hop (`quiz-yay`); wrong: a shake (`quiz-shake`).
+    val bounce = remember { Animatable(0f) }
+    LaunchedEffect(look) {
+        when (look) {
+            AnswerLook.RIGHT -> bounce.animateTo(
+                0f,
+                keyframes {
+                    durationMillis = 600
+                    1f at 210
+                    -0.25f at 360
+                },
+            )
+            AnswerLook.WRONG -> bounce.animateTo(
+                0f,
+                keyframes {
+                    durationMillis = 500
+                    -1f at 100
+                    1f at 200
+                    -1f at 300
+                    1f at 400
+                },
+            )
+            else -> bounce.snapTo(0f)
+        }
+    }
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        shape = MaterialTheme.shapes.large,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = container,
+            contentColor = content,
+            disabledContainerColor = container,
+            disabledContentColor = content,
+        ),
+        border = if (look == AnswerLook.RIGHT) BorderStroke(4.dp, RightEdge) else null,
+        contentPadding = PaddingValues(horizontal = 28.dp, vertical = 12.dp),
+        modifier = modifier
+            .graphicsLayer {
+                val stepBack = 1f - 0.05f * dim
+                val hop = if (look == AnswerLook.RIGHT) 1f + 0.12f * bounce.value else 1f
+                scaleX = stepBack * hop
+                scaleY = stepBack * hop
+                alpha = 1f - 0.55f * dim
+                if (look == AnswerLook.RIGHT) rotationZ = -2f * bounce.value
+                if (look == AnswerLook.WRONG) translationX = 8.dp.toPx() * bounce.value
+            }
+            .widthIn(min = if (large) 168.dp else 120.dp)
+            .defaultMinSize(minWidth = Dimens.MinTouchTarget, minHeight = if (large) 112.dp else Dimens.BigButtonMinHeight),
+    ) {
+        Text(label, style = textStyle, textAlign = TextAlign.Center)
+    }
+}
+
+/** "Right!" or "That was 7." in a little bubble above the prompt (the web's `.quiz-feedback`). */
+@Composable
+private fun FeedbackBubble(answer: QuizAnswer?, fontStyle: TextStyle?, modifier: Modifier = Modifier) {
+    // Keeps the last answer while fading out.
+    var shown by remember { mutableStateOf(answer) }
+    if (answer != null) shown = answer
+    AnimatedVisibility(
+        visible = answer != null,
+        enter = fadeIn() + scaleIn(initialScale = 0.7f),
+        exit = fadeOut(),
+        modifier = modifier,
+    ) {
+        val last = shown ?: return@AnimatedVisibility
+        Surface(
+            color = if (last.correct) GoodSoft else WrongSoft,
+            contentColor = if (last.correct) RightText else WrongNote,
+            shape = MaterialTheme.shapes.extraLarge,
+            shadowElevation = 6.dp,
+        ) {
+            Text(
+                last.text,
+                style = MaterialTheme.typography.headlineSmall.merge(fontStyle).copy(fontWeight = FontWeight.ExtraBold),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+            )
         }
     }
 }
 
 @Composable
-private fun QuizHeader(current: Int, total: Int, onHearAgain: () -> Unit, onQuit: () -> Unit) {
+private fun QuizHeader(animal: Animal, current: Int, total: Int, onHearAgain: () -> Unit, onQuit: () -> Unit) {
+    val compactWidth = isCompactWidth()
+    val compact = compactWidth || isCompactHeight()
+    val touch = if (compact) Dimens.CompactTouchTarget else Dimens.MinTouchTarget
     val progress = @Composable { modifier: Modifier ->
-        Column(modifier) {
-            Text(
-                stringResource(R.string.game_progress, current, total),
-                style = MaterialTheme.typography.titleLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.size(Dimens.SmallSpacing))
-            LinearProgressIndicator(progress = { current.toFloat() / total }, modifier = Modifier.fillMaxWidth())
+        val text = stringResource(R.string.game_progress, current, total)
+        val bar = @Composable { barModifier: Modifier ->
+            LinearProgressIndicator(progress = { current.toFloat() / total }, modifier = barModifier)
+        }
+        if (compactWidth) {
+            // Phones in portrait: text and bar side by side in a slim second row.
+            Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Spacing)) {
+                Text(text, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1)
+                bar(Modifier.weight(1f))
+            }
+        } else {
+            Column(modifier) {
+                Text(text, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.size(Dimens.SmallSpacing))
+                bar(Modifier.fillMaxWidth())
+            }
         }
     }
-    val buttons = @Composable {
+    // The animal's badge and "hear again" always sit on the left, whatever the width of "quit".
+    val start = @Composable {
+        AnimalBadge(animal, if (compact) 48.dp else 58.dp)
         val hearAgain = stringResource(R.string.stand_repeat)
         FilledTonalButton(
             onClick = onHearAgain,
+            contentPadding = PaddingValues(0.dp),
             modifier = Modifier
-                .size(Dimens.MinTouchTarget)
+                .size(touch)
                 .semantics { contentDescription = hearAgain },
         ) {
-            Text("🔊", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+            Text("🔊", fontSize = 24.sp, textAlign = TextAlign.Center)
         }
-        FilledTonalButton(onClick = onQuit, modifier = Modifier.defaultMinSize(minHeight = Dimens.MinTouchTarget)) {
+    }
+    val quit = @Composable {
+        FilledTonalButton(onClick = onQuit, modifier = Modifier.defaultMinSize(minHeight = touch)) {
             Text(stringResource(R.string.game_quit), style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
         }
     }
-    if (isCompactWidth()) {
-        // Phones in portrait: the buttons get their own row so "Task x of y" never wraps.
+    if (compactWidth) {
         Column(verticalArrangement = Arrangement.spacedBy(Dimens.SmallSpacing)) {
             Row(
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Dimens.Spacing, Alignment.End),
-            ) { buttons() }
+                horizontalArrangement = Arrangement.spacedBy(Dimens.SmallSpacing),
+            ) {
+                start()
+                Spacer(Modifier.weight(1f))
+                quit()
+            }
             progress(Modifier.fillMaxWidth())
         }
     } else {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Spacing)) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Dimens.Spacing),
+        ) {
+            start()
             progress(Modifier.weight(1f))
-            buttons()
+            quit()
         }
     }
 }
+
+/** The animal's face on a round badge in its stand's colour, like the headers of the other games. */
+@Composable
+private fun AnimalBadge(animal: Animal, size: Dp) {
+    Box(
+        Modifier
+            .size(size)
+            .background(Color.White, CircleShape)
+            .border(3.dp, animal.color, CircleShape)
+            .padding(4.dp)
+            .background(animal.color.copy(alpha = 0.18f), CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(animal.emoji, fontSize = (size.value * 0.48f).sp)
+    }
+}
+
+private const val LARGE_TEXT_SCALE = 1.3f
+private val BubbleSlot = 64.dp
+private val RightFace = Color(0xFFC6EEBA)
+private val RightText = Color(0xFF1F6E2C)
+private val RightEdge = Color(0xFF3FA34D)
+private val WrongFace = Color(0xFFFFD3C6)
+private val WrongText = Color(0xFF8F3A2A)
+private val WrongNote = Color(0xFF7A4300)
+private val GoodSoft = Color(0xFFE4FADB)
+private val WrongSoft = Color(0xFFFFF0D4)

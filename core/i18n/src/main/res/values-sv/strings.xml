@@ -5,7 +5,10 @@
     <string name="profiles_whoIsPlaying">Vem spelar?</string>
     <string name="profiles_new">Nytt barn</string>
     <string name="profiles_delete">Ta bort profil</string>
-    <string name="profiles_stars">%1$d stjärnor</string>
+    <plurals name="profiles_stars">
+        <item quantity="one">%1$d stjärna</item>
+        <item quantity="other">%1$d stjärnor</item>
+    </plurals>
     <string name="title_start">Tryck för att börja</string>
     <string name="title_welcome">Välkommen till Djurön!</string>
     <string name="form_title">Nytt barn</string>
