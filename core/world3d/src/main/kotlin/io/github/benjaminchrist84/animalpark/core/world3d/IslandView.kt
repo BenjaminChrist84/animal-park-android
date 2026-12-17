@@ -22,6 +22,9 @@ import io.github.benjaminchrist84.animalpark.core.model.Animal
 import io.github.benjaminchrist84.animalpark.core.model.Avatar
 import io.github.benjaminchrist84.animalpark.core.world3d.filament.IslandRenderer
 import io.github.benjaminchrist84.animalpark.core.world3d.math.Pick
+import io.github.benjaminchrist84.animalpark.core.world3d.park.IslandPlan
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * The 3D island, rendered with Filament (ADR 0004). Taps are reported, not acted on: the caller decides what the
@@ -36,7 +39,8 @@ import io.github.benjaminchrist84.animalpark.core.world3d.math.Pick
  * with it correctly. The extra GPU copy is cheap for this low-poly scene.
  *
  * @param onStandTap A stand was tapped.
- * @param onGroundTap The ground was tapped; the point is already clamped to the walkable area.
+ * @param onGroundTap The ground (grass, beach or jetty) was tapped; walking there, the avatar stops at the nearest
+ *   free point if the tapped one is inside an obstacle or beyond the walkable area.
  */
 @Composable
 fun IslandView(
@@ -49,6 +53,8 @@ fun IslandView(
     state: IslandSceneState = rememberIslandSceneState(),
 ) {
     val context = LocalContext.current
+    // The obstacle grid takes a moment to build: start it off the main thread before the first walk needs it.
+    LaunchedEffect(Unit) { withContext(Dispatchers.Default) { IslandPlan.warmUp() } }
     val renderer = remember(state) { IslandRenderer(context.assets, state, avatar) }
     DisposableEffect(renderer) { onDispose { renderer.destroy() } }
 

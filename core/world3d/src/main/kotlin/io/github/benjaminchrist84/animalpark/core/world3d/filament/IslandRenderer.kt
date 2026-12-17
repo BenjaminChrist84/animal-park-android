@@ -39,8 +39,8 @@ import io.github.benjaminchrist84.animalpark.core.world3d.math.CameraRig
 import io.github.benjaminchrist84.animalpark.core.world3d.math.IslandPicker
 import io.github.benjaminchrist84.animalpark.core.world3d.math.KEY_STEP_DISTANCE
 import io.github.benjaminchrist84.animalpark.core.world3d.math.Pick
-import io.github.benjaminchrist84.animalpark.core.world3d.math.Routes
 import io.github.benjaminchrist84.animalpark.core.world3d.math.StandGeometry
+import io.github.benjaminchrist84.animalpark.core.world3d.math.Vec3
 import io.github.benjaminchrist84.animalpark.core.world3d.math.Walker
 import io.github.benjaminchrist84.animalpark.core.world3d.math.Yaw
 import io.github.benjaminchrist84.animalpark.core.world3d.math.follow
@@ -48,6 +48,7 @@ import io.github.benjaminchrist84.animalpark.core.world3d.math.plus
 import io.github.benjaminchrist84.animalpark.core.world3d.math.times
 import io.github.benjaminchrist84.animalpark.core.world3d.mesh.GlbFixes
 import io.github.benjaminchrist84.animalpark.core.world3d.mesh.IslandModel
+import io.github.benjaminchrist84.animalpark.core.world3d.park.IslandPlan
 import java.nio.ByteBuffer
 import kotlin.math.cos
 import kotlin.math.sin
@@ -169,10 +170,13 @@ internal class IslandRenderer(private val assets: AssetManager, private val scen
         currentOrder = order
         val from = walker.position
         val route = when (val target = order.target) {
-            is WalkTarget.Stand -> Routes.toStand(from, IslandLayout.stands.first { it.animal == target.animal })
-            is WalkTarget.Ground -> Routes.toGround(from, target.point)
-            is WalkTarget.Step -> Routes.toGround(from, from + GroundPoint(target.dx.toDouble(), target.dy.toDouble()) * KEY_STEP_DISTANCE)
+            is WalkTarget.Stand -> IslandPlan.routeToStand(from, target.animal)
+            is WalkTarget.Ground -> IslandPlan.routeToPoint(from, target.point)
+            // The camera looks north, so right on the screen is east (+x) and down is south (+z).
+            is WalkTarget.Step ->
+                IslandPlan.routeInDirection(from, GroundPoint(target.dx.toDouble(), target.dy.toDouble()), KEY_STEP_DISTANCE)
         }
+        // An empty route (already there, or no way) finishes the order in the next frame.
         walker.follow(route)
     }
 
@@ -198,10 +202,12 @@ internal class IslandRenderer(private val assets: AssetManager, private val scen
 
     private fun update(dt: Double) {
         time += dt
-        if (walker.step(dt)) {
-            val finished = currentOrder
-            currentOrder = null
-            finished?.let(onWalkFinished)
+        walker.step(dt)
+        if (!walker.isWalking) {
+            currentOrder?.let {
+                currentOrder = null
+                onWalkFinished(it)
+            }
         }
         sceneState.avatarPose = AvatarPose(walker.position, walker.heading)
         placeAvatar()
@@ -245,14 +251,19 @@ internal class IslandRenderer(private val assets: AssetManager, private val scen
         for (stand in IslandLayout.stands) {
             val model = Model.forStand(stand.animal) ?: continue
             val asset = loadModel(model.path) ?: continue
-            val yaw = StandGeometry.yaw(stand)
+            val yaw = stand.rotationY
             val offset = Yaw.rotate(0.0, StandGeometry.ANIMAL_Z, yaw)
             setTransform(asset, model, stand.position + offset, yaw)
             idlers += asset.instance to stand.angle.toFloat() / 90f
         }
 
-        for ((path, placements) in TREES.groupBy { it.path }) {
-            val instances = arrayOfNulls<FilamentInstance>(placements.size)
+        loadDecoration()
+    }
+
+    /** The Nature Kit models of the decoration plan, one instanced asset per model. */
+    private fun loadDecoration() {
+        for ((path, items) in IslandPlan.decoration.groupBy { it.path }) {
+            val instances = arrayOfNulls<FilamentInstance>(items.size)
             val bytes = readAsset(path)?.let(GlbFixes::sceneRootFromParent) ?: continue
             val asset = assetLoader.createInstancedAsset(direct(bytes), instances)
             if (asset == null) {
@@ -260,11 +271,16 @@ internal class IslandRenderer(private val assets: AssetManager, private val scen
                 continue
             }
             finishLoading(asset, resourceLoader(path.substringBeforeLast('/')))
-            for ((instance, tree) in instances.zip(placements)) {
+            for ((instance, item) in instances.zip(items)) {
                 if (instance == null) continue
-                val position = IslandLayout.compass(tree.angle, tree.distance)
-                setTransform(instance.root, asset, tree.height, position, Math.toRadians(tree.angle), y = tree.y)
+                setTransform(instance.root, item.position, item.rotation, item.scale)
                 recolorNature(instance)
+                if (!item.shadow) {
+                    val rm = engine.renderableManager
+                    for (entity in instance.entities) {
+                        if (rm.hasComponent(entity)) rm.setCastShadows(rm.getInstance(entity), false)
+                    }
+                }
             }
         }
     }
@@ -331,6 +347,20 @@ internal class IslandRenderer(private val assets: AssetManager, private val scen
 
     private fun setTransform(asset: FilamentAsset, model: Model, position: GroundPoint, yaw: Double) {
         setTransform(asset.root, asset, model.height, position, yaw, y = 0.0)
+    }
+
+    /** Places [root] at [position], turned by [yaw] and scaled by [scale] (the model's own origin stays). */
+    private fun setTransform(root: Int, position: Vec3, yaw: Double, scale: Double) {
+        val c = cos(yaw)
+        val sn = sin(yaw)
+        val matrix = floatArrayOf(
+            (c * scale).toFloat(), 0f, (-sn * scale).toFloat(), 0f,
+            0f, scale.toFloat(), 0f, 0f,
+            (sn * scale).toFloat(), 0f, (c * scale).toFloat(), 0f,
+            position.x.toFloat(), position.y.toFloat(), position.z.toFloat(), 1f,
+        )
+        val tm = engine.transformManager
+        tm.setTransform(tm.getInstance(root), matrix)
     }
 
     /** Places [root] so the model stands at [position] with its feet at [y], [height] units tall, turned by [yaw]. */
@@ -446,8 +476,6 @@ internal class IslandRenderer(private val assets: AssetManager, private val scen
         }
     }
 
-    private data class Tree(val path: String, val angle: Double, val distance: Double, val height: Double, val y: Double = 0.0)
-
     private companion object {
         init {
             Filament.init()
@@ -476,22 +504,6 @@ internal class IslandRenderer(private val assets: AssetManager, private val scen
         val NATURE_COLORS = mapOf(
             "leafsGreen" to floatArrayOf(0.36f, 0.74f, 0.24f),
             "woodBark" to floatArrayOf(0.58f, 0.38f, 0.22f),
-        )
-
-        /** A handful of trees on the grass outside the round path, between the stands, and palms on the beach. */
-        val TREES = listOf(
-            Tree("models/nature/tree_default.glb", 0.0, 16.6, 3.6),
-            Tree("models/nature/tree_oak.glb", 45.0, 16.8, 3.4),
-            Tree("models/nature/tree_fat.glb", 90.0, 16.6, 3.0),
-            Tree("models/nature/tree_detailed.glb", 135.0, 16.8, 3.4),
-            Tree("models/nature/tree_default.glb", 180.0, 17.0, 3.2),
-            Tree("models/nature/tree_oak.glb", 225.0, 16.8, 3.4),
-            Tree("models/nature/tree_fat.glb", 270.0, 16.6, 3.0),
-            Tree("models/nature/tree_detailed.glb", 315.0, 16.8, 3.4),
-            Tree("models/nature/tree_palmDetailedTall.glb", 60.0, 19.9, 4.2, y = -0.15),
-            Tree("models/nature/tree_palmShort.glb", 150.0, 19.9, 3.0, y = -0.15),
-            Tree("models/nature/tree_palmDetailedTall.glb", 240.0, 19.9, 4.2, y = -0.15),
-            Tree("models/nature/tree_palmShort.glb", 320.0, 19.9, 3.0, y = -0.15),
         )
 
         /** Two SH bands in Filament's pre-scaled form: constant term and the y (up/down) term. */

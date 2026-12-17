@@ -43,4 +43,10 @@ class WalkerTest {
         repeat(120) { p = follow(p, GroundPoint(10.0, 0.0), 1.0 / 60, sharpness = 2.5) }
         assertTrue(p.x in 9.0..10.0)
     }
+
+    @Test
+    fun `angle delta takes the short way round`() {
+        assertTrue(abs(angleDelta(0.1, 2 * PI - 0.1) + 0.2) < 1e-9)
+        assertTrue(abs(angleDelta(-3.0, 3.0) - (6.0 - 2 * PI)) < 1e-9)
+    }
 }

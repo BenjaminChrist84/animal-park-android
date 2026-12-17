@@ -2,6 +2,7 @@ package io.github.benjaminchrist84.animalpark.core.world3d.math
 
 import io.github.benjaminchrist84.animalpark.core.world3d.GroundPoint
 import io.github.benjaminchrist84.animalpark.core.world3d.IslandLayout
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.min
@@ -52,10 +53,10 @@ class Walker(
     }
 
     private fun turnTowards(target: Double, dt: Double) {
-        val delta = Routes.angleDelta(heading, target)
+        val delta = angleDelta(heading, target)
         val maxTurn = turnRate * dt
         heading = if (abs(delta) <= maxTurn) target else heading + maxTurn * if (delta > 0) 1 else -1
-        heading = Routes.angleDelta(0.0, heading)
+        heading = angleDelta(0.0, heading)
     }
 
     private companion object {
@@ -71,4 +72,11 @@ const val KEY_STEP_DISTANCE = 1.5
 fun follow(current: GroundPoint, goal: GroundPoint, dt: Double, sharpness: Double): GroundPoint {
     val k = 1.0 - kotlin.math.exp(-sharpness * dt)
     return current + (goal - current) * min(1.0, k)
+}
+
+/** The signed shortest turn from [from] to [to] (radians), in −π..π. */
+fun angleDelta(from: Double, to: Double): Double {
+    val wrapped = (to - from) % (2 * PI)
+    val d = if (wrapped < 0) wrapped + 2 * PI else wrapped
+    return if (d > PI) d - 2 * PI else d
 }

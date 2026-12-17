@@ -74,7 +74,7 @@ class GeometryTest {
     }
 
     @Test
-    fun `tapping a drawn stand picks it, tapping grass picks clamped ground`() {
+    fun `tapping a drawn stand picks it, tapping grass picks the ground, tapping the sea picks nothing`() {
         val rig = CameraRig()
         val pose = rig.pose(GroundPoint(0.0, 0.0), 1.6)
         // Aim straight from the camera at the middle of the fox's counter.
@@ -87,7 +87,10 @@ class GeometryTest {
         val ground = assertIs<Pick.Ground>(grass)
         assertTrue(near(ground.point.x, 2.0, 1e-6) && near(ground.point.z, 6.0, 1e-6))
 
-        val sea = assertIs<Pick.Ground>(IslandPicker.pick(Ray(pose.eye, (Vec3(0.0, 0.0, -40.0) - pose.eye).normalized())))
-        assertTrue(near(sea.point.length, IslandLayout.WALK_RADIUS))
+        assertNull(IslandPicker.pick(Ray(pose.eye, (Vec3(0.0, 0.0, -40.0) - pose.eye).normalized())))
+        val beach = assertIs<Pick.Ground>(IslandPicker.pick(Ray(pose.eye, (Vec3(0.0, 0.0, 28.0) - pose.eye).normalized())))
+        assertTrue(near(beach.point.z, 28.0, 1e-6))
+        val jetty = IslandLayout.onJetty(0.0, 4.0)
+        assertIs<Pick.Ground>(IslandPicker.pick(Ray(pose.eye, (Vec3.onGround(jetty) - pose.eye).normalized())))
     }
 }
