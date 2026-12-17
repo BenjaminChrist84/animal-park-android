@@ -1,10 +1,13 @@
 package io.github.benjaminchrist84.animalpark.feature.dog
 
+import io.github.benjaminchrist84.animalpark.core.domain.MiniGameDefinition
+import io.github.benjaminchrist84.animalpark.feature.dog.logic.DogSteps
+import org.koin.core.module.dsl.viewModelOf
+import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
-/**
- * The dog's Koin module. Empty until the game is ported; then it registers
- * `single<MiniGameDefinition>(named("dog"))` (collected into the `MiniGameRegistry` by `:app`) and its ViewModel.
- * Until then the stand says "coming soon".
- */
-val dogModule = module { }
+/** Registers the dog's mini-game definition (collected into the `MiniGameRegistry` by `:app`) and its ViewModel. */
+val dogModule = module {
+    single<MiniGameDefinition>(named("dog")) { DogSteps }
+    viewModelOf(::DogGameViewModel)
+}

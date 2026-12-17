@@ -1,2 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources />
+<resources>
+    <string name="dog_task_face">Hur känner sig hunden?</string>
+    <string name="dog_feeling_happy">glad</string>
+    <string name="dog_feeling_sad">ledsen</string>
+    <string name="dog_feeling_angry">arg</string>
+    <string name="dog_feeling_scared">rädd</string>
+    <string name="dog_feeling_surprised">förvånad</string>
+    <string name="dog_feeling_tired">trött</string>
+    <string name="dog_correct_dog">Precis! Hunden är %1$s.</string>
+    <string name="dog_wrong_dog">Titta noga: Hunden är %1$s.</string>
+    <string name="dog_correct_situation">Precis! Då blir man %1$s.</string>
+    <string name="dog_wrong_situation">Hm, jag tror att man blir %1$s då.</string>
+    <string name="dog_situation_present">Haren får en present. Hur känner sig haren?</string>
+    <string name="dog_situation_birthday_cake">Björnen fyller år och får en tårta. Hur känner sig björnen?</string>
+    <string name="dog_situation_wins_race">Räven vinner kapplöpningen. Hur känner sig räven?</string>
+    <string name="dog_situation_ice_cream_falls">Harens glass ramlar ner på marken. Hur känner sig haren?</string>
+    <string name="dog_situation_balloon_flies_away">Björnens ballong flyger iväg. Hur känner sig björnen?</string>
+    <string name="dog_situation_rain_no_playing">Det regnar, och ugglan kan inte leka ute. Hur känner sig ugglan?</string>
+    <string name="dog_situation_nut_taken">Någon tar ekorrens nöt utan att fråga. Hur känner sig ekorren?</string>
+    <string name="dog_situation_tower_knocked_over">Någon välter bäverns torn med flit. Hur känner sig bävern?</string>
+    <string name="dog_situation_queue_jumping">Tuppen står i kön, och någon tränger sig före. Hur känner sig tuppen?</string>
+    <string name="dog_situation_thunder">Det blixtrar och åskar jättehögt. Hur känner sig den lilla haren?</string>
+    <string name="dog_situation_rustle_in_the_dark">Det är mörkt, och det prasslar i buskarna. Hur känner sig igelkotten?</string>
+    <string name="dog_situation_big_dog_barks">En stor hund skäller högt på den lilla katten. Hur känner sig katten?</string>
+    <string name="dog_situation_elephant_in_garden">Haren tittar ut genom fönstret. Där står en elefant i trädgården! Hur känner sig haren?</string>
+    <string name="dog_situation_snow_in_summer">Mitt i sommaren börjar det plötsligt snöa. Hur känner sig grodan?</string>
+    <string name="dog_situation_frog_in_box">Ugglan öppnar en låda. Där inne sitter en liten groda! Hur känner sig ugglan?</string>
+    <string name="dog_situation_played_all_day">Björnen har lekt hela dagen. Nu är det kväll. Hur känner sig björnen?</string>
+    <string name="dog_situation_awake_all_night">Tuppen har varit vaken hela natten. Hur känner sig tuppen på morgonen?</string>
+    <string name="dog_situation_worked_all_day">Ekorren har samlat nötter hela dagen och gäspar. Hur känner sig ekorren?</string>
+    <string name="dog_situation_grandma_visits">Haren har inte träffat sin mormor på länge. I dag kommer hon på besök. Hur känner sig haren?</string>
+    <string name="dog_situation_friend_has_no_time">Pingvinen vill leka med sin kompis, men kompisen har inte tid i dag. Hur känner sig pingvinen?</string>
+    <string name="dog_situation_scribbled_picture">Björnen har målat en fin bild. Någon kladdar på den med flit. Hur känner sig björnen?</string>
+    <string name="dog_situation_kitten_in_tree">Den lilla katten har klättrat högt upp i trädet och kommer inte ner. Hur känner sig katten?</string>
+    <string name="dog_situation_cow_crows">Tuppen gal. Då svarar en ko: Kuckeliku! Hur känner sig tuppen?</string>
+</resources>
