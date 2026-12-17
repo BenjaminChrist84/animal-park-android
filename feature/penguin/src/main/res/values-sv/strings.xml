@@ -1,2 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources />
+<resources>
+    <string name="penguin_where_above">Tryck på %1$s ovanför %2$s.</string>
+    <string name="penguin_where_below">Tryck på %1$s under %2$s.</string>
+    <string name="penguin_where_left">Tryck på %1$s till vänster om %2$s.</string>
+    <string name="penguin_where_right">Tryck på %1$s till höger om %2$s.</string>
+    <string name="penguin_where_front">Tryck på %1$s framför %2$s.</string>
+    <string name="penguin_where_behind">Tryck på %1$s bakom %2$s.</string>
+    <string name="penguin_where_aboveLeft">Tryck på %1$s snett upp till vänster om %2$s.</string>
+    <string name="penguin_where_aboveRight">Tryck på %1$s snett upp till höger om %2$s.</string>
+    <string name="penguin_where_belowLeft">Tryck på %1$s snett ner till vänster om %2$s.</string>
+    <string name="penguin_where_belowRight">Tryck på %1$s snett ner till höger om %2$s.</string>
+    <string name="penguin_where_wrong">Nästan! Titta, det var den här.</string>
+    <string name="penguin_thing_fish">fisken</string>
+    <string name="penguin_thing_star">stjärnan</string>
+    <string name="penguin_thing_ball">bollen</string>
+    <string name="penguin_thing_snowflake">snöflingan</string>
+    <string name="penguin_name_fish">Fisk</string>
+    <string name="penguin_name_star">Stjärna</string>
+    <string name="penguin_name_ball">Boll</string>
+    <string name="penguin_name_snowflake">Snöflinga</string>
+    <string name="penguin_ref_penguin">pingvinen</string>
+    <string name="penguin_ref_snowman">snögubben</string>
+    <string name="penguin_ref_tree">granen</string>
+    <string name="penguin_praise_1">Helt rätt!</string>
+    <string name="penguin_praise_2">Toppen! Du hittar rätt!</string>
+    <string name="penguin_praise_3">Bra! Pingvinen klappar med vingarna!</string>
+    <string name="penguin_path_task">Lägg ut pilar så att pingvinen kommer till fisken. Tryck sedan på Kör!</string>
+    <string name="penguin_path_next">Pingvinen är hungrig igen! Lägg pilar till fisken.</string>
+    <string name="penguin_path_go">Kör!</string>
+    <string name="penguin_path_undo">Ta bort sista pilen</string>
+    <string name="penguin_path_cards">Dina pilar</string>
+    <string name="penguin_path_arrow_left">Pil åt vänster</string>
+    <string name="penguin_path_arrow_up">Pil uppåt</string>
+    <string name="penguin_path_arrow_down">Pil nedåt</string>
+    <string name="penguin_path_arrow_right">Pil åt höger</string>
+    <string name="penguin_path_empty">Lägg ut pilar först.</string>
+    <string name="penguin_path_full">Det får inte plats fler pilar.</string>
+    <string name="penguin_path_water">Plask! Pingvinen ramlade i vattnet. Ändra pilarna!</string>
+    <string name="penguin_path_short">Pingvinen kom inte fram till fisken. Ändra pilarna!</string>
+    <string name="penguin_path_hint">Titta, fotspåren visar vägen.</string>
+    <string name="penguin_path_goal">Mums! Pingvinen fick fisken!</string>
+    <string name="penguin_result_pathPerfect">Perfekt, %1$s! Alla vägar rätt på första försöket. Du får en stjärna!</string>
+    <string name="penguin_result_pathDone">Du klarade det, %1$s! Pingvinen fick alla fiskar. Du får en stjärna!</string>
+</resources>

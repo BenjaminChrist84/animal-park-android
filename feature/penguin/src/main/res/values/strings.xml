@@ -1,2 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources />
+<resources>
+    <string name="penguin_where_above">Tippe auf %1$s über %2$s.</string>
+    <string name="penguin_where_below">Tippe auf %1$s unter %2$s.</string>
+    <string name="penguin_where_left">Tippe auf %1$s links neben %2$s.</string>
+    <string name="penguin_where_right">Tippe auf %1$s rechts neben %2$s.</string>
+    <string name="penguin_where_front">Tippe auf %1$s vor %2$s.</string>
+    <string name="penguin_where_behind">Tippe auf %1$s hinter %2$s.</string>
+    <string name="penguin_where_aboveLeft">Tippe auf %1$s schräg links über %2$s.</string>
+    <string name="penguin_where_aboveRight">Tippe auf %1$s schräg rechts über %2$s.</string>
+    <string name="penguin_where_belowLeft">Tippe auf %1$s schräg links unter %2$s.</string>
+    <string name="penguin_where_belowRight">Tippe auf %1$s schräg rechts unter %2$s.</string>
+    <string name="penguin_where_wrong">Fast! Schau, das hier war gemeint.</string>
+    <string name="penguin_thing_fish">den Fisch</string>
+    <string name="penguin_thing_star">den Stern</string>
+    <string name="penguin_thing_ball">den Ball</string>
+    <string name="penguin_thing_snowflake">die Schneeflocke</string>
+    <string name="penguin_name_fish">Fisch</string>
+    <string name="penguin_name_star">Stern</string>
+    <string name="penguin_name_ball">Ball</string>
+    <string name="penguin_name_snowflake">Schneeflocke</string>
+    <string name="penguin_ref_penguin">dem Pinguin</string>
+    <string name="penguin_ref_snowman">dem Schneemann</string>
+    <string name="penguin_ref_tree">dem Tannenbaum</string>
+    <string name="penguin_praise_1">Genau richtig!</string>
+    <string name="penguin_praise_2">Super! Du kennst dich aus!</string>
+    <string name="penguin_praise_3">Prima! Der Pinguin klatscht mit den Flügeln!</string>
+    <string name="penguin_path_task">Leg Pfeile hin, damit der Pinguin zum Fisch kommt. Dann drück auf Los!</string>
+    <string name="penguin_path_next">Der Pinguin hat wieder Hunger! Leg Pfeile zum Fisch.</string>
+    <string name="penguin_path_go">Los!</string>
+    <string name="penguin_path_undo">Letzten Pfeil wegnehmen</string>
+    <string name="penguin_path_cards">Deine Pfeile</string>
+    <string name="penguin_path_arrow_left">Pfeil nach links</string>
+    <string name="penguin_path_arrow_up">Pfeil nach oben</string>
+    <string name="penguin_path_arrow_down">Pfeil nach unten</string>
+    <string name="penguin_path_arrow_right">Pfeil nach rechts</string>
+    <string name="penguin_path_empty">Leg zuerst Pfeile hin.</string>
+    <string name="penguin_path_full">Mehr Pfeile passen nicht hin.</string>
+    <string name="penguin_path_water">Platsch! Der Pinguin ist ins Wasser gefallen. Ändere die Pfeile!</string>
+    <string name="penguin_path_short">Der Pinguin ist nicht beim Fisch angekommen. Ändere die Pfeile!</string>
+    <string name="penguin_path_hint">Schau, die Fußspuren zeigen dir den Weg.</string>
+    <string name="penguin_path_goal">Mmmh, lecker! Der Pinguin hat den Fisch!</string>
+    <string name="penguin_result_pathPerfect">Perfekt, %1$s! Alle Wege gleich beim ersten Mal. Du bekommst einen Stern!</string>
+    <string name="penguin_result_pathDone">Geschafft, %1$s! Der Pinguin hat alle Fische. Du bekommst einen Stern!</string>
+</resources>
