@@ -22,6 +22,8 @@ object IslandLayout {
     const val PATH_RADIUS = 9.5
     const val PATH_WIDTH = 1.3
     const val STAND_DISTANCE = 14.0
+    const val OUTER_PATH_RADIUS = 19.5
+    const val OUTER_STAND_DISTANCE = 24.0
     const val WALK_RADIUS = 18.0
     const val VISIT_DISTANCE = 2.2
     const val WALK_SPEED = 5.0
@@ -36,6 +38,10 @@ object IslandLayout {
         StandPlacement(Animal.BEE, 247.5),
         StandPlacement(Animal.CHAMELEON, 292.5),
         StandPlacement(Animal.FOX, 337.5),
+        // Outer stands at the web positions; the outer path and island size follow in a later step.
+        StandPlacement(Animal.ELEPHANT, 0.0, distance = OUTER_STAND_DISTANCE),
+        StandPlacement(Animal.FROG, 45.0, distance = OUTER_STAND_DISTANCE),
+        StandPlacement(Animal.PARROT, 315.0, distance = OUTER_STAND_DISTANCE),
     )
 
     /** `compass(angle, distance) = (x = sin(angle) * distance, z = −cos(angle) * distance)`. */

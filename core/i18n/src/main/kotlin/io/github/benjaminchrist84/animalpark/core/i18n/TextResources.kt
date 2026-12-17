@@ -17,6 +17,9 @@ val Animal.nameRes: Int
         Animal.BEE -> R.string.animal_bee
         Animal.ROOSTER -> R.string.animal_rooster
         Animal.RABBIT -> R.string.animal_rabbit
+        Animal.ELEPHANT -> R.string.animal_elephant
+        Animal.FROG -> R.string.animal_frog
+        Animal.PARROT -> R.string.animal_parrot
     }
 
 /** Name of the animal's medal, e.g. "Fuchs-Medaille". */
@@ -31,6 +34,9 @@ val Animal.medalNameRes: Int
         Animal.BEE -> R.string.medal_bee
         Animal.ROOSTER -> R.string.medal_rooster
         Animal.RABBIT -> R.string.medal_rabbit
+        Animal.ELEPHANT -> R.string.medal_elephant
+        Animal.FROG -> R.string.medal_frog
+        Animal.PARROT -> R.string.medal_parrot
     }
 
 /** The stand greeting of an animal with a mini-game (takes the child's name), or `null` ("coming soon"). */
@@ -38,6 +44,9 @@ val Animal.medalNameRes: Int
 val Animal.greetingRes: Int?
     get() = when (this) {
         Animal.FOX -> R.string.stand_fox_greeting
+        Animal.ELEPHANT -> R.string.stand_elephant_greeting
+        Animal.FROG -> R.string.stand_frog_greeting
+        Animal.PARROT -> R.string.stand_parrot_greeting
         else -> null
     }
 

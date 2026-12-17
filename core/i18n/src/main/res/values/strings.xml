@@ -29,6 +29,9 @@
     <string name="hud_language">Sprache wechseln</string>
     <string name="hud_sound">Ton an oder aus</string>
     <string name="stand_fox_greeting">Hallo %1$s! Ich bin der Fuchs. Willst du mit mir rechnen?</string>
+    <string name="stand_elephant_greeting">Hallo %1$s! Ich bin der Elefant. Ein Elefant vergisst nie etwas! Spielst du mit mir Merkspiele?</string>
+    <string name="stand_frog_greeting">Hallo %1$s! Ich bin der Frosch. Quak! Hör gut zu und spiel meine Töne nach!</string>
+    <string name="stand_parrot_greeting">Hallo %1$s! Ich bin der Papagei. Ich kann zwei Sprachen! Willst du mit mir Schwedisch lernen?</string>
     <string name="stand_play">Spielen</string>
     <string name="stand_repeat">Nochmal hören</string>
     <string name="stand_bye">Tschüss</string>
@@ -65,6 +68,9 @@
     <string name="medal_chameleon">Chamäleon-Medaille</string>
     <string name="medal_bee">Bienen-Medaille</string>
     <string name="medal_rabbit">Hasen-Medaille</string>
+    <string name="medal_elephant">Elefanten-Medaille</string>
+    <string name="medal_frog">Frosch-Medaille</string>
+    <string name="medal_parrot">Papageien-Medaille</string>
     <string name="animal_fox">Fuchs</string>
     <string name="animal_owl">Eule</string>
     <string name="animal_octopus">Oktopus</string>
@@ -73,6 +79,9 @@
     <string name="animal_bee">Biene</string>
     <string name="animal_rooster">Hahn</string>
     <string name="animal_rabbit">Hase</string>
+    <string name="animal_elephant">Elefant</string>
+    <string name="animal_frog">Frosch</string>
+    <string name="animal_parrot">Papagei</string>
 
     <!-- Language names are shown in their own language, so they are the same in every locale. -->
     <string name="language_de" translatable="false">Deutsch</string>

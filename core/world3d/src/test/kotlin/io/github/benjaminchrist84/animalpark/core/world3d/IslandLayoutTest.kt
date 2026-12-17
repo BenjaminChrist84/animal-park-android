@@ -24,7 +24,11 @@ class IslandLayoutTest {
     fun `every animal has one stand at its distance`() {
         assertEquals(Animal.entries.toSet(), IslandLayout.stands.map { it.animal }.toSet())
         for (stand in IslandLayout.stands) {
-            val expected = if (stand.animal == Animal.OCTOPUS) 15.5 else 14.0
+            val expected = when (stand.animal) {
+                Animal.OCTOPUS -> 15.5
+                Animal.ELEPHANT, Animal.FROG, Animal.PARROT -> 24.0
+                else -> 14.0
+            }
             assertTrue(close(hypot(stand.position.x, stand.position.z), expected))
         }
     }

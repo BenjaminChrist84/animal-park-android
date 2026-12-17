@@ -6,6 +6,12 @@ import io.github.benjaminchrist84.animalpark.core.model.Animal
 enum class MiniGameKind {
     /** Tasks with answer buttons, one try per task (see [Round]). */
     QUIZ,
+
+    /**
+     * A game with its own screen and flow that reports a
+     * [RoundResult][io.github.benjaminchrist84.animalpark.core.model.RoundResult].
+     */
+    OTHER,
 }
 
 /** What the app needs to know about an animal's mini-game without depending on its feature module. */

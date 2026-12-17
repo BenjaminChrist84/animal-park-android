@@ -10,12 +10,22 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import io.github.benjaminchrist84.animalpark.core.model.Animal
+import io.github.benjaminchrist84.animalpark.feature.bear.BearGameRoute
+import io.github.benjaminchrist84.animalpark.feature.bee.BeeGameRoute
+import io.github.benjaminchrist84.animalpark.feature.chameleon.ChameleonGameRoute
+import io.github.benjaminchrist84.animalpark.feature.elephant.ElephantGameRoute
 import io.github.benjaminchrist84.animalpark.feature.fox.FoxGameRoute
+import io.github.benjaminchrist84.animalpark.feature.frog.FrogGameRoute
 import io.github.benjaminchrist84.animalpark.feature.island.IslandRoute
+import io.github.benjaminchrist84.animalpark.feature.octopus.OctopusGameRoute
+import io.github.benjaminchrist84.animalpark.feature.owl.OwlGameRoute
+import io.github.benjaminchrist84.animalpark.feature.parrot.ParrotGameRoute
 import io.github.benjaminchrist84.animalpark.feature.profiles.MedalCollectionRoute
 import io.github.benjaminchrist84.animalpark.feature.profiles.ProfileFormRoute
 import io.github.benjaminchrist84.animalpark.feature.profiles.ProfileListRoute
 import io.github.benjaminchrist84.animalpark.feature.profiles.TitleScreen
+import io.github.benjaminchrist84.animalpark.feature.rabbit.RabbitGameRoute
+import io.github.benjaminchrist84.animalpark.feature.rooster.RoosterGameRoute
 import kotlinx.serialization.Serializable
 
 /** Navigation 3 keys of all screens. */
@@ -77,9 +87,18 @@ fun AnimalParkNavDisplay(modifier: Modifier = Modifier) {
             }
             entry<MiniGame> { key ->
                 when (key.animal) {
-                    Animal.FOX -> FoxGameRoute(onDone = { backStack.removeLastOrNull() })
                     // Only animals with a registered mini-game can be started from their stand.
-                    else -> error("No mini-game for ${key.animal}")
+                    Animal.FOX -> FoxGameRoute(onDone = { backStack.removeLastOrNull() })
+                    Animal.OWL -> OwlGameRoute(onDone = { backStack.removeLastOrNull() })
+                    Animal.OCTOPUS -> OctopusGameRoute(onDone = { backStack.removeLastOrNull() })
+                    Animal.BEAR -> BearGameRoute(onDone = { backStack.removeLastOrNull() })
+                    Animal.CHAMELEON -> ChameleonGameRoute(onDone = { backStack.removeLastOrNull() })
+                    Animal.BEE -> BeeGameRoute(onDone = { backStack.removeLastOrNull() })
+                    Animal.ROOSTER -> RoosterGameRoute(onDone = { backStack.removeLastOrNull() })
+                    Animal.RABBIT -> RabbitGameRoute(onDone = { backStack.removeLastOrNull() })
+                    Animal.ELEPHANT -> ElephantGameRoute(onDone = { backStack.removeLastOrNull() })
+                    Animal.FROG -> FrogGameRoute(onDone = { backStack.removeLastOrNull() })
+                    Animal.PARROT -> ParrotGameRoute(onDone = { backStack.removeLastOrNull() })
                 }
             }
             entry<MedalCollection> {

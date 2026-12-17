@@ -45,7 +45,17 @@ dependencies {
     implementation(projects.core.ui)
     implementation(projects.core.world3d)
 
+    implementation(projects.feature.bear)
+    implementation(projects.feature.bee)
+    implementation(projects.feature.chameleon)
+    implementation(projects.feature.elephant)
     implementation(projects.feature.fox)
+    implementation(projects.feature.frog)
+    implementation(projects.feature.octopus)
+    implementation(projects.feature.owl)
+    implementation(projects.feature.parrot)
+    implementation(projects.feature.rabbit)
+    implementation(projects.feature.rooster)
     implementation(projects.feature.island)
     implementation(projects.feature.profiles)
 

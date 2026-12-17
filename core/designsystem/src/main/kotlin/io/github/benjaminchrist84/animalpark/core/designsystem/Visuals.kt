@@ -16,6 +16,9 @@ val Animal.emoji: String
         Animal.BEE -> "🐝"
         Animal.ROOSTER -> "🐓"
         Animal.RABBIT -> "🐰"
+        Animal.ELEPHANT -> "🐘"
+        Animal.FROG -> "🐸"
+        Animal.PARROT -> "🦜"
     }
 
 /** The roof colour of the animal's stand (docs/spec/island.md). */
@@ -29,6 +32,9 @@ val Animal.color: Color
         Animal.BEE -> Color(0xFFF4B400)
         Animal.CHAMELEON -> Color(0xFFE85D9A)
         Animal.FOX -> Color(0xFFE8742A)
+        Animal.ELEPHANT -> Color(0xFF7D8FA8)
+        Animal.FROG -> Color(0xFF2E9E6A)
+        Animal.PARROT -> Color(0xFFD63A3A)
     }
 
 val Avatar.emoji: String

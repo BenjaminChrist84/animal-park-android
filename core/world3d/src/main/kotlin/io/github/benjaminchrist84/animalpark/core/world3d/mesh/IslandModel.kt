@@ -25,10 +25,21 @@ object IslandModel {
         Animal.BEE to 0xf4b400,
         Animal.CHAMELEON to 0xe85d9a,
         Animal.FOX to 0xe8742a,
+        Animal.ELEPHANT to 0x7d8fa8,
+        Animal.FROG to 0x2e9e6a,
+        Animal.PARROT to 0xd63a3a,
     )
 
     /** Animals that stand at their stand as a code-built placeholder (no Kenney model yet). */
-    val placeholderAnimals: Set<Animal> = setOf(Animal.OWL, Animal.OCTOPUS, Animal.CHAMELEON, Animal.ROOSTER)
+    val placeholderAnimals: Set<Animal> = setOf(
+        Animal.OWL,
+        Animal.OCTOPUS,
+        Animal.CHAMELEON,
+        Animal.ROOSTER,
+        Animal.ELEPHANT,
+        Animal.FROG,
+        Animal.PARROT,
+    )
 
     private const val GRASS = 0x7cc66b
     private const val BEACH = 0xf3dfa2
@@ -156,6 +167,9 @@ object IslandModel {
             Animal.OWL -> Triple(0x8d6e4f, 0xe6cfa8, 0xf29b30)
             Animal.OCTOPUS -> Triple(0xb06cd8, 0xc98be6, 0xb06cd8)
             Animal.CHAMELEON -> Triple(0x5fc24a, 0x7ad65f, 0xe85d9a)
+            Animal.ELEPHANT -> Triple(0x9aa5b4, 0x9aa5b4, 0x9aa5b4)
+            Animal.FROG -> Triple(0x4fae45, 0x4fae45, 0x4fae45)
+            Animal.PARROT -> Triple(0xe2362b, 0xe2362b, 0xf4b400)
             else -> Triple(0xf5f5f0, 0xf5f5f0, 0xd93b2b) // rooster
         }
         val bodyMesh = MeshBuilder()

@@ -7,9 +7,19 @@ import io.github.benjaminchrist84.animalpark.core.i18n.i18nModule
 import io.github.benjaminchrist84.animalpark.core.input.inputModule
 import io.github.benjaminchrist84.animalpark.core.sound.soundModule
 import io.github.benjaminchrist84.animalpark.core.speech.speechModule
+import io.github.benjaminchrist84.animalpark.feature.bear.bearModule
+import io.github.benjaminchrist84.animalpark.feature.bee.beeModule
+import io.github.benjaminchrist84.animalpark.feature.chameleon.chameleonModule
+import io.github.benjaminchrist84.animalpark.feature.elephant.elephantModule
 import io.github.benjaminchrist84.animalpark.feature.fox.foxModule
+import io.github.benjaminchrist84.animalpark.feature.frog.frogModule
 import io.github.benjaminchrist84.animalpark.feature.island.islandModule
+import io.github.benjaminchrist84.animalpark.feature.octopus.octopusModule
+import io.github.benjaminchrist84.animalpark.feature.owl.owlModule
+import io.github.benjaminchrist84.animalpark.feature.parrot.parrotModule
 import io.github.benjaminchrist84.animalpark.feature.profiles.profilesModule
+import io.github.benjaminchrist84.animalpark.feature.rabbit.rabbitModule
+import io.github.benjaminchrist84.animalpark.feature.rooster.roosterModule
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 import kotlin.random.Random
@@ -32,6 +42,16 @@ val appModule = module {
         profilesModule,
         islandModule,
         foxModule,
+        owlModule,
+        octopusModule,
+        bearModule,
+        chameleonModule,
+        beeModule,
+        roosterModule,
+        rabbitModule,
+        elephantModule,
+        frogModule,
+        parrotModule,
         coreAppModule,
     )
 }

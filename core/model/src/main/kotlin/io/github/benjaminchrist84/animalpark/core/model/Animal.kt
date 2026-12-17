@@ -10,6 +10,9 @@ enum class Animal(val id: String) {
     BEE("bee"),
     ROOSTER("rooster"),
     RABBIT("rabbit"),
+    ELEPHANT("elephant"),
+    FROG("frog"),
+    PARROT("parrot"),
     ;
 
     companion object {
