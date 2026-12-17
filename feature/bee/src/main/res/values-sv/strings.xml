@@ -1,2 +1,55 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources />
+<resources>
+    <string name="bee_task_sort">Sätt varje form i sitt hål i vaxkakan!</string>
+    <string name="bee_task_sortSizes">Det finns stora och små former! Sätt varje form i rätt hål.</string>
+    <string name="bee_task_object">Vilken form har %1$s?</string>
+    <string name="bee_task_corners">Hur många hörn har den här formen?</string>
+    <string name="bee_task_withCorners">Vilken form har %1$s hörn?</string>
+    <string name="bee_task_patternNext">Vad kommer sedan?</string>
+    <string name="bee_task_patternGap">Vad saknas i raden?</string>
+    <string name="bee_task_build">Bygg %1$s!</string>
+    <string name="bee_task_buildSilhouette">Bygg %1$s! Var passar varje form?</string>
+    <string name="bee_tip_tap">Tryck på en form och sedan på dess plats.</string>
+    <string name="bee_pickFirst">Tryck först på en form där nere.</string>
+    <string name="bee_notHere">Den passar inte här. Försök igen!</string>
+    <string name="bee_wrong">Titta, den här är rätt.</string>
+    <string name="bee_praise_1">Toppen!</string>
+    <string name="bee_praise_2">Bra gjort!</string>
+    <string name="bee_praise_3">Surr, surr, jättebra!</string>
+    <string name="bee_boardDone">Alla hål är fyllda!</string>
+    <string name="bee_buildDone">Snyggt byggt!</string>
+    <string name="bee_shape_circle">cirkel</string>
+    <string name="bee_shape_triangle">triangel</string>
+    <string name="bee_shape_square">kvadrat</string>
+    <string name="bee_shape_rectangle">rektangel</string>
+    <string name="bee_shape_star">stjärna</string>
+    <string name="bee_shape_heart">hjärta</string>
+    <string name="bee_shape_pentagon">femhörning</string>
+    <string name="bee_shape_hexagon">sexhörning</string>
+    <string name="bee_shape_oval">oval</string>
+    <string name="bee_shape_rhombus">romb</string>
+    <string name="bee_object_pizza">pizzabiten</string>
+    <string name="bee_object_tent">tältet</string>
+    <string name="bee_object_clock">klockan</string>
+    <string name="bee_object_cookie">kakan</string>
+    <string name="bee_object_ball">bollen</string>
+    <string name="bee_object_dice">tärningen</string>
+    <string name="bee_object_door">dörren</string>
+    <string name="bee_object_phone">mobilen</string>
+    <string name="bee_object_chocolate">chokladkakan</string>
+    <string name="bee_object_egg">ägget</string>
+    <string name="bee_object_kite">draken</string>
+    <string name="bee_picture_house">ett hus</string>
+    <string name="bee_picture_iceCream">en glass</string>
+    <string name="bee_picture_snowman">en snögubbe</string>
+    <string name="bee_picture_tree">en gran</string>
+    <string name="bee_picture_fish">en fisk</string>
+    <string name="bee_picture_boat">en segelbåt</string>
+    <string name="bee_picture_car">en bil</string>
+    <string name="bee_picture_rocket">en raket</string>
+    <string name="bee_picture_bee">ett bi</string>
+    <string name="bee_picture_flower">en blomma</string>
+    <string name="bee_picture_castle">ett slott</string>
+    <string name="bee_picture_sun">en sol</string>
+    <string name="bee_picture_train">ett tåg</string>
+</resources>

@@ -1,2 +1,55 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources />
+<resources>
+    <string name="bee_task_sort">Bring jede Form in ihr Wabenloch!</string>
+    <string name="bee_task_sortSizes">Es gibt große und kleine Formen! Bring jede in das passende Loch.</string>
+    <string name="bee_task_object">Welche Form hat %1$s?</string>
+    <string name="bee_task_corners">Wie viele Ecken hat diese Form?</string>
+    <string name="bee_task_withCorners">Welche Form hat %1$s Ecken?</string>
+    <string name="bee_task_patternNext">Was kommt als Nächstes?</string>
+    <string name="bee_task_patternGap">Was fehlt in der Reihe?</string>
+    <string name="bee_task_build">Bau %1$s!</string>
+    <string name="bee_task_buildSilhouette">Bau %1$s! Wo passt jede Form hinein?</string>
+    <string name="bee_tip_tap">Tippe auf eine Form und dann auf ihren Platz.</string>
+    <string name="bee_pickFirst">Tippe zuerst unten auf eine Form.</string>
+    <string name="bee_notHere">Das passt hier nicht. Probier es nochmal!</string>
+    <string name="bee_wrong">Schau mal, das hier ist richtig.</string>
+    <string name="bee_praise_1">Super!</string>
+    <string name="bee_praise_2">Toll gemacht!</string>
+    <string name="bee_praise_3">Summ, summ, prima!</string>
+    <string name="bee_boardDone">Alle Waben sind voll!</string>
+    <string name="bee_buildDone">Super gebaut!</string>
+    <string name="bee_shape_circle">Kreis</string>
+    <string name="bee_shape_triangle">Dreieck</string>
+    <string name="bee_shape_square">Quadrat</string>
+    <string name="bee_shape_rectangle">Rechteck</string>
+    <string name="bee_shape_star">Stern</string>
+    <string name="bee_shape_heart">Herz</string>
+    <string name="bee_shape_pentagon">Fünfeck</string>
+    <string name="bee_shape_hexagon">Sechseck</string>
+    <string name="bee_shape_oval">Oval</string>
+    <string name="bee_shape_rhombus">Raute</string>
+    <string name="bee_object_pizza">das Pizzastück</string>
+    <string name="bee_object_tent">das Zelt</string>
+    <string name="bee_object_clock">die Uhr</string>
+    <string name="bee_object_cookie">der Keks</string>
+    <string name="bee_object_ball">der Ball</string>
+    <string name="bee_object_dice">der Würfel</string>
+    <string name="bee_object_door">die Tür</string>
+    <string name="bee_object_phone">das Handy</string>
+    <string name="bee_object_chocolate">die Schokolade</string>
+    <string name="bee_object_egg">das Ei</string>
+    <string name="bee_object_kite">der Drachen</string>
+    <string name="bee_picture_house">ein Haus</string>
+    <string name="bee_picture_iceCream">ein Eis</string>
+    <string name="bee_picture_snowman">einen Schneemann</string>
+    <string name="bee_picture_tree">einen Tannenbaum</string>
+    <string name="bee_picture_fish">einen Fisch</string>
+    <string name="bee_picture_boat">ein Segelboot</string>
+    <string name="bee_picture_car">ein Auto</string>
+    <string name="bee_picture_rocket">eine Rakete</string>
+    <string name="bee_picture_bee">eine Biene</string>
+    <string name="bee_picture_flower">eine Blume</string>
+    <string name="bee_picture_castle">eine Burg</string>
+    <string name="bee_picture_sun">eine Sonne</string>
+    <string name="bee_picture_train">eine Eisenbahn</string>
+</resources>
