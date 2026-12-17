@@ -17,6 +17,7 @@ import io.github.benjaminchrist84.animalpark.core.sound.SoundEffect
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffects
 import io.github.benjaminchrist84.animalpark.core.speech.Speech
 import io.github.benjaminchrist84.animalpark.core.speech.SpeechPart
+import io.github.benjaminchrist84.animalpark.core.speech.awaitAfterSpeech
 import io.github.benjaminchrist84.animalpark.core.ui.AnswerTargets
 import io.github.benjaminchrist84.animalpark.core.ui.messageRes
 import io.github.benjaminchrist84.animalpark.feature.parrot.logic.ParrotPrompt
@@ -146,7 +147,7 @@ class ParrotGameViewModel(
             speech.speakAll(listOf(SpeechPart(lead, language), feedback.word.toSpeech()))
         }
         viewModelScope.launch {
-            delay(if (correct) CORRECT_DELAY_MS else WRONG_WORD_DELAY_MS)
+            speech.awaitAfterSpeech(if (correct) CORRECT_DELAY_MS else WRONG_WORD_DELAY_MS)
             if (round.next()) showCurrent() else finish(round)
         }
     }

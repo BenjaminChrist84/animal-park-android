@@ -7,6 +7,8 @@
     <string name="elephant_card">Kort %1$d</string>
     <string name="elephant_pair">Ett par!</string>
     <string name="elephant_noPair">Inget par. Kom ihåg bilderna!</string>
+    <string name="elephant_boardProgress">Memory %1$d av %2$d</string>
+    <string name="elephant_nextBoard">Toppen! En till!</string>
     <string name="elephant_mistake_seenCard">Hoppsan! Det kortet har du redan sett.</string>
     <string name="elephant_mistake_seenPartner">Hoppsan! Den andra bilden har du redan sett.</string>
     <string name="elephant_praise_1">Bra kommet ihåg!</string>

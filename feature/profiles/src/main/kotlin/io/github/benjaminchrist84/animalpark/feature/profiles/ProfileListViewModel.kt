@@ -22,8 +22,15 @@ import kotlin.random.Random
 /** A profile on the "Who is playing?" list, with the stars of its current avatar. */
 data class ProfileCard(val profile: Profile, val stars: Int)
 
-/** The parent gate guarding the deletion of [profile]. */
-data class ParentGateState(val profile: Profile, val task: ParentGateTask, val input: String = "", val wrong: Boolean = false)
+/** What the parent gate guards: only grown-ups delete a profile or open the parent area. */
+sealed interface GatePurpose {
+    data class DeleteProfile(val profile: Profile) : GatePurpose
+
+    data object OpenParentArea : GatePurpose
+}
+
+/** The parent gate (a multiplication task) guarding [purpose]. */
+data class ParentGateState(val purpose: GatePurpose, val task: ParentGateTask, val input: String = "", val wrong: Boolean = false)
 
 class ProfileListViewModel(private val profiles: ProfileRepository, private val progress: ProgressRepository, private val random: Random) :
     ViewModel() {
@@ -52,25 +59,36 @@ class ProfileListViewModel(private val profiles: ProfileRepository, private val 
     }
 
     fun requestDelete(profile: Profile) {
-        _gate.value = ParentGateState(profile, ParentGateTask.generate(random))
+        _gate.value = ParentGateState(GatePurpose.DeleteProfile(profile), ParentGateTask.generate(random))
+    }
+
+    /** "Für Eltern": the parent area opens behind the same parent gate. */
+    fun requestParentArea() {
+        _gate.value = ParentGateState(GatePurpose.OpenParentArea, ParentGateTask.generate(random))
     }
 
     fun onGateInput(input: String) {
         _gate.update { it?.copy(input = input.filter(Char::isDigit).take(MAX_INPUT_DIGITS), wrong = false) }
     }
 
-    /** A wrong answer shows the hint, clears the field and does not delete. */
-    fun confirmDelete() {
+    /**
+     * A right answer deletes the profile or calls [onOpenParentArea]; a wrong one shows the hint, clears the field
+     * and does nothing else.
+     */
+    fun confirmGate(onOpenParentArea: () -> Unit) {
         val gate = _gate.value ?: return
         if (!gate.task.isSolvedBy(gate.input)) {
             _gate.value = gate.copy(input = "", wrong = true)
             return
         }
         _gate.value = null
-        viewModelScope.launch { profiles.delete(gate.profile.id) }
+        when (val purpose = gate.purpose) {
+            is GatePurpose.DeleteProfile -> viewModelScope.launch { profiles.delete(purpose.profile.id) }
+            GatePurpose.OpenParentArea -> onOpenParentArea()
+        }
     }
 
-    fun cancelDelete() {
+    fun cancelGate() {
         _gate.value = null
     }
 

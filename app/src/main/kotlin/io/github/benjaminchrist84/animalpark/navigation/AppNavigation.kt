@@ -21,6 +21,7 @@ import io.github.benjaminchrist84.animalpark.feature.frog.FrogGameRoute
 import io.github.benjaminchrist84.animalpark.feature.island.IslandRoute
 import io.github.benjaminchrist84.animalpark.feature.octopus.OctopusGameRoute
 import io.github.benjaminchrist84.animalpark.feature.owl.OwlGameRoute
+import io.github.benjaminchrist84.animalpark.feature.parentarea.ParentAreaRoute
 import io.github.benjaminchrist84.animalpark.feature.parrot.ParrotGameRoute
 import io.github.benjaminchrist84.animalpark.feature.penguin.PenguinGameRoute
 import io.github.benjaminchrist84.animalpark.feature.profiles.MedalCollectionRoute
@@ -54,6 +55,10 @@ data class MiniGame(val animalId: String) : NavKey {
 @Serializable
 data object MedalCollection : NavKey
 
+/** The parent area, behind the parent gate of the profile list. */
+@Serializable
+data object ParentArea : NavKey
+
 @Composable
 fun AnimalParkNavDisplay(modifier: Modifier = Modifier) {
     val backStack = rememberNavBackStack(Title)
@@ -74,6 +79,7 @@ fun AnimalParkNavDisplay(modifier: Modifier = Modifier) {
                 ProfileListRoute(
                     onProfileChoose = { backStack.add(Island) },
                     onNewProfile = { backStack.add(ProfileForm) },
+                    onOpenParentArea = { backStack.add(ParentArea) },
                 )
             }
             entry<ProfileForm> {
@@ -108,6 +114,9 @@ fun AnimalParkNavDisplay(modifier: Modifier = Modifier) {
                     Animal.PENGUIN -> PenguinGameRoute(onDone = { backStack.removeLastOrNull() })
                     Animal.DOG -> DogGameRoute(onDone = { backStack.removeLastOrNull() })
                 }
+            }
+            entry<ParentArea> {
+                ParentAreaRoute(onBack = { backStack.removeLastOrNull() })
             }
             entry<MedalCollection> {
                 MedalCollectionRoute(onBack = { backStack.removeLastOrNull() })

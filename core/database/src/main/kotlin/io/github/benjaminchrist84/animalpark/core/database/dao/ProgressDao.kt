@@ -5,6 +5,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Upsert
 import io.github.benjaminchrist84.animalpark.core.database.entity.DifficultyStepEntity
+import io.github.benjaminchrist84.animalpark.core.database.entity.LastPlayedEntity
 import io.github.benjaminchrist84.animalpark.core.database.entity.StarCountEntity
 import io.github.benjaminchrist84.animalpark.core.database.entity.WornMedalEntity
 import kotlinx.coroutines.flow.Flow
@@ -16,6 +17,15 @@ interface ProgressDao {
 
     @Upsert
     suspend fun upsertStep(step: DifficultyStepEntity)
+
+    @Query("SELECT * FROM difficulty_steps WHERE profile_id = :profileId")
+    fun observeSteps(profileId: Long): Flow<List<DifficultyStepEntity>>
+
+    @Upsert
+    suspend fun upsertLastPlayed(lastPlayed: LastPlayedEntity)
+
+    @Query("SELECT * FROM last_played WHERE profile_id = :profileId")
+    fun observeLastPlayed(profileId: Long): Flow<List<LastPlayedEntity>>
 
     @Query("SELECT stars FROM stars WHERE profile_id = :profileId AND avatar = :avatar AND animal = :animal")
     suspend fun stars(profileId: Long, avatar: String, animal: String): Int?

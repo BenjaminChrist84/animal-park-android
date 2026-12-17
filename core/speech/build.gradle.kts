@@ -6,4 +6,5 @@ plugins {
 dependencies {
     api(projects.core.model)
     implementation(libs.androidx.lifecycle.process)
+    implementation(libs.kotlinx.coroutines.core)
 }

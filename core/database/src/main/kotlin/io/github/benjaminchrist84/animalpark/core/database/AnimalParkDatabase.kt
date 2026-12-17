@@ -8,6 +8,7 @@ import io.github.benjaminchrist84.animalpark.core.database.dao.ProfileDao
 import io.github.benjaminchrist84.animalpark.core.database.dao.ProgressDao
 import io.github.benjaminchrist84.animalpark.core.database.entity.CourseRecordEntity
 import io.github.benjaminchrist84.animalpark.core.database.entity.DifficultyStepEntity
+import io.github.benjaminchrist84.animalpark.core.database.entity.LastPlayedEntity
 import io.github.benjaminchrist84.animalpark.core.database.entity.ProfileEntity
 import io.github.benjaminchrist84.animalpark.core.database.entity.StarCountEntity
 import io.github.benjaminchrist84.animalpark.core.database.entity.WornMedalEntity
@@ -19,12 +20,15 @@ import io.github.benjaminchrist84.animalpark.core.database.entity.WornMedalEntit
         StarCountEntity::class,
         WornMedalEntity::class,
         CourseRecordEntity::class,
+        LastPlayedEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
     autoMigrations = [
         // 2: course records of the rabbit's courses (a new table only).
         AutoMigration(from = 1, to = 2),
+        // 3: when each animal was last played, for the parent area (a new table only).
+        AutoMigration(from = 2, to = 3),
     ],
 )
 abstract class AnimalParkDatabase : RoomDatabase() {

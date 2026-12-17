@@ -121,7 +121,7 @@ internal fun ElephantGameScreen(
     val stage = playing.stage
     // A new stage resets the focus; "What is missing?" starts on "Ready!" (web `setFocus(targets[0])`).
     val focusKey: Any = when (stage) {
-        is ElephantStage.Memory -> stage.cards.map { it.picture }
+        is ElephantStage.Memory -> stage.board to stage.cards.map { it.picture }
         is ElephantStage.Missing -> stage.current to (stage.phase == MissingPhase.LOOK)
     }
     val focus = remember(focusKey) {
@@ -139,7 +139,17 @@ internal fun ElephantGameScreen(
     }
     val onSelect: (ElephantTarget) -> Unit = { onCommand(Command.Select(it.id)) }
     val compact = isCompactWidth() || isCompactHeight()
-    val progress = (stage as? ElephantStage.Missing)?.let { stringResource(CoreR.string.game_progress, it.current, it.total) }.orEmpty()
+    // "Aufgabe 2 von 5" in "What is missing?", "Memory 1 von 3" when a memory round has more than one board.
+    val progress = when (stage) {
+        is ElephantStage.Missing -> stringResource(CoreR.string.game_progress, stage.current, stage.total)
+        is ElephantStage.Memory -> if (stage.boards >
+            1
+        ) {
+            stringResource(R.string.elephant_boardProgress, stage.board + 1, stage.boards)
+        } else {
+            ""
+        }
+    }
 
     Box(
         modifier

@@ -25,6 +25,10 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
@@ -45,7 +49,8 @@ class RepositoryTest {
     )
     private val year = 2026
     private val profiles = DefaultProfileRepository(db.profileDao(), activeStore) { year }
-    private val progress = DefaultProgressRepository(db.progressDao())
+    private val clock = MutableClock(Instant.parse("2026-12-01T09:00:00Z"))
+    private val progress = DefaultProgressRepository(db.progressDao(), clock)
     private val courses = DefaultCourseRecordRepository(db.courseRecordDao())
 
     @After
@@ -113,6 +118,24 @@ class RepositoryTest {
     }
 
     @Test
+    fun `applyRoundResult remembers when the round with the animal ended`() = runTest {
+        val id = profiles.create("Mia", 6, Avatar.GIRL, Language.DE)
+        val game = object : MiniGameDefinition {
+            override val animal = Animal.FOX
+            override val kind = MiniGameKind.QUIZ
+            override val maxStep = 10
+            override fun startStepForAge(age: Int) = 3
+        }
+        assertEquals(emptyMap(), progress.observeLastPlayed(id).first())
+        applyRoundResult(progress, id, Avatar.GIRL, 6, game, RoundResult(completed = false, mistakes = 3, total = 10))
+        assertEquals(mapOf(Animal.FOX to Instant.parse("2026-12-01T09:00:00Z").toEpochMilli()), progress.observeLastPlayed(id).first())
+        clock.instant = Instant.parse("2026-12-03T08:00:00Z")
+        applyRoundResult(progress, id, Avatar.CAT, 6, game, RoundResult(completed = true, mistakes = 0, total = 10))
+        assertEquals(Instant.parse("2026-12-03T08:00:00Z").toEpochMilli(), progress.observeLastPlayed(id).first()[Animal.FOX])
+        assertEquals(mapOf(Animal.FOX to 3), progress.observeSteps(id).first())
+    }
+
+    @Test
     fun `course records per avatar - done once, best carrots only grow`() = runTest {
         val id = profiles.create("Mia", 6, Avatar.GIRL, Language.DE)
         assertEquals(emptyMap(), courses.records(id, Avatar.GIRL, Animal.RABBIT))
@@ -136,5 +159,14 @@ class RepositoryTest {
         assertEquals(emptyMap(), courses.records(id, Avatar.CAT, Animal.RABBIT))
         assertEquals(emptyMap(), courses.records(id, Avatar.GIRL, Animal.FOX))
         assertEquals(true, courses.records(id, Avatar.GIRL, Animal.RABBIT)[1]?.done)
+    }
+
+    /** A clock the test moves by hand. */
+    private class MutableClock(var instant: Instant) : Clock() {
+        override fun getZone(): ZoneId = ZoneOffset.UTC
+
+        override fun withZone(zone: ZoneId?): Clock = this
+
+        override fun instant(): Instant = instant
     }
 }

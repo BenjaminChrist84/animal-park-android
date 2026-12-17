@@ -1,5 +1,7 @@
 package io.github.benjaminchrist84.animalpark.feature.elephant.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -19,7 +21,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,10 +44,12 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.benjaminchrist84.animalpark.core.designsystem.theme.isCompactHeight
 import io.github.benjaminchrist84.animalpark.feature.elephant.CardShake
 import io.github.benjaminchrist84.animalpark.feature.elephant.ElephantStage
 import io.github.benjaminchrist84.animalpark.feature.elephant.MemoryCardUi
 import io.github.benjaminchrist84.animalpark.feature.elephant.R
+import io.github.benjaminchrist84.animalpark.feature.elephant.logic.BoardShape
 import io.github.benjaminchrist84.animalpark.feature.elephant.logic.ElephantPictures
 import io.github.benjaminchrist84.animalpark.feature.elephant.logic.ElephantTarget
 import io.github.benjaminchrist84.animalpark.feature.elephant.logic.ElephantTasks
@@ -60,30 +66,49 @@ internal fun MemoryStage(
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
-        val gap = if (compact) 8.dp else 10.dp
-        val dotSize = if (compact) 24.dp else 30.dp
+        // Phones held sideways have little height: smaller gaps and dots, and more columns (web `max-height: 520px`).
+        val flat = isCompactHeight()
+        val shape = when {
+            flat -> BoardShape.FLAT
+            maxHeight > maxWidth -> BoardShape.TALL
+            else -> BoardShape.WIDE
+        }
+        val gap = when {
+            flat -> 6.dp
+            compact -> 8.dp
+            else -> 10.dp
+        }
+        val dotSize = when {
+            flat -> 22.dp
+            compact -> 24.dp
+            else -> 30.dp
+        }
         val dotsHeight = dotSize + gap
         val count = stage.cards.size
-        val fit = fitBoard(count, ElephantTasks.boardColumns(count), maxWidth, maxHeight - dotsHeight, gap)
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(gap)) {
-            Column(verticalArrangement = Arrangement.spacedBy(gap)) {
-                stage.cards.chunked(fit.columns).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                        row.forEach { card ->
-                            MemoryCardView(
-                                card = card,
-                                number = card.id + 1,
-                                width = fit.cardWidth,
-                                height = fit.cardHeight,
-                                shake = stage.shake,
-                                focus = focus,
-                                onClick = { onSelect(ElephantTarget.Card(card.id)) },
-                            )
+        val fit = fitBoard(count, ElephantTasks.boardColumns(count, shape), maxWidth, maxHeight - dotsHeight, gap)
+        // A new board: its cards are dealt in one after the other, as if from a shuffled pile.
+        key(stage.board) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(gap)) {
+                Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+                    stage.cards.chunked(fit.columns).forEachIndexed { rowIndex, row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                            row.forEachIndexed { columnIndex, card ->
+                                MemoryCardView(
+                                    card = card,
+                                    number = card.id + 1,
+                                    width = fit.cardWidth,
+                                    height = fit.cardHeight,
+                                    shake = stage.shake,
+                                    focus = focus,
+                                    onClick = { onSelect(ElephantTarget.Card(card.id)) },
+                                    modifier = Modifier.dealIn(rowIndex * fit.columns + columnIndex),
+                                )
+                            }
                         }
                     }
                 }
+                PairDots(stage.pairs, stage.found, dotSize)
             }
-            PairDots(stage.pairs, stage.found, dotSize)
         }
     }
 }
@@ -97,13 +122,14 @@ private fun MemoryCardView(
     shake: CardShake?,
     focus: TargetFocus,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val rotation by animateFloatAsState(if (card.up) 180f else 0f, tween(350), label = "flip")
     val label = stringResource(R.string.elephant_card, number)
     val density = LocalDensity.current
     val shakeTick = shake?.takeIf { card.id in it.cards }?.tick ?: 0
     Box(
-        Modifier
+        modifier
             .size(width, height)
             .shakeOn(shakeTick)
             .focusTarget(focus, ElephantTarget.Card(card.id), CardShape)
@@ -164,6 +190,35 @@ private fun MemoryCardView(
     }
 }
 
+/**
+ * The web's `ele-deal`: the card at place [order] slides in from above, turned and small, 45 ms after the one
+ * before it (at most 700 ms late).
+ */
+@Composable
+private fun Modifier.dealIn(order: Int): Modifier {
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        progress.animateTo(
+            1f,
+            tween(DEAL_MS, delayMillis = (order * DEAL_STAGGER_MS).coerceAtMost(DEAL_MAX_DELAY_MS), easing = FastOutSlowInEasing),
+        )
+    }
+    return graphicsLayer {
+        val t = progress.value
+        val left = 1f - t
+        alpha = t
+        translationY = -40.dp.toPx() * left
+        rotationZ = -12f * left
+        val scale = 0.4f + 0.6f * t
+        scaleX = scale
+        scaleY = scale
+    }
+}
+
+private const val DEAL_MS = 450
+private const val DEAL_STAGGER_MS = 45
+private const val DEAL_MAX_DELAY_MS = 700
+
 /** One dot per pair; a found pair puts its picture in with a pop. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -211,8 +266,8 @@ private fun PairDots(pairs: Int, found: List<String>, size: Dp) {
 /** The web's `ele-pop` once, when this enters the composition. */
 @Composable
 internal fun popIn(): Float {
-    val progress = remember { androidx.compose.animation.core.Animatable(0f) }
-    androidx.compose.runtime.LaunchedEffect(Unit) { progress.animateTo(1f, tween(400)) }
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { progress.animateTo(1f, tween(400)) }
     return keyframe(progress.value, PopScale)
 }
 

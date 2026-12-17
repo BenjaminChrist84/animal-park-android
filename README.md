@@ -48,6 +48,7 @@ Configuration cache and build cache are on (`gradle.properties`).
 :core:world3d         The 3D island with Filament: IslandView (Compose API), renderer, in-code island mesh, pure math
                       (camera, picking, routing, walking); Kenney models in assets/models/
 :feature:profiles     Title, "Who is playing?", new profile form, parent gate, medal collection
+:feature:parentarea   Parent area behind the parent gate: per child stars, medals, steps (changeable), last played
 :feature:island       Island screen: 3D island + HUD overlay, stand dialog, taps/keys -> Commands
 :feature:fox          The fox's maths mini-game: pure logic in package `...feature.fox.logic` + UI
 ```

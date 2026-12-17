@@ -16,13 +16,13 @@ import io.github.benjaminchrist84.animalpark.core.pictures.PictureWords
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffect
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffects
 import io.github.benjaminchrist84.animalpark.core.speech.Speech
+import io.github.benjaminchrist84.animalpark.core.speech.awaitAfterSpeech
 import io.github.benjaminchrist84.animalpark.core.ui.AnswerTargets
 import io.github.benjaminchrist84.animalpark.core.ui.messageRes
 import io.github.benjaminchrist84.animalpark.feature.owl.logic.OwlPrompt
 import io.github.benjaminchrist84.animalpark.feature.owl.logic.OwlSteps
 import io.github.benjaminchrist84.animalpark.feature.owl.logic.OwlTask
 import io.github.benjaminchrist84.animalpark.feature.owl.logic.OwlTaskGenerator
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -137,7 +137,7 @@ class OwlGameViewModel(
         _state.value = playing.copy(feedback = OwlFeedback(correct, text, chosen))
         speech.speak(text, profile.language)
         viewModelScope.launch {
-            delay(if (correct) CORRECT_DELAY_MS else WRONG_DELAY_MS)
+            speech.awaitAfterSpeech(if (correct) CORRECT_DELAY_MS else WRONG_DELAY_MS)
             if (round.next()) showCurrent() else finish(round)
         }
     }

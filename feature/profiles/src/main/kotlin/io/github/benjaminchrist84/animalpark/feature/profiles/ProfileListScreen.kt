@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,8 +15,10 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,11 +44,15 @@ import io.github.benjaminchrist84.animalpark.core.designsystem.theme.isCompactWi
 import io.github.benjaminchrist84.animalpark.core.i18n.R
 import org.koin.compose.viewmodel.koinViewModel
 
-/** "Who is playing?": choose a profile, add one, or delete one behind the parent gate. */
+/**
+ * "Who is playing?": choose a profile, add one, or delete one behind the parent gate. "Für Eltern" opens the parent
+ * area ([onOpenParentArea]) behind the same gate.
+ */
 @Composable
 fun ProfileListRoute(
     onProfileChoose: () -> Unit,
     onNewProfile: () -> Unit,
+    onOpenParentArea: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ProfileListViewModel = koinViewModel(),
 ) {
@@ -86,14 +93,21 @@ fun ProfileListRoute(
             containerColor = MaterialTheme.colorScheme.tertiary,
             contentColor = MaterialTheme.colorScheme.onTertiary,
         )
+        // Small and plain at the bottom, behind the parent gate, so children pass it by.
+        OutlinedButton(
+            onClick = viewModel::requestParentArea,
+            modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+        ) {
+            Text(stringResource(R.string.profiles_parents), style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
+        }
     }
 
     gate?.let { state ->
         ParentGateDialog(
             state = state,
             onInput = viewModel::onGateInput,
-            onConfirm = viewModel::confirmDelete,
-            onCancel = viewModel::cancelDelete,
+            onConfirm = { viewModel.confirmGate(onOpenParentArea) },
+            onCancel = viewModel::cancelGate,
         )
     }
 }
@@ -150,7 +164,11 @@ private fun ParentGateDialog(state: ParentGateState, onInput: (String) -> Unit, 
         title = { Text(stringResource(R.string.parentGate_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Dimens.SmallSpacing)) {
-                Text(stringResource(R.string.parentGate_deleteProfile, state.profile.name))
+                val message = when (val purpose = state.purpose) {
+                    is GatePurpose.DeleteProfile -> stringResource(R.string.parentGate_deleteProfile, purpose.profile.name)
+                    GatePurpose.OpenParentArea -> stringResource(R.string.parentGate_openParents)
+                }
+                Text(message)
                 Text(stringResource(R.string.parentGate_question, state.task.a, state.task.b))
                 OutlinedTextField(
                     value = state.input,
@@ -164,7 +182,22 @@ private fun ParentGateDialog(state: ParentGateState, onInput: (String) -> Unit, 
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.parentGate_confirm)) } },
+        confirmButton = {
+            // Deleting is painted red (web `danger`); opening the parent area is not.
+            val delete = state.purpose is GatePurpose.DeleteProfile
+            TextButton(
+                onClick = onConfirm,
+                colors = if (delete) {
+                    ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error,
+                    )
+                } else {
+                    ButtonDefaults.textButtonColors()
+                },
+            ) {
+                Text(stringResource(if (delete) R.string.parentGate_confirm else R.string.parentGate_open))
+            }
+        },
         dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.parentGate_cancel)) } },
     )
 }

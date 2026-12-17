@@ -7,6 +7,8 @@
     <string name="elephant_card">Karte %1$d</string>
     <string name="elephant_pair">Ein Paar!</string>
     <string name="elephant_noPair">Kein Paar. Merk dir die Bilder!</string>
+    <string name="elephant_boardProgress">Memory %1$d von %2$d</string>
+    <string name="elephant_nextBoard">Super! Noch eins!</string>
     <string name="elephant_mistake_seenCard">Hoppla! Diese Karte kanntest du schon.</string>
     <string name="elephant_mistake_seenPartner">Hoppla! Das andere Bild hattest du schon gesehen.</string>
     <string name="elephant_praise_1">Toll gemerkt!</string>

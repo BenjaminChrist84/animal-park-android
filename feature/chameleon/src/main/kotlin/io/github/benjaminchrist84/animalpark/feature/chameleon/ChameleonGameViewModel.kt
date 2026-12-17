@@ -14,6 +14,7 @@ import io.github.benjaminchrist84.animalpark.core.model.Profile
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffect
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffects
 import io.github.benjaminchrist84.animalpark.core.speech.Speech
+import io.github.benjaminchrist84.animalpark.core.speech.awaitAfterSpeech
 import io.github.benjaminchrist84.animalpark.core.ui.messageRes
 import io.github.benjaminchrist84.animalpark.feature.chameleon.logic.CamouflageTask
 import io.github.benjaminchrist84.animalpark.feature.chameleon.logic.ChameleonColor
@@ -153,8 +154,8 @@ class ChameleonGameViewModel(
         val step = playing.play.mix()
         react(playing, step, target = null)
         if (step.reaction is Reaction.Mistake) {
-            later(PAUSE_AFTER_WRONG_MIX_MS) {
-                val current = _state.value as? ChameleonUiState.Playing ?: return@later
+            afterSpeech(PAUSE_AFTER_WRONG_MIX_MS) {
+                val current = _state.value as? ChameleonUiState.Playing ?: return@afterSpeech
                 _state.value = current.copy(play = current.play.clearMix(), waiting = false)
             }
         }
@@ -191,7 +192,7 @@ class ChameleonGameViewModel(
         _state.value = next.copy(feedback = text, waiting = true, cheerTick = next.cheerTick + 1)
         speech.speak(text, profile.language)
         round.answer(next.task.answer)
-        later(PAUSE_AFTER_SOLVED_MS) {
+        afterSpeech(PAUSE_AFTER_SOLVED_MS) {
             if (round.next()) showTask() else finish(round)
         }
     }
@@ -263,10 +264,15 @@ class ChameleonGameViewModel(
 
     private fun line(line: ChameleonLine): String = strings.get(profile.language, line.textRes)
 
-    private fun later(ms: Long, block: suspend () -> Unit) {
+    private fun later(ms: Long, block: suspend () -> Unit) = schedule({ delay(ms) }, block)
+
+    /** Runs [block] once at least [ms] have passed and the voice has finished the feedback (web `afterSpeech`). */
+    private fun afterSpeech(ms: Long, block: suspend () -> Unit) = schedule({ speech.awaitAfterSpeech(ms) }, block)
+
+    private fun schedule(wait: suspend () -> Unit, block: suspend () -> Unit) {
         lateinit var job: Job
         job = viewModelScope.launch {
-            delay(ms)
+            wait()
             timers.remove(job)
             block()
         }
