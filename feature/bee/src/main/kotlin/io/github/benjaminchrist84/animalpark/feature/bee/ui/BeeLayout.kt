@@ -109,3 +109,32 @@ internal fun trayLayout(
         size -= 2f
     }
 }
+
+/** The outer size of a tray with [count] pieces in [layout], in dp: width to height. */
+internal fun traySize(count: Int, layout: TrayLayout): Pair<Float, Float> {
+    val step = layout.piece + TRAY_GAP
+    val rows = ceil(count / layout.columns.toFloat()).toInt()
+    return layout.columns * step - TRAY_GAP + 2 * TRAY_PAD to rows * step - TRAY_GAP + 2 * TRAY_PAD
+}
+
+/**
+ * Whether board and tray go beside each other: whichever way gives the bigger board (of [boardAspect] width to
+ * height) in [width] × [height] dp, with [wideLayout] / [tallLayout] as the tray in each case.
+ */
+internal fun placeSideBySide(
+    count: Int,
+    width: Float,
+    height: Float,
+    boardAspect: Float,
+    wideLayout: TrayLayout,
+    tallLayout: TrayLayout,
+): Boolean {
+    val (trayW, _) = traySize(count, wideLayout)
+    val (_, trayH) = traySize(count, tallLayout)
+    val beside = min((width - trayW - WIDE_GAP) / boardAspect, height)
+    val below = min(width / boardAspect, height - trayH - TALL_GAP)
+    return beside > below
+}
+
+internal const val WIDE_GAP = 24f
+internal const val TALL_GAP = 12f

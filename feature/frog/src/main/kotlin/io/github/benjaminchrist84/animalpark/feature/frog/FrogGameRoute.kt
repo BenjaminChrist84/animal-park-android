@@ -15,9 +15,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -164,7 +166,7 @@ internal fun FrogGameScreen(playing: FrogUiState.Playing, muted: Boolean, onComm
                             horizontalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
                             bigFrog(88.dp)
-                            Talk(playing, muted, stacked = false, compact = true, focus, onSelect, Modifier)
+                            Talk(playing, muted, stacked = false, compact = true, focus, onSelect, Modifier.weight(1f))
                         }
                         pond(Modifier.weight(1f).fillMaxHeight())
                     }
@@ -250,21 +252,34 @@ private fun Talk(
                 disabledContentColor = PondInk.copy(alpha = 0.5f),
             ),
         ) {
+            // One line; where it is narrow the words shrink instead of breaking or being cut.
+            val style = LocalTextStyle.current
             Text(
                 "👂 ${stringResource(R.string.frog_listenAgain)}",
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
-                maxLines = 2,
+                maxLines = 1,
+                softWrap = false,
+                autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = style.fontSize),
             )
         }
     }
     val hint = stringResource(R.string.frog_mutedHint)
+    // Everything the frog may say, so the bubble keeps one size.
+    val lines = listOf(
+        R.string.frog_intro,
+        R.string.frog_listen,
+        R.string.frog_yourTurn,
+        R.string.frog_wrong,
+        R.string.frog_grown,
+        R.string.frog_done,
+    ).map { stringResource(it) }
     Column(
         modifier,
         horizontalAlignment = if (stacked) Alignment.CenterHorizontally else Alignment.Start,
         verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp),
     ) {
-        SpeechBubble(playing.bubble, tail = !stacked, compact = compact)
+        SpeechBubble(playing.bubble, lines, tail = !stacked, compact = compact)
         listen()
         if (muted) MutedHint(hint)
     }

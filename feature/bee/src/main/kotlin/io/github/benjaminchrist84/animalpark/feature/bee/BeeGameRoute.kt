@@ -80,6 +80,10 @@ import io.github.benjaminchrist84.animalpark.core.i18n.R as CoreR
 
 private val Ink = Color(0xFF2B2D42)
 
+private val FEEDBACK_BOTTOM = 18.dp
+private val FEEDBACK_PAD = 10.dp
+private val FEEDBACK_SHADOW = 6.dp
+
 /** The bee's shapes mini-game. [onDone] leaves it (quit, back or "Done"). */
 @Composable
 fun BeeGameRoute(onDone: () -> Unit, modifier: Modifier = Modifier, viewModel: BeeGameViewModel = koinViewModel()) {
@@ -132,6 +136,16 @@ internal fun BeeGameScreen(
     val origin = remember { floatArrayOf(0f, 0f) }
     val compactHeight = isCompactHeight()
     val compact = isCompactWidth() || compactHeight
+    // Room under the stage for the bee's line, so it never covers the tray: two lines on narrow phones in portrait.
+    val feedbackStyle = MaterialTheme.typography.titleLarge
+    val stageBottom = when {
+        compactHeight -> 46.dp
+        isCompactWidth() -> {
+            val lines = with(LocalDensity.current) { (feedbackStyle.lineHeight * 2).toDp() }
+            FEEDBACK_BOTTOM + FEEDBACK_SHADOW + FEEDBACK_PAD * 2 + lines
+        }
+        else -> 66.dp
+    }
     val onSelect: (io.github.benjaminchrist84.animalpark.feature.bee.logic.BeeTarget) -> Unit = { onCommand(Command.Select(it.id)) }
     // Honey drips after a right answer or a full board; the key changes per task.
     val drips = if (playing.complete || playing.choice?.correct == true) playing.index + 1 else 0
@@ -206,7 +220,7 @@ internal fun BeeGameScreen(
                     .weight(1f)
                     .widthIn(max = 1000.dp)
                     .fillMaxWidth()
-                    .padding(top = 8.dp, bottom = if (compactHeight) 46.dp else 66.dp),
+                    .padding(top = 8.dp, bottom = stageBottom),
             ) {
                 when (val task = playing.task) {
                     is PlacementTask -> PlacementStage(playing, task, drag, onSelect, Modifier.fillMaxSize())
@@ -221,7 +235,7 @@ internal fun BeeGameScreen(
             Modifier
                 .align(Alignment.BottomCenter)
                 .safeDrawingPadding()
-                .padding(bottom = if (compactHeight) 6.dp else 18.dp),
+                .padding(bottom = if (compactHeight) 6.dp else FEEDBACK_BOTTOM),
         )
         drag.ghost?.let { ghost ->
             val density = LocalDensity.current
@@ -328,7 +342,7 @@ private fun Feedback(text: String, compactHeight: Boolean, modifier: Modifier = 
                 drawRoundRect(TileShadow, topLeft = Offset(0f, 5.dp.toPx()), size = size, cornerRadius = CornerRadius(size.height / 2))
             }
             .background(Color.White, RoundedCornerShape(50))
-            .padding(horizontal = if (compactHeight) 18.dp else 26.dp, vertical = if (compactHeight) 6.dp else 10.dp),
+            .padding(horizontal = if (compactHeight) 18.dp else 26.dp, vertical = if (compactHeight) 6.dp else FEEDBACK_PAD),
         style = if (compactHeight) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.ExtraBold,
         color = FeedbackInk,

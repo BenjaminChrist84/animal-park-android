@@ -63,7 +63,9 @@ import io.github.benjaminchrist84.animalpark.feature.bee.BeeUiState
 import io.github.benjaminchrist84.animalpark.feature.bee.logic.BeeTarget
 import io.github.benjaminchrist84.animalpark.feature.bee.logic.BuildTask
 import io.github.benjaminchrist84.animalpark.feature.bee.logic.Picture
+import io.github.benjaminchrist84.animalpark.feature.bee.logic.PicturePart
 import io.github.benjaminchrist84.animalpark.feature.bee.logic.Piece
+import io.github.benjaminchrist84.animalpark.feature.bee.logic.Placement
 import io.github.benjaminchrist84.animalpark.feature.bee.logic.PlacementTask
 import io.github.benjaminchrist84.animalpark.feature.bee.logic.ShapeSize
 import io.github.benjaminchrist84.animalpark.feature.bee.logic.SortTask
@@ -95,22 +97,31 @@ internal fun PlacementStage(
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
-        val wide = maxWidth > maxHeight
-        val tall = !wide && maxHeight > 700.dp
-        val layout = trayLayout(
-            count = task.pieces.size,
-            width = maxWidth.value,
-            height = maxHeight.value,
-            wide = wide,
-            maxPiece = if (tall) {
+        val count = task.pieces.size
+        val w = maxWidth.value
+        val h = maxHeight.value
+        val tallLayout = trayLayout(
+            count = count,
+            width = w,
+            height = h,
+            wide = false,
+            maxPiece = if (h > 700f) {
                 96f
-            } else if (maxHeight < 300.dp && !wide) {
+            } else if (h < 300f) {
                 76f
             } else {
                 88f
             },
         )
-        val gap = if (wide) 24.dp else 12.dp
+        val wideLayout = trayLayout(count = count, width = w, height = h, wide = true)
+        val aspect = when (task) {
+            is SortTask -> Board.viewBox(task.slots.size).aspect
+            is BuildTask -> 1f
+        }
+        // Beside or below, whichever leaves the bigger board (a tall prompt on a phone makes the stage square).
+        val wide = placeSideBySide(count, w, h, aspect, wideLayout, tallLayout)
+        val layout = if (wide) wideLayout else tallLayout
+        val gap = if (wide) WIDE_GAP.dp else TALL_GAP.dp
         val board: @Composable (Modifier) -> Unit = { mod ->
             Box(mod, contentAlignment = Alignment.Center) {
                 when (task) {
@@ -417,8 +428,7 @@ private fun PictureFrame(playing: BeeUiState.Playing, task: BuildTask, drag: Dra
                 }
                 // The placed pieces, in the drawing order of the picture.
                 pictureCheer(task.picture, cheer) {
-                    task.slots.forEachIndexed { i, slot ->
-                        placement.pieceIn(i) ?: return@forEachIndexed
+                    placedParts(task, placement).forEach { (i, slot) ->
                         val t = lands[i].value
                         val s = landScale(t)
                         withTransform({ scale(s, s, Offset(slot.x.toFloat(), slot.y.toFloat())) }) {
@@ -457,28 +467,45 @@ private fun PictureFrame(playing: BeeUiState.Playing, task: BuildTask, drag: Dra
     }
 }
 
-/** The finished picture comes alive (web `bee-lift`, `bee-swim`, `bee-spin`, `bee-cheer`); [t] 0…1 over 1.6 s. */
-private fun DrawScope.pictureCheer(picture: Picture, t: Float, block: DrawScope.() -> Unit) {
-    if (t <= 0f) return block()
-    val center = Offset(50f, 50f)
-    when (picture) {
-        Picture.ROCKET -> withTransform({ translate(0f, keyframe(t, listOf(0f to 0f, 0.2f to 4f, 1f to -40f))) }, block)
-        Picture.FISH, Picture.BOAT, Picture.CAR, Picture.TRAIN -> withTransform({
-            translate(keyframe(t, listOf(0f to 0f, 0.25f to -6f, 0.75f to 6f, 1f to 0f)), 0f)
-            rotate(keyframe(t, listOf(0f to 0f, 0.25f to -3f, 0.75f to 3f, 1f to 0f)), center)
-        }, block)
-        Picture.SUN, Picture.FLOWER -> withTransform({
-            rotate(30f * t, center)
-            val s = 1f + 0.05f * t
-            scale(s, s, center)
-        }, block)
+/** How the finished picture moves in its cheer: shift, turn (degrees) and scale around the picture's centre. */
+internal data class CheerPose(val dx: Float = 0f, val dy: Float = 0f, val rotation: Float = 0f, val scale: Float = 1f)
+
+/**
+ * The cheer of a finished picture (web `bee-lift`, `bee-swim`, `bee-spin`, `bee-cheer`) at [t] 0…1 over 1.6 s. Like
+ * the web, every cheer but the rocket's (`forwards`) ends where it began, so the pieces end exactly in their slots.
+ */
+internal fun cheerPose(picture: Picture, t: Float): CheerPose = when {
+    t <= 0f -> CheerPose()
+    picture == Picture.ROCKET -> CheerPose(dy = keyframe(t, listOf(0f to 0f, 0.2f to 4f, 1f to -40f)))
+    t >= 1f -> CheerPose()
+    else -> when (picture) {
+        Picture.FISH, Picture.BOAT, Picture.CAR, Picture.TRAIN -> CheerPose(
+            dx = keyframe(t, listOf(0f to 0f, 0.25f to -6f, 0.75f to 6f, 1f to 0f)),
+            rotation = keyframe(t, listOf(0f to 0f, 0.25f to -3f, 0.75f to 3f, 1f to 0f)),
+        )
+        // web `bee-spin` turns to 30° and 1.05 without `forwards`: at the end it jumps back to the start.
+        Picture.SUN, Picture.FLOWER -> CheerPose(rotation = 30f * t, scale = 1f + 0.05f * t)
         else -> {
             // Two cheers of 0.8 s each.
             val p = (t * 2) % 1f
-            val s = 1f + 0.08f * keyframe(p, listOf(0f to 0f, 0.4f to 1f, 1f to 0f))
-            withTransform({ scale(s, s, center) }, block)
+            CheerPose(scale = 1f + 0.08f * keyframe(p, listOf(0f to 0f, 0.4f to 1f, 1f to 0f)))
         }
     }
+}
+
+/** The parts drawn for the placed pieces, by slot index: a piece always takes its slot's place, size and turn. */
+internal fun placedParts(task: BuildTask, placement: Placement): Map<Int, PicturePart> =
+    task.slots.indices.filter { placement.isFilled(it) }.associateWith { task.slots[it] }
+
+private fun DrawScope.pictureCheer(picture: Picture, t: Float, block: DrawScope.() -> Unit) {
+    val pose = cheerPose(picture, t)
+    if (pose == CheerPose()) return block()
+    val center = Offset(50f, 50f)
+    withTransform({
+        translate(pose.dx, pose.dy)
+        rotate(pose.rotation, center)
+        scale(pose.scale, pose.scale, center)
+    }, block)
 }
 
 // --- Tray -----------------------------------------------------------------------------------
