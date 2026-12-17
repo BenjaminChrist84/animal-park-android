@@ -10,7 +10,7 @@ The app shows texts in the **profile's** language, not the device language. On t
 | profiles.whoIsPlaying | Wer spielt? | Vem spelar? |
 | profiles.new | Neues Kind | Nytt barn |
 | profiles.delete | Profil löschen | Ta bort profil |
-| profiles.stars | {stars} Sterne | {stars} stjärnor |
+| profiles.stars | {stars} Sterne (Android: `plurals`, one: {stars} Stern) | {stars} stjärnor (Android: `plurals`, one: {stars} stjärna) |
 | title.start | Tippe zum Starten | Tryck för att börja |
 | title.welcome | Willkommen auf der Tierinsel! | Välkommen till Djurön! |
 | form.title | Neues Kind | Nytt barn |

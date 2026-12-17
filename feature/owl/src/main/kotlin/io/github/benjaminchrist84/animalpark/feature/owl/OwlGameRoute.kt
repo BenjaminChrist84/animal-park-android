@@ -11,9 +11,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -27,6 +25,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -41,7 +42,7 @@ import io.github.benjaminchrist84.animalpark.core.designsystem.theme.isCompactWi
 import io.github.benjaminchrist84.animalpark.core.input.BackCommandHandler
 import io.github.benjaminchrist84.animalpark.core.input.Command
 import io.github.benjaminchrist84.animalpark.core.pictures.PictureWords
-import io.github.benjaminchrist84.animalpark.core.ui.FeedbackOverlay
+import io.github.benjaminchrist84.animalpark.core.ui.QuizAnswer
 import io.github.benjaminchrist84.animalpark.core.ui.QuizTaskLayout
 import io.github.benjaminchrist84.animalpark.core.ui.RoundResultScreen
 import io.github.benjaminchrist84.animalpark.feature.owl.logic.OwlOptionStyle
@@ -115,27 +116,29 @@ private fun OwlPlayingScreen(
         OwlOptionStyle.LETTER -> MaterialTheme.typography.displaySmall
         OwlOptionStyle.WORD -> MaterialTheme.typography.headlineLarge
     }
-    Box(modifier.fillMaxSize()) {
-        QuizTaskLayout(
-            current = playing.current,
-            total = playing.total,
-            options = task.optionLabels,
-            answersEnabled = playing.feedback == null,
-            onCommand = onCommand,
-            onHearAgain = onHearAgain,
-            isOptionEnabled = { it !in playing.usedTiles },
-            optionTextStyle = optionStyle,
-            optionModifier = { index ->
-                if (index == wrongTile) Modifier.graphicsLayer { translationX = shake.value * density } else Modifier
-            },
-        ) {
-            OwlPromptView(playing)
-        }
-        FeedbackOverlay(
-            visible = playing.feedback != null,
-            correct = playing.feedback?.correct ?: true,
-            text = playing.feedback?.text.orEmpty(),
-        )
+    val feedback = playing.feedback
+    QuizTaskLayout(
+        animal = OwlSteps.animal,
+        current = playing.current,
+        total = playing.total,
+        options = task.optionLabels,
+        answersEnabled = playing.feedback == null,
+        onCommand = onCommand,
+        onHearAgain = onHearAgain,
+        modifier = modifier,
+        answer = feedback?.let {
+            // A spelled word has no right button; the burst starts from the slots' middle.
+            val right = if (task.isSpelling) null else task.options.indexOf(task.answer)
+            QuizAnswer(it.correct, it.text, chosen = it.chosen, right = right)
+        },
+        isOptionEnabled = { it !in playing.usedTiles },
+        optionTextStyle = optionStyle,
+        fontStyle = SchoolText,
+        optionModifier = { index ->
+            if (index == wrongTile) Modifier.graphicsLayer { translationX = shake.value * density } else Modifier
+        },
+    ) {
+        OwlPromptView(playing)
     }
 }
 
@@ -148,7 +151,6 @@ private fun OwlPromptView(playing: OwlUiState.Playing) {
     // The picture is an image, so it is sized in dp and does not grow with the font scale.
     val pictureSize = with(LocalDensity.current) { (if (compact) 72.dp else 120.dp).toSp() }
     Column(
-        modifier = Modifier.verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(if (compact) Dimens.SmallSpacing else Dimens.Spacing),
     ) {
@@ -195,7 +197,7 @@ private fun WrittenWord(text: String, compact: Boolean) {
             if (letter == OwlTaskGenerator.GAP) {
                 LetterBox(size = if (compact) 40.dp else 52.dp, borderColor = ChalkYellow, content = null)
             } else {
-                Text(letter, style = style, fontWeight = FontWeight.Bold)
+                Text(letter, style = style.merge(SchoolText), fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -229,11 +231,24 @@ private fun LetterBox(size: Dp, borderColor: Color, content: String?) {
             .border(3.dp, borderColor, RoundedCornerShape(10.dp)),
         contentAlignment = Alignment.Center,
     ) {
-        if (content != null) Text(content, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        if (content !=
+            null
+        ) {
+            Text(content, style = MaterialTheme.typography.headlineMedium.merge(SchoolText), fontWeight = FontWeight.Bold)
+        }
     }
 }
 
 private const val SHAKE_MS = 360
+
+/**
+ * Andika (SIL, OFL), a font made for children learning to read, for letters and words. Its character variant
+ * `cv39` gives the lowercase "l" a tail, so it cannot be mistaken for a capital "I" (docs/ASSETS.md).
+ */
+private val SchoolText = TextStyle(
+    fontFamily = FontFamily(Font(R.font.andika_bold, FontWeight.Bold), Font(R.font.andika_bold, FontWeight.Normal)),
+    fontFeatureSettings = "cv39",
+)
 private val ChalkboardGreen = Color(0xFF2F5D46)
 private val ChalkboardFrame = Color(0xFF8D6E4A)
 private val ChalkYellow = Color(0xFFFFE082)

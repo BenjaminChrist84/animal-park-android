@@ -21,10 +21,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -55,7 +53,7 @@ import io.github.benjaminchrist84.animalpark.core.designsystem.theme.isCompactWi
 import io.github.benjaminchrist84.animalpark.core.input.BackCommandHandler
 import io.github.benjaminchrist84.animalpark.core.input.Command
 import io.github.benjaminchrist84.animalpark.core.model.Language
-import io.github.benjaminchrist84.animalpark.core.ui.FeedbackOverlay
+import io.github.benjaminchrist84.animalpark.core.ui.QuizAnswer
 import io.github.benjaminchrist84.animalpark.core.ui.QuizTaskLayout
 import io.github.benjaminchrist84.animalpark.core.ui.RoundResultScreen
 import io.github.benjaminchrist84.animalpark.feature.parrot.logic.ParrotFeedback
@@ -122,22 +120,22 @@ private fun ParrotPlayingScreen(
             .background(Brush.verticalGradient(0f to SkyTop, 0.75f to SkyBottom)),
     ) {
         JungleLeaves(Modifier.align(Alignment.BottomCenter))
+        val feedback = playing.feedback
         QuizTaskLayout(
+            animal = ParrotSteps.animal,
             current = playing.current,
             total = playing.total,
             options = task.optionLabels,
             answersEnabled = playing.feedback == null,
             onCommand = onCommand,
             onHearAgain = onHearAgain,
+            answer = feedback?.let {
+                QuizAnswer(it.correct, it.text, chosen = it.chosen, right = task.options.indexOf(task.answer))
+            },
             optionTextStyle = optionStyle,
         ) {
             ParrotPromptView(playing, onHearAgain, compact)
         }
-        FeedbackOverlay(
-            visible = playing.feedback != null,
-            correct = playing.feedback?.correct ?: true,
-            text = playing.feedback?.text.orEmpty(),
-        )
     }
 }
 
@@ -146,7 +144,6 @@ private fun ParrotPlayingScreen(
 private fun ParrotPromptView(playing: ParrotUiState.Playing, onHearAgain: () -> Unit, compact: Boolean) {
     val task = playing.task
     Column(
-        modifier = Modifier.verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(if (compact) Dimens.SmallSpacing else Dimens.Spacing),
     ) {

@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -122,7 +123,7 @@ private fun ProfileCardItem(card: ProfileCard, onClick: () -> Unit, onDelete: ()
                 }
                 // The count comes first, so it stays readable even if large fonts push the word onto a second line.
                 Text(
-                    "⭐ " + stringResource(R.string.profiles_stars, card.stars),
+                    "⭐ " + pluralStringResource(R.plurals.profiles_stars, card.stars, card.stars),
                     style = MaterialTheme.typography.bodyLarge,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,

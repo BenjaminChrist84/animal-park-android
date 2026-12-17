@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,7 +24,7 @@ import io.github.benjaminchrist84.animalpark.core.designsystem.theme.isCompactHe
 import io.github.benjaminchrist84.animalpark.core.designsystem.theme.isCompactWidth
 import io.github.benjaminchrist84.animalpark.core.input.BackCommandHandler
 import io.github.benjaminchrist84.animalpark.core.input.Command
-import io.github.benjaminchrist84.animalpark.core.ui.FeedbackOverlay
+import io.github.benjaminchrist84.animalpark.core.ui.QuizAnswer
 import io.github.benjaminchrist84.animalpark.core.ui.QuizTaskLayout
 import io.github.benjaminchrist84.animalpark.core.ui.RoundResultScreen
 import io.github.benjaminchrist84.animalpark.feature.fox.logic.FoxSteps
@@ -50,23 +48,7 @@ fun FoxGameRoute(onDone: () -> Unit, modifier: Modifier = Modifier, viewModel: F
         FoxUiState.Loading -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
         }
-        is FoxUiState.Playing -> Box(modifier.fillMaxSize()) {
-            QuizTaskLayout(
-                current = current.current,
-                total = current.total,
-                options = current.task.options.map(Int::toString),
-                answersEnabled = current.feedback == null,
-                onCommand = onCommand,
-                onHearAgain = viewModel::hearAgain,
-            ) {
-                FoxPromptView(current)
-            }
-            FeedbackOverlay(
-                visible = current.feedback != null,
-                correct = current.feedback?.correct ?: true,
-                text = current.feedback?.text.orEmpty(),
-            )
-        }
+        is FoxUiState.Playing -> FoxPlayingScreen(current, onCommand, viewModel::hearAgain, modifier)
         is FoxUiState.Finished -> RoundResultScreen(
             animal = FoxSteps.animal,
             message = current.message,
@@ -82,14 +64,38 @@ fun FoxGameRoute(onDone: () -> Unit, modifier: Modifier = Modifier, viewModel: F
     }
 }
 
+@Composable
+private fun FoxPlayingScreen(
+    playing: FoxUiState.Playing,
+    onCommand: (Command) -> Unit,
+    onHearAgain: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val feedback = playing.feedback
+    QuizTaskLayout(
+        animal = FoxSteps.animal,
+        current = playing.current,
+        total = playing.total,
+        options = playing.task.options.map(Int::toString),
+        answersEnabled = feedback == null,
+        onCommand = onCommand,
+        onHearAgain = onHearAgain,
+        modifier = modifier,
+        answer = feedback?.let {
+            QuizAnswer(it.correct, it.text, chosen = it.chosen, right = playing.task.options.indexOf(playing.task.answer))
+        },
+    ) {
+        FoxPromptView(playing)
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FoxPromptView(playing: FoxUiState.Playing) {
     val compact = isCompactWidth() || isCompactHeight()
     // The counting pictures are images, so they are sized in dp and do not grow with the font scale.
-    val pictureSize = with(LocalDensity.current) { (if (compact) 30.dp else 44.dp).toSp() }
+    val pictureSize = with(LocalDensity.current) { (if (compact) 30.dp else 56.dp).toSp() }
     Column(
-        modifier = Modifier.verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(if (compact) Dimens.SmallSpacing else Dimens.Spacing),
     ) {
@@ -112,7 +118,9 @@ private fun FoxPromptView(playing: FoxUiState.Playing) {
             style = when {
                 playing.formula == null -> if (compact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineLarge
                 isCompactHeight() -> MaterialTheme.typography.displayMedium
-                else -> MaterialTheme.typography.displayLarge
+                compact -> MaterialTheme.typography.displayLarge
+                // Tablets: the sum is the centre of the screen.
+                else -> MaterialTheme.typography.displayLarge.copy(fontSize = 88.sp, lineHeight = 100.sp)
             },
             textAlign = TextAlign.Center,
         )

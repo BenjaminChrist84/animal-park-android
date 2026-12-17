@@ -5,7 +5,10 @@
     <string name="profiles_whoIsPlaying">Wer spielt?</string>
     <string name="profiles_new">Neues Kind</string>
     <string name="profiles_delete">Profil löschen</string>
-    <string name="profiles_stars">%1$d Sterne</string>
+    <plurals name="profiles_stars">
+        <item quantity="one">%1$d Stern</item>
+        <item quantity="other">%1$d Sterne</item>
+    </plurals>
     <string name="title_start">Tippe zum Starten</string>
     <string name="title_welcome">Willkommen auf der Tierinsel!</string>
     <string name="form_title">Neues Kind</string>
