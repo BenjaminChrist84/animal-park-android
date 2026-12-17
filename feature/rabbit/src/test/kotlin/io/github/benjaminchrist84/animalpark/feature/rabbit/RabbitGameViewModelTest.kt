@@ -28,6 +28,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.yield
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -61,10 +62,14 @@ class RabbitGameViewModelTest {
         override fun observeWornMedal(profileId: Long, avatar: Avatar) = flowOf<Animal?>(null)
         override suspend fun step(profileId: Long, animal: Animal): Int? = storedStep
         override suspend fun setStep(profileId: Long, animal: Animal, step: Int) {
+            yield() // like the database: a suspension point where a cancelled caller stops
             storedStep = step
         }
         override suspend fun stars(profileId: Long, avatar: Avatar, animal: Animal) = stars
-        override suspend fun addStar(profileId: Long, avatar: Avatar, animal: Animal) = ++stars
+        override suspend fun addStar(profileId: Long, avatar: Avatar, animal: Animal): Int {
+            yield()
+            return ++stars
+        }
         override suspend fun wearMedal(profileId: Long, avatar: Avatar, animal: Animal) = Unit
     }
 
@@ -80,6 +85,7 @@ class RabbitGameViewModelTest {
             done: Boolean,
             carrots: Int,
         ): CourseSaveResult {
+            yield()
             val before = saved[course] ?: CourseRecord(false, 0)
             saved[course] = CourseRecord(before.done || done, max(before.bestCarrots, carrots))
             return CourseSaveResult(firstDone = done && !before.done, newBest = carrots > before.bestCarrots)
@@ -202,6 +208,26 @@ class RabbitGameViewModelTest {
         val again = assertIs<RabbitUiState.Finished>(viewModel.state.value)
         assertEquals("${R.string.rabbit_result_again}:Mia", again.message)
         assertEquals(1, progress.stars)
+    }
+
+    @Test
+    fun `the end of a course is not cancelled by itself while saving`() = runTest {
+        // Regression: the goal pause job closed the run, cancelled itself and stopped at the next suspension
+        // point, so the goal banner stayed forever and nothing after the course record was saved.
+        val viewModel = start(step = 3)
+        viewModel.onCommand(Command.Confirm)
+        advanceUntilIdle()
+        viewModel.playToTheEnd()
+        advanceUntilIdle()
+        val finished = assertIs<RabbitUiState.Finished>(viewModel.state.value)
+        assertEquals("${R.string.rabbit_result_star}:Mia", finished.message)
+        assertEquals(1, progress.stars)
+        assertEquals(4, progress.storedStep)
+        assertEquals(true, courses.saved[1]?.done)
+        // The result screen answers: on to the map, where the next course is open.
+        viewModel.again()
+        advanceUntilIdle()
+        assertTrue(viewModel.map.cards[1].open)
     }
 
     @Test
