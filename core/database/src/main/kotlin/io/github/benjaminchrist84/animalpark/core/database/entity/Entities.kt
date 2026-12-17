@@ -30,11 +30,7 @@ data class ProfileEntity(
     ],
     indices = [Index("profile_id")],
 )
-data class DifficultyStepEntity(
-    @ColumnInfo(name = "profile_id") val profileId: Long,
-    val animal: String,
-    val step: Int,
-)
+data class DifficultyStepEntity(@ColumnInfo(name = "profile_id") val profileId: Long, val animal: String, val step: Int)
 
 /** The stars of a profile's avatar with one animal (ADR 0002). */
 @Entity(
@@ -50,12 +46,7 @@ data class DifficultyStepEntity(
     ],
     indices = [Index("profile_id")],
 )
-data class StarCountEntity(
-    @ColumnInfo(name = "profile_id") val profileId: Long,
-    val avatar: String,
-    val animal: String,
-    val stars: Int,
-)
+data class StarCountEntity(@ColumnInfo(name = "profile_id") val profileId: Long, val avatar: String, val animal: String, val stars: Int)
 
 /** The medal a profile's avatar wears (an animal id). */
 @Entity(
@@ -71,8 +62,4 @@ data class StarCountEntity(
     ],
     indices = [Index("profile_id")],
 )
-data class WornMedalEntity(
-    @ColumnInfo(name = "profile_id") val profileId: Long,
-    val avatar: String,
-    val animal: String,
-)
+data class WornMedalEntity(@ColumnInfo(name = "profile_id") val profileId: Long, val avatar: String, val animal: String)

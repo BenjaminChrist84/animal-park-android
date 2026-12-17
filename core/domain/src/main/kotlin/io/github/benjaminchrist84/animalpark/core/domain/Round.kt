@@ -29,10 +29,7 @@ fun tasksPerRound(age: Int, maxTasks: Int = Int.MAX_VALUE): Int {
  * inside a task that goes on, at most once per task. Generated tasks already seen in this round are generated
  * again, at most [MAX_REPEAT_RETRIES] times; after that the repeat is accepted.
  */
-class Round<T : QuizTask>(
-    val total: Int,
-    private val generate: () -> T,
-) {
+class Round<T : QuizTask>(val total: Int, private val generate: () -> T) {
     init {
         require(total > 0) { "A round needs at least one task" }
     }

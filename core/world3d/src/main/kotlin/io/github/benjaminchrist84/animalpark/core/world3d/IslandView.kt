@@ -25,7 +25,7 @@ import io.github.benjaminchrist84.animalpark.core.world3d.math.Pick
 
 /**
  * The 3D island, rendered with Filament (ADR 0004). Taps are reported, not acted on: the caller decides what the
- * avatar does and hands it a [walkOrder]; when the avatar has arrived, [onWalkFinished] reports that order back.
+ * avatar does and hands it a [walkOrder]; when the avatar has arrived, [onWalkFinish] reports that order back.
  *
  * Rendering happens only while this composable is in composition **and** its lifecycle is resumed; all Filament
  * objects are released when it leaves composition (e.g. when a mini-game opens). The avatar's pose survives in
@@ -35,16 +35,16 @@ import io.github.benjaminchrist84.animalpark.core.world3d.math.Pick
  * hierarchy, so the Compose HUD on top, the dialogs and the navigation transitions (fades and slides) compose
  * with it correctly. The extra GPU copy is cheap for this low-poly scene.
  *
- * @param onStandTapped A stand was tapped.
- * @param onGroundTapped The ground was tapped; the point is already clamped to the walkable area.
+ * @param onStandTap A stand was tapped.
+ * @param onGroundTap The ground was tapped; the point is already clamped to the walkable area.
  */
 @Composable
 fun IslandView(
     avatar: Avatar,
     walkOrder: WalkOrder?,
-    onStandTapped: (Animal) -> Unit,
-    onGroundTapped: (GroundPoint) -> Unit,
-    onWalkFinished: (WalkOrder) -> Unit,
+    onStandTap: (Animal) -> Unit,
+    onGroundTap: (GroundPoint) -> Unit,
+    onWalkFinish: (WalkOrder) -> Unit,
     modifier: Modifier = Modifier,
     state: IslandSceneState = rememberIslandSceneState(),
 ) {
@@ -52,7 +52,7 @@ fun IslandView(
     val renderer = remember(state) { IslandRenderer(context.assets, state, avatar) }
     DisposableEffect(renderer) { onDispose { renderer.destroy() } }
 
-    val finished by rememberUpdatedState(onWalkFinished)
+    val finished by rememberUpdatedState(onWalkFinish)
     SideEffect { renderer.onWalkFinished = { finished(it) } }
     LaunchedEffect(renderer, avatar) { renderer.setAvatar(avatar) }
     LaunchedEffect(renderer, walkOrder) { walkOrder?.let(renderer::walk) }
@@ -69,8 +69,8 @@ fun IslandView(
         }
     }
 
-    val standTapped by rememberUpdatedState(onStandTapped)
-    val groundTapped by rememberUpdatedState(onGroundTapped)
+    val standTapped by rememberUpdatedState(onStandTap)
+    val groundTapped by rememberUpdatedState(onGroundTap)
     Box(
         modifier.pointerInput(renderer) {
             detectTapGestures { offset ->

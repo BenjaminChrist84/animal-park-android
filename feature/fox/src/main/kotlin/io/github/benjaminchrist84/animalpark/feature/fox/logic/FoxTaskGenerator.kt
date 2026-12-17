@@ -51,13 +51,7 @@ class FoxTaskGenerator(private val random: Random) {
         return random.shuffled(options)
     }
 
-    private data class RawTask(
-        val prompt: FoxPrompt,
-        val a: Int?,
-        val b: Int?,
-        val answer: Int,
-        val picture: List<Int> = emptyList(),
-    ) {
+    private data class RawTask(val prompt: FoxPrompt, val a: Int?, val b: Int?, val answer: Int, val picture: List<Int> = emptyList()) {
         fun withTwoGroups() = copy(picture = listOf(a!!, b!!))
     }
 

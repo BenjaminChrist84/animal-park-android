@@ -1,6 +1,7 @@
 import com.android.build.api.dsl.ApplicationExtension
 import io.github.benjaminchrist84.animalpark.buildlogic.configureCompose
 import io.github.benjaminchrist84.animalpark.buildlogic.configureKotlinAndroid
+import io.github.benjaminchrist84.animalpark.buildlogic.configureKtlint
 import io.github.benjaminchrist84.animalpark.buildlogic.libs
 import io.github.benjaminchrist84.animalpark.buildlogic.version
 import org.gradle.api.Plugin
@@ -19,5 +20,6 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             buildFeatures.compose = true
         }
         configureCompose()
+        configureKtlint()
     }
 }

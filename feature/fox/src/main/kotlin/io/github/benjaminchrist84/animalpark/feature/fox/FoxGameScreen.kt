@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -14,11 +16,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.benjaminchrist84.animalpark.core.designsystem.theme.Dimens
+import io.github.benjaminchrist84.animalpark.core.designsystem.theme.isCompactHeight
+import io.github.benjaminchrist84.animalpark.core.designsystem.theme.isCompactWidth
 import io.github.benjaminchrist84.animalpark.core.input.BackCommandHandler
 import io.github.benjaminchrist84.animalpark.core.input.Command
 import io.github.benjaminchrist84.animalpark.core.ui.FeedbackOverlay
@@ -29,11 +34,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /** The fox's maths mini-game. [onDone] leaves it (quit, back or "Done"). */
 @Composable
-fun FoxGameRoute(
-    onDone: () -> Unit,
-    modifier: Modifier = Modifier,
-    viewModel: FoxGameViewModel = koinViewModel(),
-) {
+fun FoxGameRoute(onDone: () -> Unit, modifier: Modifier = Modifier, viewModel: FoxGameViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val onCommand: (Command) -> Unit = { command ->
         if (command == Command.Back) {
@@ -84,19 +85,35 @@ fun FoxGameRoute(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FoxPromptView(playing: FoxUiState.Playing) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Dimens.Spacing)) {
+    val compact = isCompactWidth() || isCompactHeight()
+    // The counting pictures are images, so they are sized in dp and do not grow with the font scale.
+    val pictureSize = with(LocalDensity.current) { (if (compact) 30.dp else 44.dp).toSp() }
+    Column(
+        modifier = Modifier.verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(if (compact) Dimens.SmallSpacing else Dimens.Spacing),
+    ) {
         if (playing.task.picture.isNotEmpty()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(32.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Groups sit side by side where there is room and wrap below each other on narrow screens.
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(if (compact) Dimens.Spacing else 32.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(Dimens.SmallSpacing),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
                 playing.task.picture.forEach { count ->
                     FlowRow(maxItemsInEachRow = 5) {
-                        repeat(count) { Text(playing.task.emoji, fontSize = 44.sp) }
+                        repeat(count) { Text(playing.task.emoji, fontSize = pictureSize) }
                     }
                 }
             }
         }
         Text(
             playing.formula ?: playing.promptText,
-            style = if (playing.formula != null) MaterialTheme.typography.displayLarge else MaterialTheme.typography.headlineLarge,
+            style = when {
+                playing.formula == null -> if (compact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineLarge
+                isCompactHeight() -> MaterialTheme.typography.displayMedium
+                else -> MaterialTheme.typography.displayLarge
+            },
             textAlign = TextAlign.Center,
         )
     }

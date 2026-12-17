@@ -59,11 +59,9 @@ import kotlin.math.sin
  * requested from the [Choreographer] while running), [destroy] releases everything when the composable leaves.
  * All calls happen on the main thread.
  */
-internal class IslandRenderer(
-    private val assets: AssetManager,
-    private val sceneState: IslandSceneState,
-    avatar: Avatar,
-) : Choreographer.FrameCallback, UiHelper.RendererCallback {
+internal class IslandRenderer(private val assets: AssetManager, private val sceneState: IslandSceneState, avatar: Avatar) :
+    Choreographer.FrameCallback,
+    UiHelper.RendererCallback {
 
     /** Called when the avatar reaches the target of a [WalkOrder]. */
     var onWalkFinished: (WalkOrder) -> Unit = {}

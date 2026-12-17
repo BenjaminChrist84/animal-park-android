@@ -13,7 +13,9 @@ import io.github.benjaminchrist84.animalpark.core.model.Language
  * stops reading when the app goes to the background. A text that arrives before the engine is ready is
  * read once it is (only the latest one).
  */
-internal class AndroidSpeech(private val context: Context) : Speech, DefaultLifecycleObserver {
+internal class AndroidSpeech(private val context: Context) :
+    Speech,
+    DefaultLifecycleObserver {
     private val lock = Any()
     private var tts: TextToSpeech? = null
     private var ready = false

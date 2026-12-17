@@ -29,7 +29,7 @@ sealed interface WalkTarget {
 
 /**
  * An order for the avatar. A new [id] starts a new walk (and cancels the current one); the scene reports the
- * order back through `onWalkFinished` when the avatar has arrived.
+ * order back through `onWalkFinish` when the avatar has arrived.
  */
 data class WalkOrder(val id: Long, val target: WalkTarget)
 
@@ -52,5 +52,4 @@ class IslandSceneState internal constructor(pose: AvatarPose) {
 }
 
 @Composable
-fun rememberIslandSceneState(): IslandSceneState =
-    rememberSaveable(saver = IslandSceneState.Saver) { IslandSceneState(AvatarPose.Start) }
+fun rememberIslandSceneState(): IslandSceneState = rememberSaveable(saver = IslandSceneState.Saver) { IslandSceneState(AvatarPose.Start) }

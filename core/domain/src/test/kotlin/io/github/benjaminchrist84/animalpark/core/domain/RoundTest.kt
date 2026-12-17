@@ -7,11 +7,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class RoundTest {
-    private data class FakeTask(
-        override val promptKey: String,
-        override val params: List<Any>,
-        override val answer: Any,
-    ) : QuizTask
+    private data class FakeTask(override val promptKey: String, override val params: List<Any>, override val answer: Any) : QuizTask
 
     private fun sequence(vararg tasks: FakeTask): () -> FakeTask {
         val iterator = tasks.iterator()

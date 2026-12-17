@@ -20,8 +20,7 @@ class ProgressTest {
         override suspend fun setStep(profileId: Long, animal: Animal, step: Int) {
             steps[profileId to animal] = step
         }
-        override suspend fun stars(profileId: Long, avatar: Avatar, animal: Animal) =
-            stars[Triple(profileId, avatar, animal)] ?: 0
+        override suspend fun stars(profileId: Long, avatar: Avatar, animal: Animal) = stars[Triple(profileId, avatar, animal)] ?: 0
         override suspend fun addStar(profileId: Long, avatar: Avatar, animal: Animal): Int {
             val key = Triple(profileId, avatar, animal)
             val count = (stars[key] ?: 0) + 1

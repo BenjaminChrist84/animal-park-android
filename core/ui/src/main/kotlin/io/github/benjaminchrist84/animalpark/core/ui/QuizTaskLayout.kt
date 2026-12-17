@@ -3,11 +3,11 @@ package io.github.benjaminchrist84.animalpark.core.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -25,10 +25,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.benjaminchrist84.animalpark.core.designsystem.component.BigButton
 import io.github.benjaminchrist84.animalpark.core.designsystem.theme.AnswerButtonColors
 import io.github.benjaminchrist84.animalpark.core.designsystem.theme.Dimens
+import io.github.benjaminchrist84.animalpark.core.designsystem.theme.isCompactHeight
+import io.github.benjaminchrist84.animalpark.core.designsystem.theme.isCompactWidth
 import io.github.benjaminchrist84.animalpark.core.i18n.R
 import io.github.benjaminchrist84.animalpark.core.input.Command
 
@@ -63,11 +66,12 @@ fun QuizTaskLayout(
     modifier: Modifier = Modifier,
     prompt: @Composable () -> Unit,
 ) {
+    val compact = isCompactWidth() || isCompactHeight()
     Column(
         modifier = modifier
             .fillMaxSize()
             .safeDrawingPadding()
-            .padding(Dimens.ScreenPadding),
+            .padding(if (compact) Dimens.Spacing else Dimens.ScreenPadding),
         verticalArrangement = Arrangement.spacedBy(Dimens.Spacing),
     ) {
         QuizHeader(current, total, onHearAgain = onHearAgain, onQuit = { onCommand(Command.Back) })
@@ -100,12 +104,19 @@ fun QuizTaskLayout(
 
 @Composable
 private fun QuizHeader(current: Int, total: Int, onHearAgain: () -> Unit, onQuit: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Spacing)) {
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.game_progress, current, total), style = MaterialTheme.typography.titleLarge)
+    val progress = @Composable { modifier: Modifier ->
+        Column(modifier) {
+            Text(
+                stringResource(R.string.game_progress, current, total),
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             Spacer(Modifier.size(Dimens.SmallSpacing))
             LinearProgressIndicator(progress = { current.toFloat() / total }, modifier = Modifier.fillMaxWidth())
         }
+    }
+    val buttons = @Composable {
         val hearAgain = stringResource(R.string.stand_repeat)
         FilledTonalButton(
             onClick = onHearAgain,
@@ -116,7 +127,23 @@ private fun QuizHeader(current: Int, total: Int, onHearAgain: () -> Unit, onQuit
             Text("🔊", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         }
         FilledTonalButton(onClick = onQuit, modifier = Modifier.defaultMinSize(minHeight = Dimens.MinTouchTarget)) {
-            Text(stringResource(R.string.game_quit), style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.game_quit), style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
+        }
+    }
+    if (isCompactWidth()) {
+        // Phones in portrait: the buttons get their own row so "Task x of y" never wraps.
+        Column(verticalArrangement = Arrangement.spacedBy(Dimens.SmallSpacing)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Dimens.Spacing, Alignment.End),
+            ) { buttons() }
+            progress(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Spacing)) {
+            progress(Modifier.weight(1f))
+            buttons()
         }
     }
 }

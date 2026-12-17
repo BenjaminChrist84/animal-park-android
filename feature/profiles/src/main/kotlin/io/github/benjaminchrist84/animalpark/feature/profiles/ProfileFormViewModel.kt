@@ -22,10 +22,7 @@ data class ProfileFormState(
     val canStart: Boolean get() = name.isNotBlank() && age != null && avatar != null && !saving
 }
 
-class ProfileFormViewModel(
-    private val profiles: ProfileRepository,
-    deviceLanguage: DeviceLanguage,
-) : ViewModel() {
+class ProfileFormViewModel(private val profiles: ProfileRepository, deviceLanguage: DeviceLanguage) : ViewModel() {
     private val _state = MutableStateFlow(ProfileFormState(language = deviceLanguage.current()))
     val state: StateFlow<ProfileFormState> = _state.asStateFlow()
 

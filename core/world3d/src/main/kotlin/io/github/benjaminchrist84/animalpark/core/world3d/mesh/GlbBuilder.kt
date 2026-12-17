@@ -32,8 +32,12 @@ class MeshBuilder {
         }
         val n = normal.normalized()
         for (p in listOf(a, second, third)) {
-            positions += p.x.toFloat(); positions += p.y.toFloat(); positions += p.z.toFloat()
-            normals += n.x.toFloat(); normals += n.y.toFloat(); normals += n.z.toFloat()
+            positions += p.x.toFloat()
+            positions += p.y.toFloat()
+            positions += p.z.toFloat()
+            normals += n.x.toFloat()
+            normals += n.y.toFloat()
+            normals += n.z.toFloat()
         }
     }
 
@@ -56,7 +60,15 @@ class MeshBuilder {
     }
 
     /** A vertical prism with [segments] sides (a low-poly cylinder) around the y axis at ([cx], [cz]). */
-    fun cylinder(radius: Double, bottom: Double, top: Double, segments: Int, cx: Double = 0.0, cz: Double = 0.0, topRadius: Double = radius) {
+    fun cylinder(
+        radius: Double,
+        bottom: Double,
+        top: Double,
+        segments: Int,
+        cx: Double = 0.0,
+        cz: Double = 0.0,
+        topRadius: Double = radius,
+    ) {
         for (i in 0 until segments) {
             val a0 = 2 * Math.PI * i / segments
             val a1 = 2 * Math.PI * (i + 1) / segments

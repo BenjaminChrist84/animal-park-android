@@ -1,3 +1,5 @@
+@file:Suppress("ktlint:standard:filename")
+
 package io.github.benjaminchrist84.animalpark.core.domain
 
 import kotlin.random.Random

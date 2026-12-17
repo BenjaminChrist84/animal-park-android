@@ -19,7 +19,9 @@ Decisions: [docs/adr/](docs/adr/). Plan: [docs/ROADMAP.md](docs/ROADMAP.md). Ass
 ## Build, run, test
 
 ```sh
-./gradlew build              # compiles all modules, runs Android Lint and all unit tests
+./gradlew build              # compiles all modules, runs Android Lint, ktlint and all unit tests
+./gradlew ktlintFormat       # formats all Kotlin sources and build scripts (run before committing)
+./gradlew ktlintCheck        # code style check only (also part of build)
 ./gradlew :app:assembleDebug # debug APK in app/build/outputs/apk/debug/
 ./gradlew :app:installDebug  # install on a running emulator or device
 ./gradlew test               # unit tests only
@@ -57,10 +59,10 @@ features; it maps navigation keys to their screens and collects every `MiniGameD
 
 ## How the island works
 
-- `:feature:island` shows `IslandView(avatar, walkOrder, onStandTapped, onGroundTapped, onWalkFinished)` from
+- `:feature:island` shows `IslandView(avatar, walkOrder, onStandTap, onGroundTap, onWalkFinish)` from
   `:core:world3d` and never sees a Filament type. Taps become `Command.Select("stand:fox")` or
   `Command.Select("ground:x,z")`, arrow keys/WASD `Command.Direction`; `IslandViewModel` turns them into a `WalkOrder`
-  (state down); the scene reports `onWalkFinished(order)` (event up), and at a stand the stand dialog opens.
+  (state down); the scene reports `onWalkFinish(order)` (event up), and at a stand the stand dialog opens.
 - Rendering (`core/world3d/.../filament/IslandRenderer.kt`): one Filament `Engine` per visit of the island, drawn into a
   `TextureView` (so the Compose HUD, dialogs and navigation transitions layer correctly) through `UiHelper`; frames come
   from the `Choreographer` only while the screen is resumed. Leaving the island (mini-game, medals, profile switch)
@@ -92,7 +94,10 @@ features; it maps navigation keys to their screens and collects every `MiniGameD
   `animalpark.android.feature`, `animalpark.android.room`, `animalpark.jvm.library`, `animalpark.koin`.
   Versions only in `gradle/libs.versions.toml`. Android Lint runs on all modules (also the JVM ones) as part of `build`.
 - AGP 9 built-in Kotlin is used, so Android modules do not apply `org.jetbrains.kotlin.android`.
-- No ktlint/detekt yet; `.editorconfig` holds the code style.
+- Code style: ktlint (Gradle plugin `org.jlleitschuh.gradle.ktlint`, applied by the convention plugins) with the
+  `android_studio` style and the Compose rules (`io.nlopez.compose.rules`), configured in `.editorconfig`
+  (PascalCase composables allowed, `LocalLanguage` is the allowed CompositionLocal). `ktlintCheck` runs in `build`
+  and on CI; fix with `./gradlew ktlintFormat`. The included `build-logic` build is not checked. No detekt yet.
 
 ## Status
 

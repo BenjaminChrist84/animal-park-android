@@ -13,13 +13,7 @@ import kotlin.math.tan
  *   so the same part of the island fits on phones and tablets in both orientations.
  * @property verticalFov Whether [fovDegrees] is vertical (landscape) or horizontal (portrait).
  */
-data class CameraPose(
-    val eye: Vec3,
-    val target: Vec3,
-    val fovDegrees: Double,
-    val verticalFov: Boolean,
-    val aspect: Double,
-) {
+data class CameraPose(val eye: Vec3, val target: Vec3, val fovDegrees: Double, val verticalFov: Boolean, val aspect: Double) {
     /** The ray through a pixel; [x], [y] are in pixels from the top-left of a [width] × [height] viewport. */
     fun rayThrough(x: Double, y: Double, width: Double, height: Double): Ray {
         val ndcX = 2.0 * x / width - 1.0
@@ -36,11 +30,7 @@ data class CameraPose(
 }
 
 /** Where the island camera is: at [distance] from the focus, [pitchDegrees] above the ground, south of it. */
-class CameraRig(
-    private val distance: Double = DISTANCE,
-    private val pitchDegrees: Double = PITCH,
-    private val fovDegrees: Double = FOV,
-) {
+class CameraRig(private val distance: Double = DISTANCE, private val pitchDegrees: Double = PITCH, private val fovDegrees: Double = FOV) {
     fun pose(focus: GroundPoint, aspect: Double): CameraPose {
         val pitch = pitchDegrees * PI / 180.0
         val target = Vec3(focus.x, 0.0, focus.z)

@@ -23,18 +23,10 @@ import kotlin.random.Random
 data class ProfileCard(val profile: Profile, val stars: Int)
 
 /** The parent gate guarding the deletion of [profile]. */
-data class ParentGateState(
-    val profile: Profile,
-    val task: ParentGateTask,
-    val input: String = "",
-    val wrong: Boolean = false,
-)
+data class ParentGateState(val profile: Profile, val task: ParentGateTask, val input: String = "", val wrong: Boolean = false)
 
-class ProfileListViewModel(
-    private val profiles: ProfileRepository,
-    private val progress: ProgressRepository,
-    private val random: Random,
-) : ViewModel() {
+class ProfileListViewModel(private val profiles: ProfileRepository, private val progress: ProgressRepository, private val random: Random) :
+    ViewModel() {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val cards: StateFlow<List<ProfileCard>?> = profiles.profiles

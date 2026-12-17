@@ -43,8 +43,14 @@ object ToneSynth {
         SoundEffect.WRONG -> listOf(Tone(E4, 140), Tone(C4, 220))
         SoundEffect.STAR -> listOf(Tone(G5, 90), Tone(C6, 90), Tone(E6, 90), Tone(G6, 240))
         SoundEffect.MEDAL -> listOf(
-            Tone(C5, 120), Tone(C5, 120), Tone(C5, 120), Tone(G5, 300),
-            Tone(0.0, 60), Tone(E5, 120), Tone(G5, 120), Tone(C6, 420),
+            Tone(C5, 120),
+            Tone(C5, 120),
+            Tone(C5, 120),
+            Tone(G5, 300),
+            Tone(0.0, 60),
+            Tone(E5, 120),
+            Tone(G5, 120),
+            Tone(C6, 420),
         )
     }
 

@@ -25,10 +25,7 @@ data class MedalItem(val animal: Animal, val stars: Int, val worn: Boolean) {
 data class MedalCollectionState(val profile: Profile, val medals: List<MedalItem>)
 
 /** All medals of the active profile's current avatar; tapping an earned one wears it. */
-class MedalCollectionViewModel(
-    private val profiles: ProfileRepository,
-    private val progress: ProgressRepository,
-) : ViewModel() {
+class MedalCollectionViewModel(private val profiles: ProfileRepository, private val progress: ProgressRepository) : ViewModel() {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val state: StateFlow<MedalCollectionState?> = profiles.activeProfile

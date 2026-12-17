@@ -51,8 +51,28 @@ object IslandModel {
 
         // Ground layers: small height steps keep them from fighting in the depth buffer.
         glb.node("sea", glb.mesh("sea", listOf(MeshBuilder().apply { ring(0.0, SEA_RADIUS, SEA_LEVEL, 48) }.build() to m[SEA])))
-        glb.node("beach", glb.mesh("beach", listOf(MeshBuilder().apply { cylinder(IslandLayout.BEACH_RADIUS, -1.0, -0.15, 64) }.build() to m[BEACH])))
-        glb.node("island", glb.mesh("island", listOf(MeshBuilder().apply { cylinder(IslandLayout.ISLAND_RADIUS, -1.0, 0.0, 64) }.build() to m[GRASS])))
+        glb.node(
+            "beach",
+            glb.mesh(
+                "beach",
+                listOf(
+                    MeshBuilder().apply {
+                        cylinder(IslandLayout.BEACH_RADIUS, -1.0, -0.15, 64)
+                    }.build() to m[BEACH],
+                ),
+            ),
+        )
+        glb.node(
+            "island",
+            glb.mesh(
+                "island",
+                listOf(
+                    MeshBuilder().apply {
+                        cylinder(IslandLayout.ISLAND_RADIUS, -1.0, 0.0, 64)
+                    }.build() to m[GRASS],
+                ),
+            ),
+        )
         val pathInner = IslandLayout.PATH_RADIUS - IslandLayout.PATH_WIDTH / 2
         val pathOuter = IslandLayout.PATH_RADIUS + IslandLayout.PATH_WIDTH / 2
         glb.node("path", glb.mesh("path", listOf(MeshBuilder().apply { ring(pathInner, pathOuter, 0.03, 64) }.build() to m[PATH])))
@@ -64,7 +84,17 @@ object IslandModel {
         for (angle in listOf(0.0, 90.0, 180.0, 270.0)) {
             glb.node("spoke$angle", spokeMesh, yaw = -angle * PI / 180.0 + PI)
         }
-        glb.node("plaza", glb.mesh("plaza", listOf(MeshBuilder().apply { ring(0.0, IslandLayout.PLAZA_RADIUS, 0.035, 40) }.build() to m[PLAZA])))
+        glb.node(
+            "plaza",
+            glb.mesh(
+                "plaza",
+                listOf(
+                    MeshBuilder().apply {
+                        ring(0.0, IslandLayout.PLAZA_RADIUS, 0.035, 40)
+                    }.build() to m[PLAZA],
+                ),
+            ),
+        )
         glb.node("fountain", glb.mesh("fountain", fountain(m)))
 
         for (stand in IslandLayout.stands) {

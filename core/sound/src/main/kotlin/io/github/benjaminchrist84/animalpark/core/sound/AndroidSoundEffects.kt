@@ -17,10 +17,7 @@ import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
 
 /** [SoundEffects] with [AudioTrack] in static mode; the PCM of each effect is generated once. */
-internal class AndroidSoundEffects(
-    private val dataStore: DataStore<Preferences>,
-    private val scope: CoroutineScope,
-) : SoundEffects {
+internal class AndroidSoundEffects(private val dataStore: DataStore<Preferences>, private val scope: CoroutineScope) : SoundEffects {
     private val pcm = ConcurrentHashMap<SoundEffect, ShortArray>()
     private var current: AudioTrack? = null
 

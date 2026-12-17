@@ -24,11 +24,9 @@ internal class DefaultProgressRepository(private val dao: ProgressDao) : Progres
     override suspend fun setStep(profileId: Long, animal: Animal, step: Int) =
         dao.upsertStep(DifficultyStepEntity(profileId, animal.id, step))
 
-    override suspend fun stars(profileId: Long, avatar: Avatar, animal: Animal): Int =
-        dao.stars(profileId, avatar.id, animal.id) ?: 0
+    override suspend fun stars(profileId: Long, avatar: Avatar, animal: Animal): Int = dao.stars(profileId, avatar.id, animal.id) ?: 0
 
-    override suspend fun addStar(profileId: Long, avatar: Avatar, animal: Animal): Int =
-        dao.addStar(profileId, avatar.id, animal.id)
+    override suspend fun addStar(profileId: Long, avatar: Avatar, animal: Animal): Int = dao.addStar(profileId, avatar.id, animal.id)
 
     override suspend fun wearMedal(profileId: Long, avatar: Avatar, animal: Animal) =
         dao.upsertWornMedal(WornMedalEntity(profileId, avatar.id, animal.id))

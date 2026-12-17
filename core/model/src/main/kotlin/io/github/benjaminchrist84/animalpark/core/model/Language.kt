@@ -15,7 +15,6 @@ enum class Language(val code: String, val speechLocaleTag: String) {
         fun fromCode(code: String): Language? = entries.firstOrNull { it.code == code }
 
         /** Default for a new profile: Swedish when the device language starts with `sv`, otherwise German. */
-        fun defaultForDevice(deviceLanguageTag: String): Language =
-            if (deviceLanguageTag.lowercase().startsWith("sv")) SV else DE
+        fun defaultForDevice(deviceLanguageTag: String): Language = if (deviceLanguageTag.lowercase().startsWith("sv")) SV else DE
     }
 }

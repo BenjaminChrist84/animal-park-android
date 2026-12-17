@@ -1,3 +1,5 @@
+@file:Suppress("ktlint:standard:filename")
+
 package io.github.benjaminchrist84.animalpark.core.speech
 
 /** What voice selection needs to know about an installed voice (pure, so it can be tested on the JVM). */

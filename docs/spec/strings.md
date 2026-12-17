@@ -70,5 +70,11 @@ The app shows texts in the **profile's** language, not the device language. On t
 | medal.chameleon | Chamäleon-Medaille | kameleontmedaljen |
 | medal.bee | Bienen-Medaille | binmedaljen |
 | medal.rabbit | Hasen-Medaille | kaninmedaljen |
+| medal.elephant | Elefanten-Medaille | elefantmedaljen |
+| medal.parrot | Papageien-Medaille | papegojmedaljen |
+| medal.frog | Frosch-Medaille | grodmedaljen |
+| stand.elephant.greeting | Hallo {name}! Ich bin der Elefant. Ein Elefant vergisst nie etwas! Spielst du mit mir Merkspiele? | Hej {name}! Jag är elefanten. En elefant glömmer aldrig! Vill du spela minnesspel med mig? |
+| stand.parrot.greeting | Hallo {name}! Ich bin der Papagei. Ich kann zwei Sprachen! Willst du mit mir Schwedisch lernen? | Hej {name}! Jag är papegojan. Jag kan två språk! Vill du lära dig tyska med mig? |
+| stand.frog.greeting | Hallo {name}! Ich bin der Frosch. Quak! Hör gut zu und spiel meine Töne nach! | Hej {name}! Jag är grodan. Kvack! Lyssna noga och spela mina toner! |
 
-Animal names (for stand signs, new): fox Fuchs/Räv, owl Eule/Uggla, octopus Oktopus/Bläckfisk, bear Bär/Björn, chameleon Chamäleon/Kameleont, bee Biene/Bi, rooster Hahn/Tupp, rabbit Hase/Kanin.
+Animal names (for stand signs, new): fox Fuchs/Räv, owl Eule/Uggla, octopus Oktopus/Bläckfisk, bear Bär/Björn, chameleon Chamäleon/Kameleont, bee Biene/Bi, rooster Hahn/Tupp, rabbit Hase/Kanin, elephant Elefant/Elefant, frog Frosch/Groda, parrot Papagei/Papegoja.

@@ -58,13 +58,13 @@ fun AnimalParkNavDisplay(modifier: Modifier = Modifier) {
             }
             entry<ProfileList> {
                 ProfileListRoute(
-                    onProfileChosen = { backStack.add(Island) },
+                    onProfileChoose = { backStack.add(Island) },
                     onNewProfile = { backStack.add(ProfileForm) },
                 )
             }
             entry<ProfileForm> {
                 ProfileFormRoute(
-                    onCreated = { backStack.replaceLast(Island) },
+                    onProfileCreate = { backStack.replaceLast(Island) },
                     onBack = { backStack.removeLastOrNull() },
                 )
             }

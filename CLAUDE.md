@@ -5,7 +5,7 @@ The native Android version of Animal Park, a learning app for children aged 4–
 ## Language
 
 - Everything in the code is written in English: identifiers, comments, commit messages, the README and other developer docs.
-- Only the texts that children see in the app are in German or Swedish. Keep them in string resources in `:core:i18n` (`values/` is German, the default; `values-sv/` is Swedish), never inline in the code.
+- Only the texts that children see in the app are in German or Swedish. Keep them in string resources (`values/` is German, the default; `values-sv/` is Swedish), never inline in the code: shared texts in `:core:i18n`, a mini-game's own texts in its feature module.
 
 ## Tech
 
@@ -26,5 +26,5 @@ The native Android version of Animal Park, a learning app for children aged 4–
 
 - Domain terms: `GLOSSARY.md`. Use these terms consistently, also in code names.
 - Architecture decisions: `docs/adr/`. Treat them as settled unless the user reopens them.
-- Game rules ported from the web app: `docs/spec/`. Ported logic must behave exactly as specified there.
+- Game rules ported from the web app: `docs/spec/` and, for every mini-game, the web source in `.web-reference/` (a gitignored, read-only copy; see `docs/spec/porting-games.md`). Ported logic must behave exactly like the web app.
 - What comes next: `docs/ROADMAP.md`. Third-party assets and their licences: `docs/ASSETS.md`.

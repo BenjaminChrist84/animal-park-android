@@ -13,8 +13,11 @@ Settled terms are in [GLOSSARY.md](../GLOSSARY.md), settled decisions in [adr/](
 
 ## Later
 
-- The other animals, ported from the web app one by one: owl, octopus, bear, chameleon, bee, rooster, rabbit. Ask before inventing other animals.
-- Island music, day and night, more decoration, pathfinding like the web.
+- The other animals, ported from the web app one by one: owl, octopus, bear, chameleon, bee, rooster, rabbit, elephant, frog, parrot (all built on the web; spec in `.web-reference/`, see spec/porting-games.md).
+  - Next, agreed on the web: the squirrel (sorting), the beaver (puzzles), the penguin (left, right and directions) and the dog (recognising feelings). Free places on the outer round path: 135, 180, 225 and 270 degrees.
+  - Ask before inventing other animals.
+- Milestone 1b: the grown island (outer round path, elephant, frog and parrot stands, web path finding and obstacles); see spec/island.md.
+- Island music, day and night, more decoration (benches, signposts, lamps, arch, jetty).
 - More input: keyboard, gamepad, later speech and gestures (ADR 0001).
 - Google Play release: store listing (title, descriptions, screenshots) in German and Swedish, data-safety form, Families policy / Designed for Families compliance.
 - Accounts and sync across devices: deliberately postponed.

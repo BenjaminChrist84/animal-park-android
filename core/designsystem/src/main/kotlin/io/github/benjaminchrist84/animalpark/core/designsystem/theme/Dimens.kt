@@ -9,6 +9,9 @@ object Dimens {
 
     /** Minimum size of any touch target that a child uses. */
     val MinTouchTarget = 64.dp
+
+    /** Touch target on compact windows (phones) where space is short; still above Material's 48dp minimum. */
+    val CompactTouchTarget = 52.dp
     val ScreenPadding = 24.dp
     val Spacing = 16.dp
     val SmallSpacing = 8.dp

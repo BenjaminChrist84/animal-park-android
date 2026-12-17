@@ -5,10 +5,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -44,7 +44,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProfileFormRoute(
-    onCreated: () -> Unit,
+    onProfileCreate: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ProfileFormViewModel = koinViewModel(),
@@ -73,7 +73,10 @@ fun ProfileFormRoute(
         )
 
         Text(stringResource(R.string.form_age), style = MaterialTheme.typography.titleLarge)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Dimens.SmallSpacing)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(Dimens.SmallSpacing, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(Dimens.SmallSpacing),
+        ) {
             for (age in ProfileAge.range) {
                 ChoiceChip(selected = state.age == age, onClick = { viewModel.onAge(age) }) {
                     Text("$age", style = MaterialTheme.typography.headlineMedium)
@@ -82,7 +85,10 @@ fun ProfileFormRoute(
         }
 
         Text(stringResource(R.string.form_avatar), style = MaterialTheme.typography.titleLarge)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Dimens.SmallSpacing)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(Dimens.SmallSpacing, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(Dimens.SmallSpacing),
+        ) {
             for (avatar in Avatar.entries) {
                 ChoiceChip(selected = state.avatar == avatar, onClick = { viewModel.onAvatar(avatar) }) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -94,19 +100,31 @@ fun ProfileFormRoute(
         }
 
         Text(stringResource(R.string.form_language), style = MaterialTheme.typography.titleLarge)
-        Row(horizontalArrangement = Arrangement.spacedBy(Dimens.SmallSpacing)) {
+        // Chips size to their content and never wrap their label; on narrow screens the row wraps instead.
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(Dimens.SmallSpacing, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(Dimens.SmallSpacing),
+        ) {
             for (language in Language.entries) {
                 ChoiceChip(selected = state.language == language, onClick = { viewModel.onLanguage(language) }) {
-                    Text("${language.flag} ${stringResource(language.nameRes)}", style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        "${language.flag} ${stringResource(language.nameRes)}",
+                        style = MaterialTheme.typography.titleLarge,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
                 }
             }
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Spacing)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(Dimens.Spacing, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(Dimens.SmallSpacing),
+        ) {
             BigOutlinedButton(text = stringResource(R.string.form_back), onClick = onBack)
             BigButton(
                 text = stringResource(R.string.form_start),
-                onClick = { viewModel.start(onCreated) },
+                onClick = { viewModel.start(onProfileCreate) },
                 enabled = state.canStart,
             )
         }

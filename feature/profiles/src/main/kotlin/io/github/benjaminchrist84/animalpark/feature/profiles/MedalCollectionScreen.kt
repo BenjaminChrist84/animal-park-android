@@ -31,11 +31,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /** "My medals" of the current avatar. */
 @Composable
-fun MedalCollectionRoute(
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier,
-    viewModel: MedalCollectionViewModel = koinViewModel(),
-) {
+fun MedalCollectionRoute(onBack: () -> Unit, modifier: Modifier = Modifier, viewModel: MedalCollectionViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val chosen by viewModel.chosen.collectAsStateWithLifecycle()
     val current = state ?: return

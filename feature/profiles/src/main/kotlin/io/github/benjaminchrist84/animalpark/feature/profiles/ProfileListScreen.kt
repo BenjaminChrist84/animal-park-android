@@ -2,6 +2,7 @@ package io.github.benjaminchrist84.animalpark.feature.profiles
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -33,13 +35,15 @@ import io.github.benjaminchrist84.animalpark.core.designsystem.component.BigButt
 import io.github.benjaminchrist84.animalpark.core.designsystem.emoji
 import io.github.benjaminchrist84.animalpark.core.designsystem.flag
 import io.github.benjaminchrist84.animalpark.core.designsystem.theme.Dimens
+import io.github.benjaminchrist84.animalpark.core.designsystem.theme.isCompactHeight
+import io.github.benjaminchrist84.animalpark.core.designsystem.theme.isCompactWidth
 import io.github.benjaminchrist84.animalpark.core.i18n.R
 import org.koin.compose.viewmodel.koinViewModel
 
 /** "Who is playing?": choose a profile, add one, or delete one behind the parent gate. */
 @Composable
 fun ProfileListRoute(
-    onProfileChosen: () -> Unit,
+    onProfileChoose: () -> Unit,
     onNewProfile: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ProfileListViewModel = koinViewModel(),
@@ -47,17 +51,22 @@ fun ProfileListRoute(
     val cards by viewModel.cards.collectAsStateWithLifecycle()
     val gate by viewModel.gate.collectAsStateWithLifecycle()
 
+    val compactHeight = isCompactHeight()
     Column(
         modifier = modifier
             .fillMaxSize()
             .safeDrawingPadding()
-            .padding(Dimens.ScreenPadding),
+            .padding(if (compactHeight || isCompactWidth()) Dimens.Spacing else Dimens.ScreenPadding),
         verticalArrangement = Arrangement.spacedBy(Dimens.Spacing),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(stringResource(R.string.profiles_whoIsPlaying), style = MaterialTheme.typography.headlineLarge)
+        Text(
+            stringResource(R.string.profiles_whoIsPlaying),
+            style = if (compactHeight) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineLarge,
+        )
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 220.dp),
+            // Wide enough cards that a name of about 15 letters fits next to the avatar and the delete button.
+            columns = GridCells.Adaptive(minSize = if (isCompactWidth()) 280.dp else 360.dp),
             modifier = Modifier.weight(1f).fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(Dimens.Spacing),
             verticalArrangement = Arrangement.spacedBy(Dimens.Spacing),
@@ -65,7 +74,7 @@ fun ProfileListRoute(
             items(cards.orEmpty(), key = { it.profile.id }) { card ->
                 ProfileCardItem(
                     card = card,
-                    onClick = { viewModel.choose(card.profile, onProfileChosen) },
+                    onClick = { viewModel.choose(card.profile, onProfileChoose) },
                     onDelete = { viewModel.requestDelete(card.profile) },
                 )
             }
@@ -90,19 +99,41 @@ fun ProfileListRoute(
 
 @Composable
 private fun ProfileCardItem(card: ProfileCard, onClick: () -> Unit, onDelete: () -> Unit) {
+    val compact = isCompactWidth()
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(Dimens.Spacing), verticalAlignment = Alignment.CenterVertically) {
-            Text(card.profile.avatar.emoji, fontSize = 56.sp)
-            Column(Modifier.weight(1f).padding(horizontal = Dimens.Spacing)) {
-                Text(card.profile.name, style = MaterialTheme.typography.titleLarge)
-                Text("⭐ " + stringResource(R.string.profiles_stars, card.stars), style = MaterialTheme.typography.bodyLarge)
-                Text(card.profile.language.flag, fontSize = 24.sp)
+        Row(
+            Modifier.padding(if (compact) Dimens.SmallSpacing else Dimens.Spacing),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(card.profile.avatar.emoji, fontSize = if (compact) 44.sp else 56.sp)
+            Column(
+                Modifier.weight(1f).padding(horizontal = Dimens.SmallSpacing),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        card.profile.name,
+                        style = MaterialTheme.typography.titleLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    Text(card.profile.language.flag, fontSize = 20.sp, modifier = Modifier.padding(start = Dimens.SmallSpacing))
+                }
+                // The count comes first, so it stays readable even if large fonts push the word onto a second line.
+                Text(
+                    "⭐ " + stringResource(R.string.profiles_stars, card.stars),
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
             val deleteLabel = stringResource(R.string.profiles_delete)
             TextButton(
                 onClick = onDelete,
+                contentPadding = PaddingValues(0.dp),
                 modifier = Modifier
-                    .size(Dimens.MinTouchTarget)
+                    .size(if (compact) Dimens.CompactTouchTarget else Dimens.MinTouchTarget)
                     .semantics { contentDescription = deleteLabel },
             ) {
                 Text("🗑️", fontSize = 24.sp)
@@ -112,12 +143,7 @@ private fun ProfileCardItem(card: ProfileCard, onClick: () -> Unit, onDelete: ()
 }
 
 @Composable
-private fun ParentGateDialog(
-    state: ParentGateState,
-    onInput: (String) -> Unit,
-    onConfirm: () -> Unit,
-    onCancel: () -> Unit,
-) {
+private fun ParentGateDialog(state: ParentGateState, onInput: (String) -> Unit, onConfirm: () -> Unit, onCancel: () -> Unit) {
     AlertDialog(
         onDismissRequest = onCancel,
         title = { Text(stringResource(R.string.parentGate_title)) },

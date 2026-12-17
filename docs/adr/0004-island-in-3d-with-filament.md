@@ -18,3 +18,7 @@ We turned down:
 
 ## Consequences
 More code of our own for camera, lighting, picking and the Android surface lifecycle. That code is kept in one module, so it could be swapped later without touching the features.
+
+## Addendum: mini-games with a 3D scene on the web
+
+On the web, the octopus maze and the bear's Connect Four draw their own small 3D scenes. On Android they are drawn in 2D with Compose for now, with the same elements (maze, pearls, octopus and its mother; board, dropping discs, bear) and the same feedback. The rules are identical. A 3D version with Filament can follow later without changing the game logic.

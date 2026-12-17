@@ -24,7 +24,10 @@ class LocalizedStringsTest {
     fun `format arguments are filled in`() {
         assertEquals("Was ist 3 plus 4?", strings.get(Language.DE, R.string.fox_task_plus, 3, 4))
         assertEquals("Uppgift 2 av 10", strings.get(Language.SV, R.string.game_progress, 2, 10))
-        assertEquals("Hurra! Du har vunnit rävmedaljen!", strings.get(Language.SV, R.string.result_medal, strings.get(Language.SV, R.string.medal_fox)))
+        assertEquals(
+            "Hurra! Du har vunnit rävmedaljen!",
+            strings.get(Language.SV, R.string.result_medal, strings.get(Language.SV, R.string.medal_fox)),
+        )
     }
 
     @Test
