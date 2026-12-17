@@ -87,4 +87,10 @@
     <!-- Language names are shown in their own language, so they are the same in every locale. -->
     <string name="language_de" translatable="false">Deutsch</string>
     <string name="language_sv" translatable="false">Svenska</string>
+    <string name="stand_owl_greeting">Hallo %1$s! Ich bin die Eule. Willst du mit mir Wörter lernen?</string>
+    <string name="stand_bear_greeting">Hallo %1$s! Ich bin der Bär. Spielst du mit mir Vier gewinnt?</string>
+    <string name="stand_chameleon_greeting">Hallo %1$s! Ich bin das Chamäleon. Ich kann meine Farbe wechseln! Willst du mit mir Farben entdecken?</string>
+    <string name="stand_bee_greeting">Hallo %1$s! Ich bin die Biene. Summ, summ! Spielst du mit mir mit Formen?</string>
+    <string name="stand_rooster_greeting">Hallo %1$s! Ich bin der Hahn. Kikeriki! Ich weiß immer, wie spät es ist. Willst du mit mir die Uhr lernen?</string>
+    <string name="stand_rabbit_greeting">Hallo %1$s! Ich bin der Hase. Ich renne super schnell! Läufst du mit mir über die Parcours und sammelst Karotten?</string>
 </resources>

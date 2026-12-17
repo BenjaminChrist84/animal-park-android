@@ -48,7 +48,12 @@ val Animal.greetingRes: Int?
         Animal.FROG -> R.string.stand_frog_greeting
         Animal.PARROT -> R.string.stand_parrot_greeting
         Animal.OCTOPUS -> R.string.stand_octopus_greeting
-        else -> null
+        Animal.OWL -> R.string.stand_owl_greeting
+        Animal.BEAR -> R.string.stand_bear_greeting
+        Animal.CHAMELEON -> R.string.stand_chameleon_greeting
+        Animal.BEE -> R.string.stand_bee_greeting
+        Animal.ROOSTER -> R.string.stand_rooster_greeting
+        Animal.RABBIT -> R.string.stand_rabbit_greeting
     }
 
 @get:StringRes

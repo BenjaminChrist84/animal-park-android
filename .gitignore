@@ -26,7 +26,7 @@ keystore.properties
 Thumbs.db
 
 # Read-only copy of the web app's source (refreshed by the coordinator, never edited here)
-.web-reference/
+.web-reference
 
 # Coordinator worktrees for parallel agents
 .worktrees/

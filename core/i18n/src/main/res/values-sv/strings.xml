@@ -83,4 +83,10 @@
     <string name="animal_elephant">Elefant</string>
     <string name="animal_frog">Groda</string>
     <string name="animal_parrot">Papegoja</string>
+    <string name="stand_owl_greeting">Hej %1$s! Jag är ugglan. Vill du lära dig ord med mig?</string>
+    <string name="stand_bear_greeting">Hej %1$s! Jag är björnen. Vill du spela fyra i rad med mig?</string>
+    <string name="stand_chameleon_greeting">Hej %1$s! Jag är kameleonten. Jag kan byta färg! Vill du upptäcka färger med mig?</string>
+    <string name="stand_bee_greeting">Hej %1$s! Jag är biet. Surr, surr! Vill du leka med former med mig?</string>
+    <string name="stand_rooster_greeting">Hej %1$s! Jag är tuppen. Kuckeliku! Jag vet alltid vad klockan är. Vill du lära dig klockan med mig?</string>
+    <string name="stand_rabbit_greeting">Hej %1$s! Jag är kaninen. Jag springer jättefort! Vill du springa banorna med mig och samla morötter?</string>
 </resources>
