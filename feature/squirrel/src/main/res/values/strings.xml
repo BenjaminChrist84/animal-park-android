@@ -1,2 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources />
+<resources>
+    <string name="squirrel_task_sort">Was gehört in welchen Korb? Tippe auf ein Bild und dann auf den richtigen Korb.</string>
+    <string name="squirrel_task_order">Ordne von klein nach groß! Tippe auf ein Bild und dann auf den richtigen Platz.</string>
+    <string name="squirrel_task_orderBigFirst">Ordne von groß nach klein! Tippe auf ein Bild und dann auf den richtigen Platz.</string>
+    <string name="squirrel_task_orderReal">Was ist in echt klein und was ist groß? Ordne von klein nach groß!</string>
+    <string name="squirrel_task_odd">Was passt nicht dazu? Tippe darauf!</string>
+    <string name="squirrel_pickFirst">Tippe zuerst auf ein Bild.</string>
+    <string name="squirrel_wrongBasket">Hoppla! Das gehört in einen anderen Korb.</string>
+    <string name="squirrel_wrongPlace">Hoppla! Das gehört an einen anderen Platz.</string>
+    <string name="squirrel_odd_right">Richtig! Alle anderen sind %1$s.</string>
+    <string name="squirrel_odd_wrong">Hoppla! Das hier passt nicht dazu. Alle anderen sind %1$s.</string>
+    <string name="squirrel_praise_1">Alles an seinem Platz!</string>
+    <string name="squirrel_praise_2">Super sortiert!</string>
+    <string name="squirrel_praise_3">Toll! So ordentlich wie ein Eichhörnchen!</string>
+    <string name="squirrel_thing">Bild %1$d</string>
+    <string name="squirrel_basket">Korb: %1$s</string>
+    <string name="squirrel_place">Platz %1$d</string>
+    <string name="squirrel_group_animals">Tiere</string>
+    <string name="squirrel_group_fruit">Obst</string>
+    <string name="squirrel_group_vehicles">Fahrzeuge</string>
+    <string name="squirrel_group_clothes">Kleidung</string>
+    <string name="squirrel_group_toys">Spielsachen</string>
+    <string name="squirrel_group_vegetables">Gemüse</string>
+    <string name="squirrel_group_sweets">Süßigkeiten</string>
+    <string name="squirrel_group_birds">Vögel</string>
+    <string name="squirrel_group_seaAnimals">Meerestiere</string>
+    <string name="squirrel_group_bugs">Krabbeltiere</string>
+    <string name="squirrel_group_furry">Tiere mit Fell</string>
+    <string name="squirrel_group_wheels">Fahrzeuge mit Rädern</string>
+    <string name="squirrel_group_boats">Boote</string>
+    <string name="squirrel_group_red">rot</string>
+    <string name="squirrel_group_yellow">gelb</string>
+    <string name="squirrel_group_green">grün</string>
+    <string name="squirrel_group_hot">heiß</string>
+    <string name="squirrel_group_cold">kalt</string>
+</resources>

@@ -1,2 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources />
+<resources>
+    <string name="squirrel_task_sort">Vad ska ligga i vilken korg? Tryck på en bild och sedan på rätt korg.</string>
+    <string name="squirrel_task_order">Ordna från minst till störst! Tryck på en bild och sedan på rätt plats.</string>
+    <string name="squirrel_task_orderBigFirst">Ordna från störst till minst! Tryck på en bild och sedan på rätt plats.</string>
+    <string name="squirrel_task_orderReal">Vad är litet och vad är stort på riktigt? Ordna från minst till störst!</string>
+    <string name="squirrel_task_odd">Vilken passar inte in? Tryck på den!</string>
+    <string name="squirrel_pickFirst">Tryck först på en bild.</string>
+    <string name="squirrel_wrongBasket">Hoppsan! Den ska i en annan korg.</string>
+    <string name="squirrel_wrongPlace">Hoppsan! Den ska på en annan plats.</string>
+    <string name="squirrel_odd_right">Rätt! Alla de andra är %1$s.</string>
+    <string name="squirrel_odd_wrong">Hoppsan! Den här passar inte in. Alla de andra är %1$s.</string>
+    <string name="squirrel_praise_1">Allt på sin plats!</string>
+    <string name="squirrel_praise_2">Snyggt sorterat!</string>
+    <string name="squirrel_praise_3">Toppen! Lika ordentlig som en ekorre!</string>
+    <string name="squirrel_thing">Bild %1$d</string>
+    <string name="squirrel_basket">Korg: %1$s</string>
+    <string name="squirrel_place">Plats %1$d</string>
+    <string name="squirrel_group_animals">djur</string>
+    <string name="squirrel_group_fruit">frukt</string>
+    <string name="squirrel_group_vehicles">fordon</string>
+    <string name="squirrel_group_clothes">kläder</string>
+    <string name="squirrel_group_toys">leksaker</string>
+    <string name="squirrel_group_vegetables">grönsaker</string>
+    <string name="squirrel_group_sweets">godis</string>
+    <string name="squirrel_group_birds">fåglar</string>
+    <string name="squirrel_group_seaAnimals">havsdjur</string>
+    <string name="squirrel_group_bugs">småkryp</string>
+    <string name="squirrel_group_furry">djur med päls</string>
+    <string name="squirrel_group_wheels">fordon med hjul</string>
+    <string name="squirrel_group_boats">båtar</string>
+    <string name="squirrel_group_red">röda</string>
+    <string name="squirrel_group_yellow">gula</string>
+    <string name="squirrel_group_green">gröna</string>
+    <string name="squirrel_group_hot">heta</string>
+    <string name="squirrel_group_cold">kalla</string>
+</resources>
