@@ -59,24 +59,43 @@ class GeometryTest {
     fun `camera ray through the screen centre hits the focus point`() {
         val rig = CameraRig()
         for (aspect in listOf(16.0 / 10.0, 10.0 / 16.0)) {
-            val pose = rig.pose(GroundPoint(3.0, -2.0), aspect)
+            val pose = rig.pose(GroundPoint(3.0, -2.0), heading = 2.0, aspect = aspect)
             val hit = assertNotNull(Intersections.groundPlane(pose.rayThrough(50.0, 50.0, 100.0, 100.0)))
             assertTrue(near(hit.x, 3.0) && near(hit.z, -2.0))
         }
     }
 
     @Test
+    fun `with the top covered by the HUD, the focus is in the middle of the free part`() {
+        val rig = CameraRig()
+        for (aspect in listOf(16.0 / 10.0, 2.1)) {
+            val covered = 0.2
+            val pose = rig.pose(GroundPoint(3.0, -2.0), heading = 1.0, aspect = aspect, coveredTop = covered)
+            // 100 × 100 pixels: the free part runs from y = 20 to 100, its middle is at y = 60.
+            val hit = assertNotNull(Intersections.groundPlane(pose.rayThrough(50.0, 60.0, 100.0, 100.0)))
+            assertTrue(near(hit.x, 3.0) && near(hit.z, -2.0))
+        }
+        // In landscape the free part keeps the field of view of the whole screen without a HUD.
+        val free = rig.pose(GroundPoint(0.0, 0.0), CameraHeading.START, aspect = 1.6, coveredTop = 0.2)
+        val whole = rig.pose(GroundPoint(0.0, 0.0), CameraHeading.START, aspect = 1.6)
+        assertTrue(near(kotlin.math.tan(free.verticalFovDegrees * PI / 360) * 0.8, kotlin.math.tan(whole.verticalFovDegrees * PI / 360)))
+        // In portrait nothing moves.
+        assertEquals(rig.pose(GroundPoint(1.0, 1.0), 1.0, 0.6), rig.pose(GroundPoint(1.0, 1.0), 1.0, 0.6, coveredTop = 0.2))
+    }
+
+    @Test
     fun `camera is south of and above the focus at 45 degrees`() {
-        val pose = CameraRig().pose(GroundPoint(0.0, 0.0), 1.5)
-        assertTrue(pose.eye.z > 0 && near(pose.eye.y, pose.eye.z))
-        assertTrue(pose.verticalFov)
-        assertTrue(!CameraRig().pose(GroundPoint(0.0, 0.0), 0.6).verticalFov)
+        val pose = CameraRig().pose(GroundPoint(0.0, 0.0), CameraHeading.START, 1.5)
+        assertTrue(pose.eye.z > 0 && near(pose.eye.y, pose.eye.z) && near(pose.eye.x, 0.0))
+        assertTrue(near(pose.verticalFovDegrees, CameraRig.FOV))
+        // Portrait: the field of view is horizontal, so the vertical one is wider.
+        assertTrue(CameraRig().pose(GroundPoint(0.0, 0.0), CameraHeading.START, 0.6).verticalFovDegrees > CameraRig.FOV)
     }
 
     @Test
     fun `tapping a drawn stand picks it, tapping grass picks the ground, tapping the sea picks nothing`() {
         val rig = CameraRig()
-        val pose = rig.pose(GroundPoint(0.0, 0.0), 1.6)
+        val pose = rig.pose(GroundPoint(0.0, 0.0), CameraHeading.START, 1.6)
         // Aim straight from the camera at the middle of the fox's counter.
         val fox = IslandLayout.stands.first { it.animal == Animal.FOX }
         val target = Vec3(fox.position.x, 1.5, fox.position.z)

@@ -4,8 +4,6 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -20,17 +18,23 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.boundsInParent
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
@@ -38,6 +42,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -82,6 +87,9 @@ fun IslandRoute(
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
+    // The camera frames the island below the HUD, so no stand hides behind its buttons.
+    val density = LocalDensity.current
+    var hudBottom by remember { mutableStateOf(0.dp) }
     val islandDescription = stringResource(R.string.app_title)
     val standNames = current.stands.map { it.animal to stringResource(it.animal.nameRes) }
     Box(
@@ -97,6 +105,7 @@ fun IslandRoute(
             onStandTap = { viewModel.onCommand(Command.Select(StandTargets.of(it))) },
             onGroundTap = { viewModel.onCommand(Command.Select(GroundTargets.of(it))) },
             onWalkFinish = viewModel::onWalkFinished,
+            coveredTop = hudBottom,
             modifier = Modifier
                 .fillMaxSize()
                 .semantics {
@@ -117,7 +126,8 @@ fun IslandRoute(
             onSwitchProfile = onSwitchProfile,
             modifier = Modifier
                 .safeDrawingPadding()
-                .padding(Dimens.Spacing),
+                .padding(Dimens.Spacing)
+                .onPlaced { hudBottom = with(density) { it.boundsInParent().bottom.toDp() } },
         )
     }
 
@@ -196,9 +206,9 @@ private fun HudButton(label: String, symbol: String, size: Dp, onClick: () -> Un
 /**
  * The stand dialog: the animal's greeting and "Play" / "Hear again" / "Bye". A plain [Dialog] instead of an
  * AlertDialog, so it can use the width of a phone in landscape, scroll when the text is long (large fonts),
- * and let the buttons wrap onto their own lines instead of breaking their labels.
+ * and lay out its buttons the same way in every language: "Play" big and as wide as the dialog, below it "Hear
+ * again" and "Bye" as two equal buttons ([SecondaryButtons]).
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StandDialogView(dialog: StandDialog, onPlay: () -> Unit, onHearAgain: () -> Unit, onBye: () -> Unit) {
     val compactHeight = isCompactHeight()
@@ -232,30 +242,62 @@ private fun StandDialogView(dialog: StandDialog, onPlay: () -> Unit, onHearAgain
                     Text(dialog.animal.emoji, fontSize = 56.sp)
                     greeting(Modifier)
                 }
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(Dimens.SmallSpacing, Alignment.End),
-                    verticalArrangement = Arrangement.spacedBy(Dimens.SmallSpacing),
-                    itemVerticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TextButton(onClick = onHearAgain, modifier = Modifier.defaultMinSize(minHeight = Dimens.MinTouchTarget)) {
-                        Text(
-                            stringResource(R.string.stand_repeat),
-                            style = MaterialTheme.typography.labelLarge,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                    }
-                    TextButton(onClick = onBye, modifier = Modifier.defaultMinSize(minHeight = Dimens.MinTouchTarget)) {
-                        Text(
-                            stringResource(R.string.stand_bye),
-                            style = MaterialTheme.typography.labelLarge,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                    }
-                    if (dialog.hasMiniGame) BigButton(text = stringResource(R.string.stand_play), onClick = onPlay)
+                if (dialog.hasMiniGame) {
+                    BigButton(text = stringResource(R.string.stand_play), onClick = onPlay, modifier = Modifier.fillMaxWidth())
                 }
+                SecondaryButtons(
+                    first = { DialogButton(stringResource(R.string.stand_repeat), onHearAgain) },
+                    second = { DialogButton(stringResource(R.string.stand_bye), onBye) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DialogButton(text: String, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.large,
+        contentPadding = PaddingValues(horizontal = Dimens.Spacing, vertical = Dimens.SmallSpacing),
+        modifier = Modifier.defaultMinSize(minHeight = Dimens.MinTouchTarget),
+    ) {
+        Text(text, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+    }
+}
+
+/**
+ * Two secondary buttons of the same width side by side, filling the width; if either label does not fit into half
+ * of it, the buttons are stacked, each as wide as the dialog. So the layout looks the same in every language.
+ */
+@Composable
+private fun SecondaryButtons(first: @Composable () -> Unit, second: @Composable () -> Unit) {
+    val gap = Dimens.SmallSpacing
+    Layout(
+        content = {
+            first()
+            second()
+        },
+        modifier = Modifier.fillMaxWidth(),
+    ) { measurables, constraints ->
+        val width = constraints.maxWidth
+        val gapPx = gap.roundToPx()
+        val half = (width - gapPx) / 2
+        val sideBySide = measurables.all { it.maxIntrinsicWidth(Constraints.Infinity) <= half }
+        if (sideBySide) {
+            // Both as tall as the taller one; a measurable may be measured only once, so its height is asked first.
+            val height = measurables.maxOf { it.minIntrinsicHeight(half) }
+            val equal = measurables.map { it.measure(Constraints(minWidth = half, maxWidth = half, minHeight = height)) }
+            val rowHeight = equal.maxOf { it.height }
+            layout(width, rowHeight) {
+                equal[0].placeRelative(0, 0)
+                equal[1].placeRelative(width - half, 0)
+            }
+        } else {
+            val placeables = measurables.map { it.measure(Constraints.fixedWidth(width)) }
+            layout(width, placeables.sumOf { it.height } + gapPx) {
+                placeables[0].placeRelative(0, 0)
+                placeables[1].placeRelative(0, placeables[0].height + gapPx)
             }
         }
     }

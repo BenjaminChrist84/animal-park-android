@@ -5,6 +5,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import io.github.benjaminchrist84.animalpark.core.model.Animal
+import io.github.benjaminchrist84.animalpark.core.world3d.math.CameraHeading
 import kotlin.math.PI
 
 /** Where the avatar is and which way it faces ([heading] is a yaw: 0 = south (+z), π = north (−z)). */
@@ -35,18 +36,21 @@ data class WalkOrder(val id: Long, val target: WalkTarget)
 
 /**
  * State of the island scene that survives leaving the island (e.g. for a mini-game) and configuration changes:
- * the avatar's pose. It is written by the renderer while the avatar walks and is not observable by Compose,
+ * the avatar's pose and the camera's heading. It is written by the renderer while the avatar walks and is not observable by Compose,
  * on purpose, so walking does not recompose anything.
  */
 @Stable
-class IslandSceneState internal constructor(pose: AvatarPose) {
+class IslandSceneState internal constructor(pose: AvatarPose, heading: Double = CameraHeading.START) {
     var avatarPose: AvatarPose = pose
         internal set
 
+    /** The camera's heading (see [CameraHeading]). */
+    internal var cameraHeading: Double = heading
+
     internal companion object {
         val Saver: Saver<IslandSceneState, List<Double>> = Saver(
-            save = { listOf(it.avatarPose.position.x, it.avatarPose.position.z, it.avatarPose.heading) },
-            restore = { IslandSceneState(AvatarPose(GroundPoint(it[0], it[1]), it[2])) },
+            save = { listOf(it.avatarPose.position.x, it.avatarPose.position.z, it.avatarPose.heading, it.cameraHeading) },
+            restore = { IslandSceneState(AvatarPose(GroundPoint(it[0], it[1]), it[2]), it.getOrElse(3) { CameraHeading.START }) },
         )
     }
 }
