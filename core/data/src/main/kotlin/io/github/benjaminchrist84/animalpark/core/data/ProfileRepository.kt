@@ -34,6 +34,9 @@ interface ProfileRepository {
 
     suspend fun setAvatar(id: Long, avatar: Avatar)
 
+    /** Turns challenge mode on or off; nothing about the stands is stored, so no stand closes again. */
+    suspend fun setChallengeMode(id: Long, on: Boolean)
+
     /** The profile's age this year. */
     fun ageOf(profile: Profile): Int
 }
@@ -80,11 +83,13 @@ internal class DefaultProfileRepository(
 
     override suspend fun setAvatar(id: Long, avatar: Avatar) = dao.setAvatar(id, avatar.id)
 
+    override suspend fun setChallengeMode(id: Long, on: Boolean) = dao.setChallengeMode(id, on)
+
     override fun ageOf(profile: Profile): Int = profile.ageIn(yearClock.currentYear())
 }
 
 internal fun ProfileEntity.toModel(): Profile? {
     val avatar = Avatar.fromId(avatar) ?: return null
     val language = Language.fromCode(language) ?: return null
-    return Profile(id = id, name = name, birthYear = birthYear, avatar = avatar, language = language)
+    return Profile(id = id, name = name, birthYear = birthYear, avatar = avatar, language = language, challengeMode = challengeMode)
 }

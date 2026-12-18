@@ -46,7 +46,7 @@ class DogStringsTest {
         assertEquals("traurig", sad)
         assertEquals("Schau mal genau: Der Hund ist traurig.", de.getValue("dog_wrong_dog").format(sad))
         assertEquals("Genau! Der Hund ist traurig.", de.getValue("dog_correct_dog").format(sad))
-        assertEquals("Hm, jag tror att man blir rädd då.", sv.getValue("dog_wrong_situation").format(sv.getValue("dog_feeling_scared")))
+        assertEquals("Jag tror att man blir rädd då.", sv.getValue("dog_wrong_situation").format(sv.getValue("dog_feeling_scared")))
     }
 
     @Test

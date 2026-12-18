@@ -185,6 +185,7 @@ class DogGameViewModelTest {
         override suspend fun select(id: Long?) = Unit
         override suspend fun setLanguage(id: Long, language: Language) = Unit
         override suspend fun setAvatar(id: Long, avatar: Avatar) = Unit
+        override suspend fun setChallengeMode(id: Long, on: Boolean) = Unit
         override fun ageOf(profile: Profile): Int = 2026 - profile.birthYear
     }
 

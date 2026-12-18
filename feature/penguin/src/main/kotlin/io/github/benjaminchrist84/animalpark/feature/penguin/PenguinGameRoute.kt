@@ -110,6 +110,7 @@ fun PenguinGameRoute(onDone: () -> Unit, modifier: Modifier = Modifier, viewMode
             message = current.message,
             stars = current.stars,
             medalEarned = current.medalEarned,
+            newStand = current.newStand,
             onPlayAgain = viewModel::startRound,
             onDone = {
                 viewModel.quit()

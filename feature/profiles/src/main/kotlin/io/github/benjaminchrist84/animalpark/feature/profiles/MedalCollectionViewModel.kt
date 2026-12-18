@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.benjaminchrist84.animalpark.core.data.ProfileRepository
 import io.github.benjaminchrist84.animalpark.core.data.ProgressRepository
+import io.github.benjaminchrist84.animalpark.core.domain.StandProgress
+import io.github.benjaminchrist84.animalpark.core.domain.Stands
 import io.github.benjaminchrist84.animalpark.core.domain.hasMedal
 import io.github.benjaminchrist84.animalpark.core.model.Animal
 import io.github.benjaminchrist84.animalpark.core.model.Profile
@@ -18,8 +20,12 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-data class MedalItem(val animal: Animal, val stars: Int, val worn: Boolean) {
+/** A medal of the collection; [closed] while its animal's stand is closed in challenge mode. */
+data class MedalItem(val animal: Animal, val stars: Int, val worn: Boolean, val closed: Boolean = false) {
     val earned: Boolean get() = hasMedal(stars)
+
+    /** A medal not earned yet whose stand is closed shows a small lock instead of the missing stars. */
+    val locked: Boolean get() = !earned && closed
 }
 
 data class MedalCollectionState(val profile: Profile, val medals: List<MedalItem>)
@@ -36,10 +42,14 @@ class MedalCollectionViewModel(private val profiles: ProfileRepository, private 
                 combine(
                     progress.observeStars(profile.id, profile.avatar),
                     progress.observeWornMedal(profile.id, profile.avatar),
-                ) { stars, worn ->
+                    progress.observeTotalStars(profile.id),
+                ) { stars, worn, total ->
+                    val stands = StandProgress(profile.challengeMode, total)
                     MedalCollectionState(
                         profile = profile,
-                        medals = Animal.entries.map { MedalItem(it, stars[it] ?: 0, worn == it) },
+                        medals = Animal.entries.map {
+                            MedalItem(it, stars[it] ?: 0, worn == it, closed = !Stands.isOpen(it, stands))
+                        },
                     )
                 }
             }

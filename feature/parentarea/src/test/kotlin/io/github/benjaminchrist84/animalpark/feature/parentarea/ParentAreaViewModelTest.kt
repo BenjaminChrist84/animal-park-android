@@ -51,8 +51,10 @@ class ParentAreaViewModelTest {
         override fun startStepForAge(age: Int) = age - 3
     }
 
+    private val profiles = FakeProfiles(listOf(mia, ole))
+
     private fun viewModel() = ParentAreaViewModel(
-        FakeProfiles(listOf(mia, ole)),
+        profiles,
         progress,
         progress,
         // Registered in another order than the island's: the overview follows the island.
@@ -93,8 +95,27 @@ class ParentAreaViewModelTest {
         assertTrue(progress.steps.value.isEmpty())
     }
 
+    @Test
+    fun `shows the open and closed stands and switches challenge mode`() = runTest(dispatcher) {
+        val vm = viewModel()
+        backgroundScope.launch { vm.state.collect {} }
+        var stands = assertNotNull(vm.state.value).stands
+        assertEquals(true, stands.challengeMode)
+        assertEquals(2, stands.open)
+        assertEquals(15, stands.total)
+        assertTrue(Animal.FOX in stands.closed)
+        assertTrue(Animal.CHAMELEON !in stands.closed)
+
+        vm.setChallengeMode(false)
+        stands = assertNotNull(vm.state.value).stands
+        assertEquals(false, stands.challengeMode)
+        assertEquals(15, stands.open)
+        assertTrue(stands.closed.isEmpty())
+    }
+
     private class FakeProfiles(list: List<Profile>) : ProfileRepository {
-        override val profiles: Flow<List<Profile>> = flowOf(list)
+        val all = MutableStateFlow(list)
+        override val profiles: Flow<List<Profile>> = all
         override val activeProfile: Flow<Profile?> = flowOf(null)
         override fun profile(id: Long): Flow<Profile?> = flowOf(null)
         override suspend fun create(name: String, age: Int, avatar: Avatar, language: Language): Long = 0
@@ -102,6 +123,9 @@ class ParentAreaViewModelTest {
         override suspend fun select(id: Long?) = Unit
         override suspend fun setLanguage(id: Long, language: Language) = Unit
         override suspend fun setAvatar(id: Long, avatar: Avatar) = Unit
+        override suspend fun setChallengeMode(id: Long, on: Boolean) {
+            all.value = all.value.map { if (it.id == id) it.copy(challengeMode = on) else it }
+        }
         override fun ageOf(profile: Profile): Int = 2026 - profile.birthYear
     }
 

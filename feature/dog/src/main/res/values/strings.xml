@@ -10,7 +10,7 @@
     <string name="dog_correct_dog">Genau! Der Hund ist %1$s.</string>
     <string name="dog_wrong_dog">Schau mal genau: Der Hund ist %1$s.</string>
     <string name="dog_correct_situation">Genau! Da ist man %1$s.</string>
-    <string name="dog_wrong_situation">Hm, ich glaube, da ist man %1$s.</string>
+    <string name="dog_wrong_situation">Ich glaube, da ist man %1$s.</string>
     <string name="dog_situation_present">Der Hase bekommt ein Geschenk. Wie fühlt sich der Hase?</string>
     <string name="dog_situation_birthday_cake">Der Bär hat Geburtstag und bekommt eine Torte. Wie fühlt sich der Bär?</string>
     <string name="dog_situation_wins_race">Der Fuchs gewinnt das Wettrennen. Wie fühlt sich der Fuchs?</string>

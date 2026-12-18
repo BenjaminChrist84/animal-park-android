@@ -22,13 +22,15 @@ import io.github.benjaminchrist84.animalpark.core.database.entity.WornMedalEntit
         CourseRecordEntity::class,
         LastPlayedEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
     autoMigrations = [
         // 2: course records of the rabbit's courses (a new table only).
         AutoMigration(from = 1, to = 2),
         // 3: when each animal was last played, for the parent area (a new table only).
         AutoMigration(from = 2, to = 3),
+        // 4: whether challenge mode is on, per profile (a new column, on for existing profiles).
+        AutoMigration(from = 3, to = 4),
     ],
 )
 abstract class AnimalParkDatabase : RoomDatabase() {

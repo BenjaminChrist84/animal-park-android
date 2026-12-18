@@ -107,4 +107,27 @@
     <string name="stand_bee_greeting">Hej %1$s! Jag är biet. Surr, surr! Vill du leka med former med mig?</string>
     <string name="stand_rooster_greeting">Hej %1$s! Jag är tuppen. Kuckeliku! Jag vet alltid vad klockan är. Vill du lära dig klockan med mig?</string>
     <string name="stand_rabbit_greeting">Hej %1$s! Jag är kaninen. Jag springer jättefort! Vill du springa banorna med mig och samla morötter?</string>
+    <!-- Challenge mode (GLOSSARY.md) -->
+    <string name="animal_definite_chameleon">kameleonten</string>
+    <string name="animal_definite_bee">biet</string>
+    <string name="animal_definite_fox">räven</string>
+    <string name="animal_definite_owl">ugglan</string>
+    <string name="animal_definite_elephant">elefanten</string>
+    <string name="animal_definite_frog">grodan</string>
+    <string name="animal_definite_octopus">bläckfiskmamman</string>
+    <string name="animal_definite_dog">hunden</string>
+    <string name="animal_definite_squirrel">ekorren</string>
+    <string name="animal_definite_bear">björnen</string>
+    <string name="animal_definite_rabbit">kaninen</string>
+    <string name="animal_definite_penguin">pingvinen</string>
+    <string name="animal_definite_beaver">bävern</string>
+    <string name="animal_definite_rooster">tuppen</string>
+    <string name="animal_definite_parrot">papegojan</string>
+    <string name="result_newStand">Ett nytt stånd är öppet: %1$s!</string>
+    <string name="stand_closed">Jag sover fortfarande. Samla %1$d stjärnor till, så öppnar jag!</string>
+    <string name="stand_closedOne">Jag sover fortfarande. Samla 1 stjärna till, så öppnar jag!</string>
+    <string name="hud_nextStand">%1$d ⭐ kvar</string>
+    <string name="hud_nextStandSay">Samla %1$d stjärnor till, så vaknar %2$s!</string>
+    <string name="hud_nextStandSayOne">Samla 1 stjärna till, så vaknar %1$s!</string>
+    <string name="medals_closed">Ståndet är fortfarande stängt</string>
 </resources>

@@ -9,11 +9,13 @@ import io.github.benjaminchrist84.animalpark.core.domain.applyRoundResult
 import io.github.benjaminchrist84.animalpark.core.i18n.LocalizedStrings
 import io.github.benjaminchrist84.animalpark.core.i18n.medalNameRes
 import io.github.benjaminchrist84.animalpark.core.input.Command
+import io.github.benjaminchrist84.animalpark.core.model.Animal
 import io.github.benjaminchrist84.animalpark.core.model.Profile
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffect
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffects
 import io.github.benjaminchrist84.animalpark.core.speech.Speech
 import io.github.benjaminchrist84.animalpark.core.ui.messageRes
+import io.github.benjaminchrist84.animalpark.core.ui.resultSpeech
 import io.github.benjaminchrist84.animalpark.feature.octopus.logic.Cell
 import io.github.benjaminchrist84.animalpark.feature.octopus.logic.MazeDirection
 import io.github.benjaminchrist84.animalpark.feature.octopus.logic.MazeLevel
@@ -76,7 +78,7 @@ sealed interface OctopusUiState {
         val celebrating: Boolean,
     ) : OctopusUiState
 
-    data class Finished(val message: String, val stars: Int, val medalEarned: Boolean) : OctopusUiState
+    data class Finished(val message: String, val stars: Int, val medalEarned: Boolean, val newStand: Animal? = null) : OctopusUiState
 }
 
 /**
@@ -234,8 +236,8 @@ class OctopusGameViewModel(
             Reward.STAR -> sound.play(SoundEffect.STAR)
             Reward.NONE -> Unit
         }
-        _state.value = OctopusUiState.Finished(message, outcome.stars, outcome.medalEarned)
-        speech.speak(message, language)
+        _state.value = OctopusUiState.Finished(message, outcome.stars, outcome.medalEarned, outcome.standOpened)
+        speech.speak(strings.resultSpeech(language, message, outcome.standOpened), language)
     }
 
     private fun say(message: MazeMessage) {

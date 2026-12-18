@@ -8,7 +8,7 @@
     <string name="chameleon_task_paintTwo">Male %1$s %2$s und %3$s %4$s an!</string>
     <string name="chameleon_hidden">Juhu, jetzt sieht mich keiner mehr!</string>
     <string name="chameleon_seen">Hihi, hier sieht man mich noch! Probier eine andere Farbe.</string>
-    <string name="chameleon_mixWrong">Hmm, das passt noch nicht. Probier zwei andere Farben!</string>
+    <string name="chameleon_mixWrong">Oh, das passt noch nicht. Probier zwei andere Farben!</string>
     <string name="chameleon_found">Super, du hast alle gefunden!</string>
     <string name="chameleon_otherColor">Das hat eine andere Farbe. Schau nochmal genau!</string>
     <string name="chameleon_painted">Wunderschön gemalt!</string>

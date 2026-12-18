@@ -10,7 +10,7 @@
     <string name="dog_correct_dog">Precis! Hunden är %1$s.</string>
     <string name="dog_wrong_dog">Titta noga: Hunden är %1$s.</string>
     <string name="dog_correct_situation">Precis! Då blir man %1$s.</string>
-    <string name="dog_wrong_situation">Hm, jag tror att man blir %1$s då.</string>
+    <string name="dog_wrong_situation">Jag tror att man blir %1$s då.</string>
     <string name="dog_situation_present">Haren får en present. Hur känner sig haren?</string>
     <string name="dog_situation_birthday_cake">Björnen fyller år och får en tårta. Hur känner sig björnen?</string>
     <string name="dog_situation_wins_race">Räven vinner kapplöpningen. Hur känner sig räven?</string>

@@ -13,6 +13,7 @@ import io.github.benjaminchrist84.animalpark.core.domain.tasksPerRound
 import io.github.benjaminchrist84.animalpark.core.i18n.LocalizedStrings
 import io.github.benjaminchrist84.animalpark.core.i18n.medalNameRes
 import io.github.benjaminchrist84.animalpark.core.input.Command
+import io.github.benjaminchrist84.animalpark.core.model.Animal
 import io.github.benjaminchrist84.animalpark.core.model.Profile
 import io.github.benjaminchrist84.animalpark.core.model.RoundResult
 import io.github.benjaminchrist84.animalpark.core.sound.NotePlayer
@@ -21,6 +22,7 @@ import io.github.benjaminchrist84.animalpark.core.sound.SoundEffects
 import io.github.benjaminchrist84.animalpark.core.speech.Speech
 import io.github.benjaminchrist84.animalpark.core.speech.awaitAfterSpeech
 import io.github.benjaminchrist84.animalpark.core.ui.messageRes
+import io.github.benjaminchrist84.animalpark.core.ui.resultSpeech
 import io.github.benjaminchrist84.animalpark.feature.penguin.logic.Arrow
 import io.github.benjaminchrist84.animalpark.feature.penguin.logic.Cell
 import io.github.benjaminchrist84.animalpark.feature.penguin.logic.PathLevel
@@ -96,7 +98,7 @@ sealed interface PenguinUiState {
         val wiggleTick: Int = 0,
     ) : PenguinUiState
 
-    data class Finished(val message: String, val stars: Int, val medalEarned: Boolean) : PenguinUiState
+    data class Finished(val message: String, val stars: Int, val medalEarned: Boolean, val newStand: Animal? = null) : PenguinUiState
 }
 
 /**
@@ -372,8 +374,8 @@ class PenguinGameViewModel(
             Reward.STAR -> sound.play(SoundEffect.STAR)
             Reward.NONE -> Unit
         }
-        _state.value = PenguinUiState.Finished(message, outcome.stars, outcome.medalEarned)
-        speech.speak(message, language)
+        _state.value = PenguinUiState.Finished(message, outcome.stars, outcome.medalEarned, outcome.standOpened)
+        speech.speak(strings.resultSpeech(language, message, outcome.standOpened), language)
     }
 
     /** Stopping in the middle of a path round, after the first run, lowers the step (web `recordStopEarly`). */

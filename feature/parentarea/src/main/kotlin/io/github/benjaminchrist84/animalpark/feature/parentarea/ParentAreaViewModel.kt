@@ -6,6 +6,9 @@ import io.github.benjaminchrist84.animalpark.core.data.ProfileRepository
 import io.github.benjaminchrist84.animalpark.core.data.ProgressOverviewRepository
 import io.github.benjaminchrist84.animalpark.core.data.ProgressRepository
 import io.github.benjaminchrist84.animalpark.core.domain.MiniGameRegistry
+import io.github.benjaminchrist84.animalpark.core.domain.StandProgress
+import io.github.benjaminchrist84.animalpark.core.domain.Stands
+import io.github.benjaminchrist84.animalpark.core.model.Animal
 import io.github.benjaminchrist84.animalpark.core.model.Profile
 import io.github.benjaminchrist84.animalpark.feature.parentarea.logic.AnimalOverview
 import io.github.benjaminchrist84.animalpark.feature.parentarea.logic.PARENT_AREA_ORDER
@@ -37,12 +40,22 @@ data class ParentAreaUiState(
     val overview: ParentOverview,
     val now: Instant,
     val zone: ZoneId,
+    /** Challenge mode of the profile: whether it is on and which stands are open (web `stands`). */
+    val stands: ParentStands = ParentStands.ALL_OPEN,
 )
+
+/** Whether challenge mode is on, how many of all stands are open, and which are still [closed]. */
+data class ParentStands(val challengeMode: Boolean, val open: Int, val total: Int, val closed: Set<Animal>) {
+    companion object {
+        val ALL_OPEN = ParentStands(challengeMode = false, open = Stands.order.size, total = Stands.order.size, closed = emptySet())
+    }
+}
 
 /**
  * The parent area (web `ui/parentArea.js` with `parentArea/overview.js`): one child at a time, per animal with a
- * mini-game its stars and medal, difficulty step and when it was last played. The only thing it changes is the
- * step. `null` state while loading; with no profile at all there is nothing to show.
+ * mini-game its stars and medal, difficulty step and when it was last played, and which stands are still closed. It
+ * changes only the step and whether challenge mode is on. `null` state while loading; with no profile at all there is
+ * nothing to show.
  */
 class ParentAreaViewModel(
     private val profiles: ProfileRepository,
@@ -65,8 +78,11 @@ class ParentAreaViewModel(
                     progress.observeStars(profile.id, profile.avatar),
                     overviews.observeSteps(profile.id),
                     overviews.observeLastPlayed(profile.id),
-                ) { stars, steps, lastPlayed ->
+                    progress.observeTotalStars(profile.id),
+                ) { stars, steps, lastPlayed, total ->
                     val age = profiles.ageOf(profile)
+                    val standProgress = StandProgress(profile.challengeMode, total)
+                    val open = Stands.open(standProgress)
                     ParentAreaUiState(
                         profiles = list,
                         profile = profile,
@@ -74,6 +90,12 @@ class ParentAreaViewModel(
                         overview = buildOverview(age, games(), steps, stars, lastPlayed),
                         now = clock.instant(),
                         zone = clock.zone,
+                        stands = ParentStands(
+                            challengeMode = profile.challengeMode,
+                            open = open.size,
+                            total = Stands.order.size,
+                            closed = Stands.order.toSet() - open,
+                        ),
                     )
                 }
             }
@@ -90,6 +112,13 @@ class ParentAreaViewModel(
         val step = changedStep(row, delta)
         if (step == row.step) return
         viewModelScope.launch { progress.setStep(profile.id, row.animal, step) }
+    }
+
+    /** Switches challenge mode; every stand the stars have opened stays open, as nothing is stored about them. */
+    fun setChallengeMode(on: Boolean) {
+        val profile = state.value?.profile ?: return
+        if (profile.challengeMode == on) return
+        viewModelScope.launch { profiles.setChallengeMode(profile.id, on) }
     }
 
     /** The mini-games that exist, in the web's order ([PARENT_AREA_ORDER]). */

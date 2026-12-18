@@ -4,7 +4,7 @@ These rules are the behaviour of the web app. The Android app must behave the sa
 
 ## Profiles
 
-- Fields: `id`, `name` (trimmed), `birthYear`, `avatar`, `language`.
+- Fields: `id`, `name` (trimmed), `birthYear`, `avatar`, `language`, `challengeMode` (on for new profiles and for profiles stored before the setting existed).
 - Age range offered in the form: 4 to 10 (`MIN_AGE = 4`, `MAX_AGE = 10`). The child picks an age; we store `birthYear = currentYear - age`. `age = currentYear - birthYear`.
 - Avatars: `girl`, `boy`, `cat`, `fox`.
 - Languages: `de` (German) and `sv` (Swedish). Speech locales: `de-DE`, `sv-SE`. The default language for a new profile is Swedish when the device language starts with `sv`, otherwise German.
@@ -18,7 +18,14 @@ These rules are the behaviour of the web app. The Android app must behave the sa
 - **Stars**: per profile, current avatar and animal. Start at 0.
 - **Medal**: `MEDAL_STARS = 5`. A medal is earned at the moment the stars of an animal go from 4 to 5 (only then, not again at 6+). `hasMedal = stars >= 5`.
 - **Worn medal**: per profile and avatar (an animal id or none). A newly earned medal is worn at once.
-- The medal collection lists all animals' medals for the current avatar; tapping an earned one wears it; a missing one shows "{stars} of 5 stars".
+- The medal collection lists all animals' medals for the current avatar; tapping an earned one wears it; a missing one shows "{stars} of 5 stars", or a small lock (`medals.closed` for screen readers) while its stand is closed.
+
+## Challenge mode (web `src/progress/stands.js`, ADR 0002 addendum)
+
+- On by default per profile; the parent area switches it ("Nach und nach öffnen (2 Sterne pro Stand)" / "Alle Stände offen"). Only this setting is stored; which stands are open is computed from the stars every time.
+- Order, easy games first: chameleon, bee, fox, owl, elephant, frog, octopus, dog, squirrel, bear, rabbit, penguin, beaver, rooster, parrot. `openCount(total) = min(15, 2 + total / 2)` with `total` = the stars of all the profile's avatars and animals; `starsToOpen(animal) = max(0, index - 1) * 2`. With the mode off every stand is open.
+- `applyRoundResult` names the stand a star just opened (`standOpenedBy(totalBefore, totalAfter)`, only with a star and the mode on). The result screen then shows and reads `result.newStand` ("Ein neuer Stand ist offen: der Fuchs!") with `animal.definite.*`; back on the island the stand opens with sparkles, a waking animal and a small firework with its sound.
+- A closed stand: cover, cord, padlock, sleeping animal with Z letters; its dialog says `stand.closed` / `stand.closedOne` and has no "Play" ("Bye" is the main button). The HUD shows the next stand's animal and `hud.nextStand`; a tap reads `hud.nextStandSay` / `hud.nextStandSayOne`.
 
 ## Round (quiz mini-games)
 
@@ -51,7 +58,7 @@ Encouragement message (by mistakes, `total` = tasks in round):
 - `mistakes * 10 <= total * 3` → `result.good`
 - else → `result.keepGoing`
 
-The result screen shows the message, the animal's star count, and buttons "Play again" and "Done". The message (plus medal text) is read aloud.
+The result screen shows the message, the animal's star count, a band for a stand the star opened (challenge mode), and buttons "Play again" and "Done". The message (plus medal text and the new stand) is read aloud.
 
 ## Speech
 
@@ -61,7 +68,7 @@ The result screen shows the message, the animal's star count, and buttons "Play 
 
 ## Sound
 
-- Short effects for correct, wrong, star and medal, generated in code (no audio files), and one mute switch. Background music is not part of the first milestone.
+- Short effects for correct, wrong, star, medal and the firework of a stand that opens (rising noise and a pop, web `sound.firework`), generated in code (no audio files), and one mute switch. Background music is not part of the first milestone.
 
 ## Input (ADR 0001)
 

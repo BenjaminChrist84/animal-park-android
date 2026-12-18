@@ -44,6 +44,7 @@ class ProfileListViewModelTest {
         }
         override suspend fun setLanguage(id: Long, language: Language) = Unit
         override suspend fun setAvatar(id: Long, avatar: Avatar) = Unit
+        override suspend fun setChallengeMode(id: Long, on: Boolean) = Unit
         override fun ageOf(profile: Profile) = 6
     }
 

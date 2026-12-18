@@ -21,4 +21,11 @@
     <string name="parents_stepDown">%1$s: Stufe senken</string>
     <string name="parents_stepUp">%1$s: Stufe erhöhen</string>
     <string name="parents_loading">Wird geladen …</string>
+    <!-- Challenge mode -->
+    <string name="parents_standsTitle">Stände</string>
+    <string name="parents_standsGradual">Nach und nach öffnen (2 Sterne pro Stand)</string>
+    <string name="parents_standsAll">Alle Stände offen</string>
+    <string name="parents_standsHint">Am Anfang sind zwei Stände offen, alle 2 Sterne öffnet sich der nächste. Es zählen die Sterne aller Avatare. Ein offener Stand bleibt offen.</string>
+    <string name="parents_standsOpen">Offen: %1$d von %2$d Ständen</string>
+    <string name="parents_standClosed">🔒 Stand noch zu</string>
 </resources>

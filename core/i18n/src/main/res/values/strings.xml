@@ -111,4 +111,27 @@
     <string name="stand_bee_greeting">Hallo %1$s! Ich bin die Biene. Summ, summ! Spielst du mit mir mit Formen?</string>
     <string name="stand_rooster_greeting">Hallo %1$s! Ich bin der Hahn. Kikeriki! Ich weiß immer, wie spät es ist. Willst du mit mir die Uhr lernen?</string>
     <string name="stand_rabbit_greeting">Hallo %1$s! Ich bin der Hase. Ich renne super schnell! Läufst du mit mir über die Parcours und sammelst Karotten?</string>
+    <!-- Challenge mode (GLOSSARY.md) -->
+    <string name="animal_definite_chameleon">das Chamäleon</string>
+    <string name="animal_definite_bee">die Biene</string>
+    <string name="animal_definite_fox">der Fuchs</string>
+    <string name="animal_definite_owl">die Eule</string>
+    <string name="animal_definite_elephant">der Elefant</string>
+    <string name="animal_definite_frog">der Frosch</string>
+    <string name="animal_definite_octopus">die Oktopus-Mama</string>
+    <string name="animal_definite_dog">der Hund</string>
+    <string name="animal_definite_squirrel">das Eichhörnchen</string>
+    <string name="animal_definite_bear">der Bär</string>
+    <string name="animal_definite_rabbit">der Hase</string>
+    <string name="animal_definite_penguin">der Pinguin</string>
+    <string name="animal_definite_beaver">der Biber</string>
+    <string name="animal_definite_rooster">der Hahn</string>
+    <string name="animal_definite_parrot">der Papagei</string>
+    <string name="result_newStand">Ein neuer Stand ist offen: %1$s!</string>
+    <string name="stand_closed">Ich schlafe noch. Sammle noch %1$d Sterne, dann mache ich auf!</string>
+    <string name="stand_closedOne">Ich schlafe noch. Sammle noch 1 Stern, dann mache ich auf!</string>
+    <string name="hud_nextStand">noch %1$d ⭐</string>
+    <string name="hud_nextStandSay">Sammle noch %1$d Sterne, dann wacht %2$s auf!</string>
+    <string name="hud_nextStandSayOne">Sammle noch 1 Stern, dann wacht %1$s auf!</string>
+    <string name="medals_closed">Stand noch geschlossen</string>
 </resources>

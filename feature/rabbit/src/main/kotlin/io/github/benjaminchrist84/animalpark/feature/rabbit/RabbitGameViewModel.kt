@@ -12,10 +12,12 @@ import io.github.benjaminchrist84.animalpark.core.domain.applyRoundResult
 import io.github.benjaminchrist84.animalpark.core.i18n.LocalizedStrings
 import io.github.benjaminchrist84.animalpark.core.i18n.medalNameRes
 import io.github.benjaminchrist84.animalpark.core.input.Command
+import io.github.benjaminchrist84.animalpark.core.model.Animal
 import io.github.benjaminchrist84.animalpark.core.model.Profile
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffect
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffects
 import io.github.benjaminchrist84.animalpark.core.speech.Speech
+import io.github.benjaminchrist84.animalpark.core.ui.resultSpeech
 import io.github.benjaminchrist84.animalpark.feature.rabbit.logic.Course
 import io.github.benjaminchrist84.animalpark.feature.rabbit.logic.CourseCard
 import io.github.benjaminchrist84.animalpark.feature.rabbit.logic.CourseProgress
@@ -91,6 +93,8 @@ sealed interface RabbitUiState {
         val detail: CarrotDetail?,
         /** The text of the primary button: "Continue" to the map, or "Play again" after the time ran out. */
         val againText: String,
+        /** In challenge mode, the stand the star just opened. */
+        val newStand: Animal? = null,
     ) : RabbitUiState
 }
 
@@ -375,8 +379,9 @@ class RabbitGameViewModel(
             medalEarned = outcome.medalEarned,
             detail = detail,
             againText = text(if (result.completed) R.string.rabbit_toMap else CoreR.string.game_playAgain),
+            newStand = outcome.standOpened,
         )
-        speech.speak(message, profile.language)
+        speech.speak(strings.resultSpeech(profile.language, message, outcome.standOpened), profile.language)
     }
 
     /** Stopping in the middle of a course counts like a run that was not finished. */

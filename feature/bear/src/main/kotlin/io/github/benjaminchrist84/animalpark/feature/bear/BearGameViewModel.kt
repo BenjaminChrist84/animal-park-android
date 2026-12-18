@@ -9,10 +9,12 @@ import io.github.benjaminchrist84.animalpark.core.domain.applyRoundResult
 import io.github.benjaminchrist84.animalpark.core.i18n.LocalizedStrings
 import io.github.benjaminchrist84.animalpark.core.i18n.medalNameRes
 import io.github.benjaminchrist84.animalpark.core.input.Command
+import io.github.benjaminchrist84.animalpark.core.model.Animal
 import io.github.benjaminchrist84.animalpark.core.model.Profile
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffect
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffects
 import io.github.benjaminchrist84.animalpark.core.speech.Speech
+import io.github.benjaminchrist84.animalpark.core.ui.resultSpeech
 import io.github.benjaminchrist84.animalpark.feature.bear.logic.BearAi
 import io.github.benjaminchrist84.animalpark.feature.bear.logic.BearOutcome
 import io.github.benjaminchrist84.animalpark.feature.bear.logic.BearSettings
@@ -75,7 +77,7 @@ sealed interface BearUiState {
         val outcome: BearOutcome?,
     ) : BearUiState
 
-    data class Finished(val message: String, val stars: Int, val medalEarned: Boolean) : BearUiState
+    data class Finished(val message: String, val stars: Int, val medalEarned: Boolean, val newStand: Animal? = null) : BearUiState
 }
 
 /**
@@ -281,8 +283,8 @@ class BearGameViewModel(
             Reward.STAR -> sound.play(SoundEffect.STAR)
             Reward.NONE -> Unit
         }
-        _state.value = BearUiState.Finished(message, roundOutcome.stars, roundOutcome.medalEarned)
-        speech.speak(message, profile.language)
+        _state.value = BearUiState.Finished(message, roundOutcome.stars, roundOutcome.medalEarned, roundOutcome.standOpened)
+        speech.speak(strings.resultSpeech(profile.language, message, roundOutcome.standOpened), profile.language)
     }
 
     override fun onCleared() {

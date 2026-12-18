@@ -26,6 +26,27 @@ val Animal.nameRes: Int
         Animal.DOG -> R.string.animal_dog
     }
 
+/** The animal with its definite article, e.g. "der Fuchs" (challenge mode: "Ein neuer Stand ist offen: der Fuchs!"). */
+@get:StringRes
+val Animal.definiteRes: Int
+    get() = when (this) {
+        Animal.FOX -> R.string.animal_definite_fox
+        Animal.OWL -> R.string.animal_definite_owl
+        Animal.OCTOPUS -> R.string.animal_definite_octopus
+        Animal.BEAR -> R.string.animal_definite_bear
+        Animal.CHAMELEON -> R.string.animal_definite_chameleon
+        Animal.BEE -> R.string.animal_definite_bee
+        Animal.ROOSTER -> R.string.animal_definite_rooster
+        Animal.RABBIT -> R.string.animal_definite_rabbit
+        Animal.ELEPHANT -> R.string.animal_definite_elephant
+        Animal.FROG -> R.string.animal_definite_frog
+        Animal.PARROT -> R.string.animal_definite_parrot
+        Animal.SQUIRREL -> R.string.animal_definite_squirrel
+        Animal.BEAVER -> R.string.animal_definite_beaver
+        Animal.PENGUIN -> R.string.animal_definite_penguin
+        Animal.DOG -> R.string.animal_definite_dog
+    }
+
 /** Name of the animal's medal, e.g. "Fuchs-Medaille". */
 @get:StringRes
 val Animal.medalNameRes: Int

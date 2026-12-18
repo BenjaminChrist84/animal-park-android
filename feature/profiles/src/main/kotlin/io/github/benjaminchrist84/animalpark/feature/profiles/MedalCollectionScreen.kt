@@ -19,6 +19,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,7 +44,7 @@ fun MedalCollectionRoute(onBack: () -> Unit, modifier: Modifier = Modifier, view
 }
 
 @Composable
-private fun MedalCollectionScreen(
+internal fun MedalCollectionScreen(
     current: MedalCollectionState,
     chosen: Animal?,
     onWear: (MedalItem) -> Unit,
@@ -87,18 +89,28 @@ private fun MedalCollectionScreen(
                     ) {
                         MedalBadge(animal = item.animal, earned = item.earned)
                         MedalName(stringResource(item.animal.medalNameRes))
-                        val status = when {
-                            item.worn -> stringResource(R.string.medals_worn)
-                            item.earned -> stringResource(R.string.medals_wear)
-                            else -> stringResource(R.string.medals_missing, item.stars, MEDAL_STARS)
+                        if (item.locked) {
+                            // Challenge mode: the animal's stand is still closed.
+                            val closed = stringResource(R.string.medals_closed)
+                            Text(
+                                "🔒",
+                                fontSize = 22.sp,
+                                modifier = Modifier.semantics { contentDescription = closed },
+                            )
+                        } else {
+                            val status = when {
+                                item.worn -> stringResource(R.string.medals_worn)
+                                item.earned -> stringResource(R.string.medals_wear)
+                                else -> stringResource(R.string.medals_missing, item.stars, MEDAL_STARS)
+                            }
+                            Text(
+                                status,
+                                style = MaterialTheme.typography.labelLarge,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 22.sp),
+                            )
                         }
-                        Text(
-                            status,
-                            style = MaterialTheme.typography.labelLarge,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 22.sp),
-                        )
                     }
                 }
             }

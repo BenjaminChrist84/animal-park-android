@@ -10,12 +10,14 @@ import io.github.benjaminchrist84.animalpark.core.domain.applyRoundResult
 import io.github.benjaminchrist84.animalpark.core.i18n.LocalizedStrings
 import io.github.benjaminchrist84.animalpark.core.i18n.medalNameRes
 import io.github.benjaminchrist84.animalpark.core.input.Command
+import io.github.benjaminchrist84.animalpark.core.model.Animal
 import io.github.benjaminchrist84.animalpark.core.model.Profile
 import io.github.benjaminchrist84.animalpark.core.sound.MalletSynth
 import io.github.benjaminchrist84.animalpark.core.sound.NotePlayer
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffect
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffects
 import io.github.benjaminchrist84.animalpark.core.speech.Speech
+import io.github.benjaminchrist84.animalpark.core.ui.resultSpeech
 import io.github.benjaminchrist84.animalpark.feature.frog.logic.FrogClosing
 import io.github.benjaminchrist84.animalpark.feature.frog.logic.FrogNotes
 import io.github.benjaminchrist84.animalpark.feature.frog.logic.FrogSteps
@@ -61,7 +63,7 @@ sealed interface FrogUiState {
         val cheerTick: Int = 0,
     ) : FrogUiState
 
-    data class Finished(val message: String, val stars: Int, val medalEarned: Boolean) : FrogUiState
+    data class Finished(val message: String, val stars: Int, val medalEarned: Boolean, val newStand: Animal? = null) : FrogUiState
 }
 
 /**
@@ -231,8 +233,8 @@ class FrogGameViewModel(
         }
         this.round = null
         phase = Phase.WAIT
-        _state.value = FrogUiState.Finished(message, outcome.stars, outcome.medalEarned)
-        speech.speak(message, language)
+        _state.value = FrogUiState.Finished(message, outcome.stars, outcome.medalEarned, outcome.standOpened)
+        speech.speak(strings.resultSpeech(language, message, outcome.standOpened), language)
     }
 
     /** Stopping in the middle of a round (after the first tap) lowers the step (web `recordStopEarly`). */

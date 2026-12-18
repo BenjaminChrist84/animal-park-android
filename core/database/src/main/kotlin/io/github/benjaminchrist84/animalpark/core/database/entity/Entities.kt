@@ -6,7 +6,11 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-/** A child's profile. Enums are stored by their stable ids (`girl`, `de`, `fox` ...). */
+/**
+ * A child's profile. Enums are stored by their stable ids (`girl`, `de`, `fox` ...). [challengeMode] is the only
+ * setting of challenge mode (GLOSSARY.md); which stands are open is never stored but computed from the stars.
+ * Profiles from before the column (database version 3) get it on, like the web's profiles without the setting.
+ */
 @Entity(tableName = "profiles")
 data class ProfileEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -14,6 +18,7 @@ data class ProfileEntity(
     @ColumnInfo(name = "birth_year") val birthYear: Int,
     val avatar: String,
     val language: String,
+    @ColumnInfo(name = "challenge_mode", defaultValue = "1") val challengeMode: Boolean = true,
 )
 
 /** The difficulty step of a profile with one animal (ADR 0002). */

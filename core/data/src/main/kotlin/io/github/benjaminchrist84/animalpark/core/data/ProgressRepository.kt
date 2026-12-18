@@ -8,6 +8,8 @@ import io.github.benjaminchrist84.animalpark.core.domain.ProgressStore
 import io.github.benjaminchrist84.animalpark.core.model.Animal
 import io.github.benjaminchrist84.animalpark.core.model.Avatar
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import java.time.Clock
 
@@ -18,6 +20,12 @@ interface ProgressRepository : ProgressStore {
 
     /** The medal the avatar wears, or `null`. */
     fun observeWornMedal(profileId: Long, avatar: Avatar): Flow<Animal?>
+
+    /**
+     * The stars of all the profile's avatars and animals together, which open the stands in challenge mode (ADR 0002,
+     * addendum). A default, so the mini-games' test doubles need not implement it.
+     */
+    fun observeTotalStars(profileId: Long): Flow<Int> = flowOf(0)
 }
 
 /**
@@ -50,6 +58,12 @@ internal class DefaultProgressRepository(private val dao: ProgressDao, private v
 
     override suspend fun markPlayed(profileId: Long, animal: Animal) =
         dao.upsertLastPlayed(LastPlayedEntity(profileId, animal.id, clock.millis()))
+
+    override suspend fun totalStars(profileId: Long): Int = dao.totalStars(profileId)
+
+    override suspend fun isChallengeMode(profileId: Long): Boolean = dao.challengeMode(profileId) ?: false
+
+    override fun observeTotalStars(profileId: Long): Flow<Int> = dao.observeTotalStars(profileId).distinctUntilChanged()
 
     override fun observeSteps(profileId: Long): Flow<Map<Animal, Int>> = dao.observeSteps(profileId).map { rows ->
         rows.mapNotNull { row -> Animal.fromId(row.animal)?.let { it to row.step } }.toMap()

@@ -1,5 +1,11 @@
 package io.github.benjaminchrist84.animalpark.core.ui
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -13,15 +19,24 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -36,12 +51,14 @@ import io.github.benjaminchrist84.animalpark.core.designsystem.theme.isCompactHe
 import io.github.benjaminchrist84.animalpark.core.designsystem.theme.isCompactWidth
 import io.github.benjaminchrist84.animalpark.core.domain.MEDAL_STARS
 import io.github.benjaminchrist84.animalpark.core.i18n.R
+import io.github.benjaminchrist84.animalpark.core.i18n.definiteRes
 import io.github.benjaminchrist84.animalpark.core.model.Animal
 
 /**
  * The end of a round: the animal (or its medal when one was won), the message (with the medal text when one was won), the animal's stars,
  * and "Play again" / "Done". A mini-game may add a [detail] under the stars (the rabbit's carrots)
- * and name the primary button with [playAgainText] (default "Play again").
+ * and name the primary button with [playAgainText] (default "Play again"). In challenge mode, [newStand] names the
+ * animal whose stand the star just opened; a band below the stars says so (web `quiz-new-stand`).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -55,6 +72,7 @@ fun RoundResultScreen(
     modifier: Modifier = Modifier,
     playAgainText: String? = null,
     detail: (@Composable () -> Unit)? = null,
+    newStand: Animal? = null,
 ) {
     // Measured outside the scaled density below, which would make the screen look smaller.
     val compactHeight = isCompactHeight()
@@ -64,7 +82,7 @@ fun RoundResultScreen(
         val scale = if (compact) 1f else minOf(maxWidth / LargeBaseWidth, maxHeight / LargeBaseHeight).coerceIn(1f, MAX_SCALE)
         val density = LocalDensity.current
         CompositionLocalProvider(LocalDensity provides Density(density.density * scale, density.fontScale)) {
-            ResultContent(animal, message, stars, medalEarned, onPlayAgain, onDone, playAgainText, detail, compact, compactHeight)
+            ResultContent(animal, message, stars, medalEarned, onPlayAgain, onDone, playAgainText, detail, newStand, compact, compactHeight)
         }
     }
 }
@@ -80,6 +98,7 @@ private fun ResultContent(
     onDone: () -> Unit,
     playAgainText: String?,
     detail: (@Composable () -> Unit)?,
+    newStand: Animal?,
     compact: Boolean,
     compactHeight: Boolean,
 ) {
@@ -132,6 +151,7 @@ private fun ResultContent(
                 textAlign = TextAlign.Center,
             )
             detail?.invoke()
+            newStand?.let { NewStandBand(it, compact) }
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(Dimens.Spacing, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(Dimens.SmallSpacing),
@@ -140,6 +160,44 @@ private fun ResultContent(
                 BigOutlinedButton(text = stringResource(R.string.game_done), onClick = onDone)
             }
         }
+    }
+}
+
+/** "Ein neuer Stand ist offen: der Fuchs!" with the animal swinging gently, on a band of yellow stripes. */
+@Composable
+private fun NewStandBand(animal: Animal, compact: Boolean) {
+    val swing by rememberInfiniteTransition(label = "newStand").animateFloat(
+        initialValue = -8f,
+        targetValue = 8f,
+        animationSpec = infiniteRepeatable(tween(1_200, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "swing",
+    )
+    val stripe = Color(0x59FFD23C)
+    val light = Color(0x80FFFFFF)
+    Row(
+        modifier = Modifier
+            .widthIn(max = 416.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .drawBehind {
+                val width = 18.dp.toPx()
+                var x = 0f
+                var i = 0
+                while (x < size.width) {
+                    drawRect(if (i % 2 == 0) stripe else light, Offset(x, 0f), Size(width, size.height))
+                    x += width
+                    i++
+                }
+            }
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(animal.emoji, fontSize = if (compact) 36.sp else 48.sp, modifier = Modifier.graphicsLayer { rotationZ = swing })
+        Text(
+            stringResource(R.string.result_newStand, stringResource(animal.definiteRes)),
+            style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.ExtraBold,
+        )
     }
 }
 

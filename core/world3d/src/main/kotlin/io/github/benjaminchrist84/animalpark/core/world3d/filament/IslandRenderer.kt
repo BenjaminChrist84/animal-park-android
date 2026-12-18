@@ -8,6 +8,7 @@ import com.google.android.filament.Fence
 import com.google.android.filament.SwapChain
 import com.google.android.filament.Viewport
 import com.google.android.filament.android.UiHelper
+import io.github.benjaminchrist84.animalpark.core.model.Animal
 import io.github.benjaminchrist84.animalpark.core.model.Avatar
 import io.github.benjaminchrist84.animalpark.core.world3d.AvatarPose
 import io.github.benjaminchrist84.animalpark.core.world3d.GroundPoint
@@ -42,6 +43,9 @@ internal class IslandRenderer(private val world: IslandWorld, private val sceneS
     /** Called once, when the first frame has been drawn. */
     var onFirstFrame: () -> Unit = {}
 
+    /** Called as each firework rocket goes up when a stand opens (for its sound). */
+    var onFirework: () -> Unit = {}
+
     /** How many pixels at the top of the view the HUD covers. */
     var coveredTopPx: Float = 0f
 
@@ -68,6 +72,7 @@ internal class IslandRenderer(private val world: IslandWorld, private val sceneS
 
     init {
         world.owner = this
+        world.onFirework = { if (world.owner === this) onFirework() }
         world.setAvatar(avatar)
         world.placeAvatar(walker.position, walker.heading)
         uiHelper.renderCallback = this
@@ -111,6 +116,15 @@ internal class IslandRenderer(private val world: IslandWorld, private val sceneS
         }
         // An empty route (already there, or no way) finishes the order in the next frame.
         walker.follow(route)
+    }
+
+    /**
+     * Challenge mode: shows the stands in [open] open (all of them when `null`), the others closed; the stands in
+     * [celebrate] open with sparkles, a waking animal and fireworks.
+     */
+    fun setOpenStands(open: Set<Animal>?, celebrate: Set<Animal>) {
+        if (destroyed) return
+        world.setOpenStands(open ?: Animal.entries.toSet(), celebrate)
     }
 
     /** The camera of the last rendered frame: what the finger sees when it touches down. */

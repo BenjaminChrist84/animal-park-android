@@ -21,4 +21,11 @@
     <string name="parents_stepDown">%1$s: sänk nivån</string>
     <string name="parents_stepUp">%1$s: höj nivån</string>
     <string name="parents_loading">Laddar …</string>
+    <!-- Challenge mode -->
+    <string name="parents_standsTitle">Stånd</string>
+    <string name="parents_standsGradual">Öppna efter hand (2 stjärnor per stånd)</string>
+    <string name="parents_standsAll">Alla stånd öppna</string>
+    <string name="parents_standsHint">I början är två stånd öppna, och varannan stjärna öppnar nästa. Stjärnorna från alla avatarer räknas. Ett öppet stånd förblir öppet.</string>
+    <string name="parents_standsOpen">Öppna: %1$d av %2$d stånd</string>
+    <string name="parents_standClosed">🔒 Ståndet är stängt</string>
 </resources>

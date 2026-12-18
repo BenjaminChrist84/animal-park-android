@@ -2,7 +2,7 @@
 <resources>
     <string name="bear_task_three">Du hast die roten Steine. Wer zuerst drei in einer Reihe hat, gewinnt! Tippe auf eine Spalte.</string>
     <string name="bear_task_four">Du hast die roten Steine. Wer zuerst vier in einer Reihe hat, gewinnt! Tippe auf eine Spalte.</string>
-    <string name="bear_turn">Jetzt bin ich dran … hmm …</string>
+    <string name="bear_turn">Jetzt bin ich dran … mal überlegen …</string>
     <string name="bear_yourTurn">Du bist dran!</string>
     <string name="bear_hint">Pass auf! Ich kann gleich gewinnen.</string>
     <string name="bear_end_win">Du hast eine Reihe! Du hast gewonnen!</string>

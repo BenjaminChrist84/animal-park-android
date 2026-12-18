@@ -135,6 +135,50 @@ class RepositoryTest {
         assertEquals(mapOf(Animal.FOX to 3), progress.observeSteps(id).first())
     }
 
+    // --- Challenge mode (web store.test.js, "challenge mode") ----------------------------------------------------
+
+    @Test
+    fun `challenge mode is on for new profiles and can be switched per profile`() = runTest {
+        val lina = profiles.create("Lina", 6, Avatar.CAT, Language.DE)
+        val ella = profiles.create("Ella", 8, Avatar.GIRL, Language.SV)
+        assertEquals(true, profiles.profile(lina).first()?.challengeMode)
+        assertEquals(true, progress.isChallengeMode(lina))
+
+        profiles.setChallengeMode(lina, false)
+        assertEquals(false, profiles.profile(lina).first()?.challengeMode)
+        assertEquals(false, progress.isChallengeMode(lina))
+        assertEquals(true, progress.isChallengeMode(ella))
+    }
+
+    @Test
+    fun `counts the stars of all avatars and animals together`() = runTest {
+        val id = profiles.create("Lina", 6, Avatar.CAT, Language.DE)
+        assertEquals(0, progress.totalStars(id))
+        progress.addStar(id, Avatar.CAT, Animal.FOX)
+        progress.addStar(id, Avatar.CAT, Animal.BEE)
+        progress.addStar(id, Avatar.GIRL, Animal.FOX)
+        assertEquals(1, progress.stars(id, Avatar.GIRL, Animal.FOX))
+        assertEquals(3, progress.totalStars(id))
+        assertEquals(3, progress.observeTotalStars(id).first())
+    }
+
+    @Test
+    fun `applyRoundResult names the stand the second star opens, also across avatars`() = runTest {
+        val id = profiles.create("Mia", 6, Avatar.GIRL, Language.DE)
+        val game = object : MiniGameDefinition {
+            override val animal = Animal.CHAMELEON
+            override val kind = MiniGameKind.QUIZ
+            override val maxStep = 10
+            override fun startStepForAge(age: Int) = 3
+        }
+        val perfect = RoundResult(completed = true, mistakes = 0, total = 10)
+        assertNull(applyRoundResult(progress, id, Avatar.GIRL, 6, game, perfect).standOpened)
+        assertEquals(Animal.FOX, applyRoundResult(progress, id, Avatar.CAT, 6, game, perfect).standOpened)
+        profiles.setChallengeMode(id, false)
+        applyRoundResult(progress, id, Avatar.CAT, 6, game, perfect)
+        assertNull(applyRoundResult(progress, id, Avatar.CAT, 6, game, perfect).standOpened)
+    }
+
     @Test
     fun `course records per avatar - done once, best carrots only grow`() = runTest {
         val id = profiles.create("Mia", 6, Avatar.GIRL, Language.DE)

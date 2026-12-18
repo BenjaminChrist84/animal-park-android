@@ -39,7 +39,7 @@
     <string name="penguin_path_water">Platsch! Der Pinguin ist ins Wasser gefallen. Ändere die Pfeile!</string>
     <string name="penguin_path_short">Der Pinguin ist nicht beim Fisch angekommen. Ändere die Pfeile!</string>
     <string name="penguin_path_hint">Schau, die Fußspuren zeigen dir den Weg.</string>
-    <string name="penguin_path_goal">Mmmh, lecker! Der Pinguin hat den Fisch!</string>
+    <string name="penguin_path_goal">Lecker! Der Pinguin hat den Fisch!</string>
     <string name="penguin_result_pathPerfect">Perfekt, %1$s! Alle Wege gleich beim ersten Mal. Du bekommst einen Stern!</string>
     <string name="penguin_result_pathDone">Geschafft, %1$s! Der Pinguin hat alle Fische. Du bekommst einen Stern!</string>
 </resources>

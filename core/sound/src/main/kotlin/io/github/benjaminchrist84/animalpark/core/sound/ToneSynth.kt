@@ -37,11 +37,15 @@ object ToneSynth {
 
     private fun samplesFor(durationMs: Int, sampleRate: Int) = durationMs * sampleRate / 1000
 
-    /** The melodies of the effects: rising for success, falling for a mistake. */
+    /** The sound of [effect]: its melody, or the generated noise of the [SoundEffect.FIREWORK]. */
+    fun pcm(effect: SoundEffect): ShortArray = if (effect == SoundEffect.FIREWORK) FireworkSynth.render() else render(melody(effect))
+
+    /** The melodies of the effects: rising for success, falling for a mistake. The firework has none ([FireworkSynth]). */
     fun melody(effect: SoundEffect): List<Tone> = when (effect) {
         SoundEffect.CORRECT -> listOf(Tone(C5, 90), Tone(E5, 90), Tone(G5, 160))
         SoundEffect.WRONG -> listOf(Tone(E4, 140), Tone(C4, 220))
         SoundEffect.STAR -> listOf(Tone(G5, 90), Tone(C6, 90), Tone(E6, 90), Tone(G6, 240))
+        SoundEffect.FIREWORK -> emptyList()
         SoundEffect.BLOCKED -> listOf(Tone(G3, 80), Tone(0.0, 20), Tone(G3, 80))
         SoundEffect.MEDAL -> listOf(
             Tone(C5, 120),

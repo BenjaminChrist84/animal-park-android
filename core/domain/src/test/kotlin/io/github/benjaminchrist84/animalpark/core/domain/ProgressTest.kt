@@ -34,6 +34,18 @@ class ProgressTest {
         override suspend fun markPlayed(profileId: Long, animal: Animal) {
             played += profileId to animal
         }
+        var challengeMode = true
+        override suspend fun totalStars(profileId: Long) = stars.filterKeys { it.first == profileId }.values.sum()
+        override suspend fun isChallengeMode(profileId: Long) = challengeMode
+    }
+
+    /** A store without the optional challenge-mode functions, like the mini-games' test doubles. */
+    private class PlainStore : ProgressStore {
+        override suspend fun step(profileId: Long, animal: Animal): Int? = null
+        override suspend fun setStep(profileId: Long, animal: Animal, step: Int) = Unit
+        override suspend fun stars(profileId: Long, avatar: Avatar, animal: Animal) = 1
+        override suspend fun addStar(profileId: Long, avatar: Avatar, animal: Animal) = 2
+        override suspend fun wearMedal(profileId: Long, avatar: Avatar, animal: Animal) = Unit
     }
 
     private val game = object : MiniGameDefinition {
@@ -159,5 +171,36 @@ class ProgressTest {
         assertEquals(10, applyRoundResult(store, 1, Avatar.GIRL, 6, game, perfect).step)
         store.setStep(1, Animal.FOX, 1)
         assertEquals(1, applyRoundResult(store, 1, Avatar.GIRL, 6, game, failed).step)
+    }
+
+    // --- Challenge mode (web progress.test.js, "applyRoundResult in challenge mode") ---------------------------
+
+    @Test
+    fun `names the stand that the second star opens`() = runTest {
+        val store = FakeStore()
+        assertNull(applyRoundResult(store, 1, Avatar.GIRL, 6, game, perfect).standOpened)
+        assertEquals(Animal.FOX, applyRoundResult(store, 1, Avatar.GIRL, 6, game, perfect).standOpened)
+        assertNull(applyRoundResult(store, 1, Avatar.GIRL, 6, game, failed).standOpened)
+        assertNull(applyRoundResult(store, 1, Avatar.GIRL, 6, game, perfect).standOpened)
+        assertEquals(Animal.OWL, applyRoundResult(store, 1, Avatar.GIRL, 6, game, perfect).standOpened)
+    }
+
+    @Test
+    fun `counts the stars of all avatars for opening stands`() = runTest {
+        val store = FakeStore()
+        applyRoundResult(store, 1, Avatar.GIRL, 6, game, perfect)
+        assertEquals(Animal.FOX, applyRoundResult(store, 1, Avatar.CAT, 6, game, perfect).standOpened)
+    }
+
+    @Test
+    fun `opens nothing new when challenge mode is off`() = runTest {
+        val store = FakeStore().apply { challengeMode = false }
+        applyRoundResult(store, 1, Avatar.GIRL, 6, game, perfect)
+        assertNull(applyRoundResult(store, 1, Avatar.GIRL, 6, game, perfect).standOpened)
+    }
+
+    @Test
+    fun `opens nothing with a store that does not know challenge mode`() = runTest {
+        assertNull(applyRoundResult(PlainStore(), 1, Avatar.GIRL, 6, game, perfect).standOpened)
     }
 }

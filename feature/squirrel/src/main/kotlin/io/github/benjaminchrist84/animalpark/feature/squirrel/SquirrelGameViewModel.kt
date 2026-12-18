@@ -12,6 +12,7 @@ import io.github.benjaminchrist84.animalpark.core.domain.pick
 import io.github.benjaminchrist84.animalpark.core.i18n.LocalizedStrings
 import io.github.benjaminchrist84.animalpark.core.i18n.medalNameRes
 import io.github.benjaminchrist84.animalpark.core.input.Command
+import io.github.benjaminchrist84.animalpark.core.model.Animal
 import io.github.benjaminchrist84.animalpark.core.model.Profile
 import io.github.benjaminchrist84.animalpark.core.model.RoundResult
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffect
@@ -19,6 +20,7 @@ import io.github.benjaminchrist84.animalpark.core.sound.SoundEffects
 import io.github.benjaminchrist84.animalpark.core.speech.Speech
 import io.github.benjaminchrist84.animalpark.core.speech.awaitAfterSpeech
 import io.github.benjaminchrist84.animalpark.core.ui.messageRes
+import io.github.benjaminchrist84.animalpark.core.ui.resultSpeech
 import io.github.benjaminchrist84.animalpark.feature.squirrel.logic.Board
 import io.github.benjaminchrist84.animalpark.feature.squirrel.logic.OddTask
 import io.github.benjaminchrist84.animalpark.feature.squirrel.logic.PlacingTask
@@ -80,7 +82,7 @@ sealed interface SquirrelUiState {
         val wiggleTick: Int,
     ) : SquirrelUiState
 
-    data class Finished(val message: String, val stars: Int, val medalEarned: Boolean) : SquirrelUiState
+    data class Finished(val message: String, val stars: Int, val medalEarned: Boolean, val newStand: Animal? = null) : SquirrelUiState
 }
 
 /**
@@ -258,8 +260,8 @@ class SquirrelGameViewModel(
         }
         round = null
         board = null
-        _state.value = SquirrelUiState.Finished(message, outcome.stars, outcome.medalEarned)
-        speech.speak(message, language)
+        _state.value = SquirrelUiState.Finished(message, outcome.stars, outcome.medalEarned, outcome.standOpened)
+        speech.speak(strings.resultSpeech(language, message, outcome.standOpened), language)
     }
 
     private fun say(next: SquirrelUiState.Playing, @StringRes line: Int, vararg args: Any) {

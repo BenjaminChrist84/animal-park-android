@@ -90,6 +90,7 @@ fun ParrotGameRoute(onDone: () -> Unit, modifier: Modifier = Modifier, viewModel
             message = current.message,
             stars = current.stars,
             medalEarned = current.medalEarned,
+            newStand = current.newStand,
             onPlayAgain = viewModel::startRound,
             onDone = {
                 viewModel.quit()

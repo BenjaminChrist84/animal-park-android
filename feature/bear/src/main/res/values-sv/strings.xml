@@ -2,7 +2,7 @@
 <resources>
     <string name="bear_task_three">Du har de röda brickorna. Den som först får tre i rad vinner! Tryck på en kolumn.</string>
     <string name="bear_task_four">Du har de röda brickorna. Den som först får fyra i rad vinner! Tryck på en kolumn.</string>
-    <string name="bear_turn">Nu är det min tur … hmm …</string>
+    <string name="bear_turn">Nu är det min tur … låt mig tänka …</string>
     <string name="bear_yourTurn">Din tur!</string>
     <string name="bear_hint">Akta dig! Jag kan snart vinna.</string>
     <string name="bear_end_win">Du fick en rad! Du vann!</string>

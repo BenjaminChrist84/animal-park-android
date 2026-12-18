@@ -11,12 +11,14 @@ import io.github.benjaminchrist84.animalpark.core.domain.pick
 import io.github.benjaminchrist84.animalpark.core.i18n.LocalizedStrings
 import io.github.benjaminchrist84.animalpark.core.i18n.medalNameRes
 import io.github.benjaminchrist84.animalpark.core.input.Command
+import io.github.benjaminchrist84.animalpark.core.model.Animal
 import io.github.benjaminchrist84.animalpark.core.model.Profile
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffect
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffects
 import io.github.benjaminchrist84.animalpark.core.speech.Speech
 import io.github.benjaminchrist84.animalpark.core.speech.awaitAfterSpeech
 import io.github.benjaminchrist84.animalpark.core.ui.messageRes
+import io.github.benjaminchrist84.animalpark.core.ui.resultSpeech
 import io.github.benjaminchrist84.animalpark.feature.bee.logic.BeePlay
 import io.github.benjaminchrist84.animalpark.feature.bee.logic.BeeSteps
 import io.github.benjaminchrist84.animalpark.feature.bee.logic.BeeTarget
@@ -75,7 +77,7 @@ sealed interface BeeUiState {
         val task: BeeTask get() = play.task
     }
 
-    data class Finished(val message: String, val stars: Int, val medalEarned: Boolean) : BeeUiState
+    data class Finished(val message: String, val stars: Int, val medalEarned: Boolean, val newStand: Animal? = null) : BeeUiState
 }
 
 /**
@@ -271,8 +273,8 @@ class BeeGameViewModel(
             Reward.NONE -> Unit
         }
         this.round = null
-        _state.value = BeeUiState.Finished(message, outcome.stars, outcome.medalEarned)
-        speech.speak(message, language)
+        _state.value = BeeUiState.Finished(message, outcome.stars, outcome.medalEarned, outcome.standOpened)
+        speech.speak(strings.resultSpeech(language, message, outcome.standOpened), language)
     }
 
     /** The prompt with the names behind the ids: objects, pictures and numbers. */

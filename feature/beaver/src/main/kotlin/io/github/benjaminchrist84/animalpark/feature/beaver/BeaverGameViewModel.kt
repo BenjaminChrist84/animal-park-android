@@ -11,11 +11,13 @@ import io.github.benjaminchrist84.animalpark.core.domain.pick
 import io.github.benjaminchrist84.animalpark.core.i18n.LocalizedStrings
 import io.github.benjaminchrist84.animalpark.core.i18n.medalNameRes
 import io.github.benjaminchrist84.animalpark.core.input.Command
+import io.github.benjaminchrist84.animalpark.core.model.Animal
 import io.github.benjaminchrist84.animalpark.core.model.Profile
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffect
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffects
 import io.github.benjaminchrist84.animalpark.core.speech.Speech
 import io.github.benjaminchrist84.animalpark.core.speech.awaitAfterSpeech
+import io.github.benjaminchrist84.animalpark.core.ui.resultSpeech
 import io.github.benjaminchrist84.animalpark.feature.beaver.logic.BeaverClosing
 import io.github.benjaminchrist84.animalpark.feature.beaver.logic.BeaverSteps
 import io.github.benjaminchrist84.animalpark.feature.beaver.logic.BeaverTarget
@@ -83,7 +85,7 @@ sealed interface BeaverUiState {
         val focusRequest: FocusRequest? = null,
     ) : BeaverUiState
 
-    data class Finished(val message: String, val stars: Int, val medalEarned: Boolean) : BeaverUiState
+    data class Finished(val message: String, val stars: Int, val medalEarned: Boolean, val newStand: Animal? = null) : BeaverUiState
 }
 
 /**
@@ -293,8 +295,8 @@ class BeaverGameViewModel(
         }
         this.round = null
         waiting = false
-        _state.value = BeaverUiState.Finished(message, outcome.stars, outcome.medalEarned)
-        speech.speak(message, language)
+        _state.value = BeaverUiState.Finished(message, outcome.stars, outcome.medalEarned, outcome.standOpened)
+        speech.speak(strings.resultSpeech(language, message, outcome.standOpened), language)
     }
 
     /** Stopping in the middle of a round (after the first tap) lowers the step (web `recordStopEarly`). */

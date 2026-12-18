@@ -11,6 +11,7 @@ import io.github.benjaminchrist84.animalpark.core.domain.tasksPerRound
 import io.github.benjaminchrist84.animalpark.core.i18n.LocalizedStrings
 import io.github.benjaminchrist84.animalpark.core.i18n.medalNameRes
 import io.github.benjaminchrist84.animalpark.core.input.Command
+import io.github.benjaminchrist84.animalpark.core.model.Animal
 import io.github.benjaminchrist84.animalpark.core.model.Language
 import io.github.benjaminchrist84.animalpark.core.model.Profile
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffect
@@ -20,6 +21,7 @@ import io.github.benjaminchrist84.animalpark.core.speech.SpeechPart
 import io.github.benjaminchrist84.animalpark.core.speech.awaitAfterSpeech
 import io.github.benjaminchrist84.animalpark.core.ui.AnswerTargets
 import io.github.benjaminchrist84.animalpark.core.ui.messageRes
+import io.github.benjaminchrist84.animalpark.core.ui.resultSpeech
 import io.github.benjaminchrist84.animalpark.feature.parrot.logic.ParrotPrompt
 import io.github.benjaminchrist84.animalpark.feature.parrot.logic.ParrotSteps
 import io.github.benjaminchrist84.animalpark.feature.parrot.logic.ParrotTask
@@ -50,7 +52,7 @@ sealed interface ParrotUiState {
         val feedback: ParrotAnswerFeedback? = null,
     ) : ParrotUiState
 
-    data class Finished(val message: String, val stars: Int, val medalEarned: Boolean) : ParrotUiState
+    data class Finished(val message: String, val stars: Int, val medalEarned: Boolean, val newStand: Animal? = null) : ParrotUiState
 }
 
 /**
@@ -175,8 +177,8 @@ class ParrotGameViewModel(
             Reward.STAR -> sound.play(SoundEffect.STAR)
             Reward.NONE -> Unit
         }
-        _state.value = ParrotUiState.Finished(message, outcome.stars, outcome.medalEarned)
-        speech.speak(message, language)
+        _state.value = ParrotUiState.Finished(message, outcome.stars, outcome.medalEarned, outcome.standOpened)
+        speech.speak(strings.resultSpeech(language, message, outcome.standOpened), language)
     }
 
     private fun promptText(task: ParrotTask): String {

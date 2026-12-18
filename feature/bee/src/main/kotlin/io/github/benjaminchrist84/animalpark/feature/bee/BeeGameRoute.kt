@@ -108,6 +108,7 @@ fun BeeGameRoute(onDone: () -> Unit, modifier: Modifier = Modifier, viewModel: B
             message = current.message,
             stars = current.stars,
             medalEarned = current.medalEarned,
+            newStand = current.newStand,
             onPlayAgain = viewModel::startRound,
             onDone = {
                 viewModel.quit()

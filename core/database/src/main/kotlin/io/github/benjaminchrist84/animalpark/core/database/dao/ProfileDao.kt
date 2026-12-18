@@ -30,6 +30,9 @@ interface ProfileDao {
     @Query("UPDATE profiles SET avatar = :avatar WHERE id = :id")
     suspend fun setAvatar(id: Long, avatar: String)
 
+    @Query("UPDATE profiles SET challenge_mode = :on WHERE id = :id")
+    suspend fun setChallengeMode(id: Long, on: Boolean)
+
     @Query("DELETE FROM profiles WHERE id = :id")
     suspend fun delete(id: Long)
 }

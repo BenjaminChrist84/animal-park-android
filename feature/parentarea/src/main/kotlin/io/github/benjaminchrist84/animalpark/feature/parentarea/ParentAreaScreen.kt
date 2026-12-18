@@ -7,11 +7,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -19,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
@@ -37,8 +40,10 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -71,6 +76,7 @@ fun ParentAreaRoute(onBack: () -> Unit, modifier: Modifier = Modifier, viewModel
         onBack = onBack,
         onChooseProfile = viewModel::chooseProfile,
         onChangeStep = viewModel::changeStep,
+        onChallengeMode = viewModel::setChallengeMode,
         modifier = modifier,
     )
 }
@@ -81,6 +87,9 @@ private val Card = Color(0xFFFFF8EA)
 private val Muted = Color(0xFF5D6072)
 private val MedalGold = Color(0xFF9A6C00)
 private val IconBackground = Color(0xFFFFF1D6)
+private val StandsBackground = Color(0xFFFFF7E6)
+private val ChoiceBackground = Color(0xD9FFFAF0)
+private val ClosedBrown = Color(0xFF8A5A33)
 
 /** Wide enough for "Startstufe nach Alter" and "Stufe 10 von 10", so the buttons never move. */
 private val STEP_TEXT_WIDTH = 150.dp
@@ -96,6 +105,7 @@ internal fun ParentAreaScreen(
     onChooseProfile: (Profile) -> Unit,
     onChangeStep: (AnimalOverview, Int) -> Unit,
     modifier: Modifier = Modifier,
+    onChallengeMode: (Boolean) -> Unit = {},
 ) {
     val compact = isCompactWidth() || isCompactHeight()
     Column(
@@ -123,7 +133,7 @@ internal fun ParentAreaScreen(
             if (state.profiles.size > 1) {
                 item(key = "tabs") { ProfileTabs(state.profiles, state.profile, onChooseProfile) }
             }
-            item(key = "child") { ChildHeader(state) }
+            item(key = "child") { ChildHeader(state, onChallengeMode) }
             items(state.overview.animals, key = { it.animal.id }) { row ->
                 AnimalRow(row, state, onChangeStep)
             }
@@ -216,7 +226,7 @@ private fun AvatarBadge(profile: Profile, size: Int) {
 
 /** The child: name, age, when it last played, and what belongs to whom. */
 @Composable
-private fun ChildHeader(state: ParentAreaUiState) {
+private fun ChildHeader(state: ParentAreaUiState, onChallengeMode: (Boolean) -> Unit) {
     Panel {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             AvatarBadge(state.profile, size = 64)
@@ -236,12 +246,88 @@ private fun ChildHeader(state: ParentAreaUiState) {
                 )
             }
         }
+        StandsChoice(state.stands, onChallengeMode)
         Text(
             stringResource(R.string.parents_hint, stringResource(state.profile.avatar.labelRes)),
             modifier = Modifier.padding(top = 12.dp),
             style = MaterialTheme.typography.bodyMedium,
             color = Muted,
         )
+    }
+}
+
+/**
+ * Challenge mode (web `parents-stands`): do the stands open one by one or are all open? With the mode on, how many
+ * are open; below, what the mode does.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun StandsChoice(stands: ParentStands, onChallengeMode: (Boolean) -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = StandsBackground,
+        border = BorderStroke(2.dp, WoodLight),
+        modifier = Modifier
+            .padding(top = 16.dp)
+            .fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+            Text(
+                stringResource(R.string.parents_standsTitle),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .padding(bottom = 8.dp)
+                    .semantics { heading() },
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                StandsChoiceButton(stringResource(R.string.parents_standsGradual), stands.challengeMode) { onChallengeMode(true) }
+                StandsChoiceButton(stringResource(R.string.parents_standsAll), !stands.challengeMode) { onChallengeMode(false) }
+            }
+            if (stands.challengeMode) {
+                Text(
+                    stringResource(R.string.parents_standsOpen, stands.open, stands.total),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(top = 10.dp),
+                )
+            }
+            Text(
+                stringResource(R.string.parents_standsHint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = Muted,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        }
+    }
+}
+
+/** One choice of [StandsChoice]: the chosen one is filled, framed in wood and ticked. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FlowRowScope.StandsChoiceButton(text: String, selected: Boolean, onClick: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = if (selected) Card else ChoiceBackground,
+        border = BorderStroke(3.dp, if (selected) Wood else Wood.copy(alpha = 0.35f)),
+        shadowElevation = if (selected) 2.dp else 0.dp,
+        modifier = Modifier
+            .weight(1f)
+            .widthIn(min = 220.dp)
+            .heightIn(min = 48.dp)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = { if (!selected) onClick() }),
+    ) {
+        Box(Modifier.padding(horizontal = 14.dp, vertical = 6.dp), contentAlignment = Alignment.CenterStart) {
+            Text(
+                (if (selected) "✓ " else "") + text,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            )
+        }
     }
 }
 
@@ -296,7 +382,7 @@ private fun AnimalText(row: AnimalOverview, name: String, state: ParentAreaUiSta
             style = MaterialTheme.typography.bodyMedium,
             color = Muted,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             val starsLabel = pluralStringResource(R.plurals.parents_starsLabel, row.stars, row.stars)
             Text(
                 stringResource(R.string.parents_stars, row.stars),
@@ -314,6 +400,15 @@ private fun AnimalText(row: AnimalOverview, name: String, state: ParentAreaUiSta
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (row.animal in state.stands.closed) {
+                Text(
+                    stringResource(R.string.parents_standClosed),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = ClosedBrown,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }

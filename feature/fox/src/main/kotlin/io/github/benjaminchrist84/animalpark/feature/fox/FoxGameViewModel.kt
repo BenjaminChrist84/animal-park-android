@@ -12,6 +12,7 @@ import io.github.benjaminchrist84.animalpark.core.i18n.LocalizedStrings
 import io.github.benjaminchrist84.animalpark.core.i18n.R
 import io.github.benjaminchrist84.animalpark.core.i18n.medalNameRes
 import io.github.benjaminchrist84.animalpark.core.input.Command
+import io.github.benjaminchrist84.animalpark.core.model.Animal
 import io.github.benjaminchrist84.animalpark.core.model.Profile
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffect
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffects
@@ -19,6 +20,7 @@ import io.github.benjaminchrist84.animalpark.core.speech.Speech
 import io.github.benjaminchrist84.animalpark.core.speech.awaitAfterSpeech
 import io.github.benjaminchrist84.animalpark.core.ui.AnswerTargets
 import io.github.benjaminchrist84.animalpark.core.ui.messageRes
+import io.github.benjaminchrist84.animalpark.core.ui.resultSpeech
 import io.github.benjaminchrist84.animalpark.feature.fox.logic.FoxPrompt
 import io.github.benjaminchrist84.animalpark.feature.fox.logic.FoxSteps
 import io.github.benjaminchrist84.animalpark.feature.fox.logic.FoxTask
@@ -47,7 +49,7 @@ sealed interface FoxUiState {
         val feedback: Feedback?,
     ) : FoxUiState
 
-    data class Finished(val message: String, val stars: Int, val medalEarned: Boolean) : FoxUiState
+    data class Finished(val message: String, val stars: Int, val medalEarned: Boolean, val newStand: Animal? = null) : FoxUiState
 }
 
 /** The fox's maths quiz (docs/spec/fox.md) on top of the shared [Round] and [applyRoundResult]. */
@@ -136,8 +138,8 @@ class FoxGameViewModel(
             Reward.STAR -> sound.play(SoundEffect.STAR)
             Reward.NONE -> Unit
         }
-        _state.value = FoxUiState.Finished(message, outcome.stars, outcome.medalEarned)
-        speech.speak(message, language)
+        _state.value = FoxUiState.Finished(message, outcome.stars, outcome.medalEarned, outcome.standOpened)
+        speech.speak(strings.resultSpeech(language, message, outcome.standOpened), language)
     }
 
     private fun promptText(task: FoxTask): String {

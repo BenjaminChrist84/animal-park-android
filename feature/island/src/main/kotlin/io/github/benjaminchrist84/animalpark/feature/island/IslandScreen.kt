@@ -1,5 +1,13 @@
 package io.github.benjaminchrist84.animalpark.feature.island
 
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,6 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -31,19 +40,27 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -55,6 +72,7 @@ import io.github.benjaminchrist84.animalpark.core.designsystem.flag
 import io.github.benjaminchrist84.animalpark.core.designsystem.theme.Dimens
 import io.github.benjaminchrist84.animalpark.core.designsystem.theme.isCompactHeight
 import io.github.benjaminchrist84.animalpark.core.designsystem.theme.isCompactWidth
+import io.github.benjaminchrist84.animalpark.core.domain.NextStand
 import io.github.benjaminchrist84.animalpark.core.i18n.R
 import io.github.benjaminchrist84.animalpark.core.i18n.nameRes
 import io.github.benjaminchrist84.animalpark.core.input.BackCommandHandler
@@ -106,6 +124,10 @@ fun IslandRoute(
             onGroundTap = { viewModel.onCommand(Command.Select(GroundTargets.of(it))) },
             onWalkFinish = viewModel::onWalkFinished,
             coveredTop = hudBottom,
+            openStands = current.openStands,
+            celebrate = current.celebrate,
+            onCelebrationStart = viewModel::onCelebrated,
+            onFirework = viewModel::onFirework,
             modifier = Modifier
                 .fillMaxSize()
                 .semantics {
@@ -124,6 +146,7 @@ fun IslandRoute(
             onToggleLanguage = viewModel::toggleLanguage,
             onToggleMute = viewModel::toggleMute,
             onSwitchProfile = onSwitchProfile,
+            onSpeakNextStand = viewModel::speakNextStand,
             modifier = Modifier
                 .safeDrawingPadding()
                 .padding(Dimens.Spacing)
@@ -142,20 +165,40 @@ fun IslandRoute(
 }
 
 @Composable
-private fun Hud(
+internal fun Hud(
     state: IslandUiState,
     onOpenMedals: () -> Unit,
     onToggleLanguage: () -> Unit,
     onToggleMute: () -> Unit,
     onSwitchProfile: () -> Unit,
+    onSpeakNextStand: () -> Unit,
     modifier: Modifier = Modifier,
+) {
+    val compact = isCompactWidth()
+    val next = state.nextStand
+    // Phones: the next stand goes below the profile card, so the name keeps its room.
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Dimens.SmallSpacing)) {
+        HudRow(state, onOpenMedals, onToggleLanguage, onToggleMute, onSwitchProfile, if (compact) null else next, onSpeakNextStand)
+        if (compact && next != null) NextStandButton(next, onSpeakNextStand)
+    }
+}
+
+@Composable
+private fun HudRow(
+    state: IslandUiState,
+    onOpenMedals: () -> Unit,
+    onToggleLanguage: () -> Unit,
+    onToggleMute: () -> Unit,
+    onSwitchProfile: () -> Unit,
+    next: NextStand?,
+    onSpeakNextStand: () -> Unit,
 ) {
     // The profile card gives way (the name is shortened) so the buttons always fit, also on small phones.
     // On compact widths the round buttons shrink to 48dp so the name stays readable.
     val compact = isCompactWidth()
     val buttonSize = if (compact) 48.dp else Dimens.MinTouchTarget
     Row(
-        modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -175,6 +218,9 @@ private fun Hud(
                 state.wornMedal?.let { Text("🏅${it.emoji}", fontSize = if (compact) 22.sp else 28.sp) }
             }
         }
+        next?.let {
+            Box(Modifier.weight(1f).padding(start = Dimens.SmallSpacing)) { NextStandButton(it, onSpeakNextStand) }
+        }
         val gap = if (compact) 4.dp else Dimens.SmallSpacing
         Row(Modifier.padding(start = gap), horizontalArrangement = Arrangement.spacedBy(gap)) {
             val other = if (state.profile.language == Language.DE) Language.SV else Language.DE
@@ -186,6 +232,36 @@ private fun Hud(
                 onClick = onToggleMute,
             )
             HudButton(label = stringResource(R.string.hud_switchProfile), symbol = "👥", size = buttonSize, onClick = onSwitchProfile)
+        }
+    }
+}
+
+/**
+ * Challenge mode: the animal whose stand opens next and the stars still missing ("noch 2 ⭐"); a tap reads it out
+ * ("Sammle noch 2 Sterne, dann wacht der Fuchs auf!", web `hud-next-stand`).
+ */
+@Composable
+private fun NextStandButton(next: NextStand, onClick: () -> Unit) {
+    val text = stringResource(R.string.hud_nextStand, next.stars)
+    val label = stringResource(next.animal.nameRes) + ": " + text
+    Card(
+        onClick = onClick,
+        modifier = Modifier
+            .defaultMinSize(minHeight = Dimens.MinTouchTarget)
+            .clearAndSetSemantics {
+                contentDescription = label
+                role = Role.Button
+            },
+    ) {
+        Row(
+            Modifier
+                .defaultMinSize(minHeight = Dimens.MinTouchTarget)
+                .padding(horizontal = 14.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(next.animal.emoji, fontSize = 24.sp)
+            Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, maxLines = 1)
         }
     }
 }
@@ -211,46 +287,101 @@ private fun HudButton(label: String, symbol: String, size: Dp, onClick: () -> Un
  */
 @Composable
 private fun StandDialogView(dialog: StandDialog, onPlay: () -> Unit, onHearAgain: () -> Unit, onBye: () -> Unit) {
-    val compactHeight = isCompactHeight()
     Dialog(onDismissRequest = onBye, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(
-            shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 6.dp,
+        StandDialogContent(dialog, onPlay, onHearAgain, onBye)
+    }
+}
+
+/** The card of the stand dialog. */
+@Composable
+internal fun StandDialogContent(dialog: StandDialog, onPlay: () -> Unit, onHearAgain: () -> Unit, onBye: () -> Unit) {
+    val compactHeight = isCompactHeight()
+    Surface(
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        tonalElevation = 6.dp,
+        modifier = Modifier
+            .safeDrawingPadding()
+            .padding(Dimens.Spacing)
+            .widthIn(max = 560.dp),
+    ) {
+        Column(
             modifier = Modifier
-                .safeDrawingPadding()
-                .padding(Dimens.Spacing)
-                .widthIn(max = 560.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(if (compactHeight) Dimens.Spacing else Dimens.ScreenPadding),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Dimens.Spacing),
         ) {
-            Column(
-                modifier = Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(if (compactHeight) Dimens.Spacing else Dimens.ScreenPadding),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Dimens.Spacing),
-            ) {
-                val greeting = @Composable { modifier: Modifier ->
-                    Text(dialog.text, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = modifier)
+            val greeting = @Composable { modifier: Modifier ->
+                Text(dialog.text, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = modifier)
+            }
+            if (compactHeight) {
+                // Phones in landscape: the animal beside its greeting saves height.
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Spacing)) {
+                    DialogAnimal(dialog.animal, dialog.sleeping, 44.sp)
+                    greeting(Modifier.weight(1f, fill = false))
                 }
-                if (compactHeight) {
-                    // Phones in landscape: the animal beside its greeting saves height.
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Spacing)) {
-                        Text(dialog.animal.emoji, fontSize = 44.sp)
-                        greeting(Modifier.weight(1f, fill = false))
-                    }
-                } else {
-                    Text(dialog.animal.emoji, fontSize = 56.sp)
-                    greeting(Modifier)
-                }
-                if (dialog.hasMiniGame) {
-                    BigButton(text = stringResource(R.string.stand_play), onClick = onPlay, modifier = Modifier.fillMaxWidth())
-                }
+            } else {
+                DialogAnimal(dialog.animal, dialog.sleeping, 56.sp)
+                greeting(Modifier)
+            }
+            if (dialog.hasMiniGame) {
+                BigButton(text = stringResource(R.string.stand_play), onClick = onPlay, modifier = Modifier.fillMaxWidth())
+                SecondaryButtons(
+                    first = { DialogButton(stringResource(R.string.stand_repeat), onHearAgain) },
+                    second = { DialogButton(stringResource(R.string.stand_bye), onBye) },
+                )
+            } else if (dialog.sleeping) {
+                // A closed stand has no "Play": "Bye" is the main button (web: `onPlay` null).
+                BigButton(text = stringResource(R.string.stand_bye), onClick = onBye, modifier = Modifier.fillMaxWidth())
+                DialogButton(stringResource(R.string.stand_repeat), onHearAgain)
+            } else {
                 SecondaryButtons(
                     first = { DialogButton(stringResource(R.string.stand_repeat), onHearAgain) },
                     second = { DialogButton(stringResource(R.string.stand_bye), onBye) },
                 )
             }
         }
+    }
+}
+
+/** The animal of the stand dialog; at a closed stand it sleeps: paler, with a "z z z" floating up and down. */
+@Composable
+private fun DialogAnimal(animal: Animal, sleeping: Boolean, size: TextUnit) {
+    if (!sleeping) {
+        Text(animal.emoji, fontSize = size)
+        return
+    }
+    val float by rememberInfiniteTransition(label = "zzz").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1_200, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "float",
+    )
+    Box {
+        Text(
+            animal.emoji,
+            fontSize = size,
+            modifier = Modifier.graphicsLayer {
+                renderEffect = android.graphics.RenderEffect
+                    .createColorFilterEffect(ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0.7f) }))
+                    .asComposeRenderEffect()
+            },
+        )
+        Text(
+            "z z z",
+            fontSize = 18.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = Color(0xFF3D5A9E),
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .offset(x = 14.dp, y = (-4).dp)
+                .graphicsLayer {
+                    translationY = (4f - 10f * float) * density
+                    alpha = 0.5f + 0.5f * float
+                }
+                .clearAndSetSemantics { },
+        )
     }
 }
 

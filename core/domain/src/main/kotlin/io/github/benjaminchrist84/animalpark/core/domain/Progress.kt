@@ -31,6 +31,18 @@ interface ProgressStore {
      * web (`store.markPlayed?.()`): test doubles may leave it out; the app's repository stores it.
      */
     suspend fun markPlayed(profileId: Long, animal: Animal) = Unit
+
+    /**
+     * The stars of all the profile's avatars and all animals together: they open the stands in challenge mode
+     * (ADR 0002, addendum). Optional like on the web (`store.getTotalStars?.()`): test doubles may leave it out.
+     */
+    suspend fun totalStars(profileId: Long): Int = 0
+
+    /**
+     * Whether challenge mode is on for the profile (GLOSSARY.md). Optional like on the web
+     * (`store.isChallengeMode?.()`): test doubles that leave it out open no stands.
+     */
+    suspend fun isChallengeMode(profileId: Long): Boolean = false
 }
 
 /** The encouragement message picked by the number of mistakes. */
@@ -48,6 +60,8 @@ data class RoundOutcome(
     val starEarned: Boolean,
     val medalEarned: Boolean,
     val encouragement: Encouragement,
+    /** In challenge mode, the stand that the star of this round just opened, else `null`. */
+    val standOpened: Animal? = null,
 ) {
     val reward: Reward
         get() = when {
@@ -80,7 +94,8 @@ fun isMedalEarned(starsBefore: Int, stars: Int): Boolean = starsBefore == MEDAL_
 
 /**
  * Applies a finished round to the stored progress (core-rules.md, "Applying a finished round"):
- * stores the new step, adds a star when earned, wears a newly earned medal and remembers when the animal was played.
+ * stores the new step, adds a star when earned, wears a newly earned medal, remembers when the animal was played and,
+ * in challenge mode, names the stand the star opened.
  */
 suspend fun applyRoundResult(
     store: ProgressStore,
@@ -94,12 +109,19 @@ suspend fun applyRoundResult(
     val previousStep = store.step(profileId, animal) ?: game.startStepForAge(age)
     val starsBefore = store.stars(profileId, avatar, animal)
     val starEarned = result.star ?: result.completed
+    val totalBefore = store.totalStars(profileId)
     val stars = if (starEarned) store.addStar(profileId, avatar, animal) else starsBefore
     val step = nextStep(previousStep, result, game.minStep, game.maxStep)
     store.setStep(profileId, animal, step)
     store.markPlayed(profileId, animal)
     val medalEarned = isMedalEarned(starsBefore, stars)
     if (medalEarned) store.wearMedal(profileId, avatar, animal)
+    // In challenge mode a star may open the next stand (GLOSSARY.md).
+    val standOpened = if (starEarned && store.isChallengeMode(profileId)) {
+        Stands.openedBy(totalBefore, store.totalStars(profileId))
+    } else {
+        null
+    }
     return RoundOutcome(
         previousStep = previousStep,
         step = step,
@@ -108,5 +130,6 @@ suspend fun applyRoundResult(
         starEarned = starEarned,
         medalEarned = medalEarned,
         encouragement = encouragementFor(result.mistakes, result.total),
+        standOpened = standOpened,
     )
 }

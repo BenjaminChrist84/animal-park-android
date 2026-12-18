@@ -32,7 +32,7 @@ internal class AndroidSoundEffects(private val dataStore: DataStore<Preferences>
     override fun play(effect: SoundEffect) {
         if (muted.value) return
         scope.launch {
-            val samples = pcm.getOrPut(effect) { ToneSynth.render(ToneSynth.melody(effect)) }
+            val samples = pcm.getOrPut(effect) { ToneSynth.pcm(effect) }
             val track = playSamples(samples)
             delay(samples.size * 1000L / ToneSynth.SAMPLE_RATE + RELEASE_GRACE_MS)
             releaseIfCurrent(track)

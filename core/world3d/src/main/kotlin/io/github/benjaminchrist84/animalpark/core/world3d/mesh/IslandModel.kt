@@ -63,7 +63,7 @@ object IslandModel {
         Animal.DOG,
     )
 
-    /** Animals whose placeholder is a node of its own ([placeholderNode]), to be hidden when the model is there. */
+    /** Animals whose placeholder ([placeholderNode]) is hidden once their model is there. */
     val cubePetAnimals: Set<Animal> = setOf(Animal.ELEPHANT, Animal.PARROT, Animal.BEAVER, Animal.PENGUIN, Animal.DOG)
 
     fun placeholderNode(animal: Animal) = "placeholder-${animal.id}"
@@ -143,7 +143,6 @@ object IslandModel {
             val stripe = m[stripeColors[stand.animal] ?: roofColors.getValue(stand.animal)]
             val parts = stall(m, roof, stripe).toMutableList()
             val animal = stand.animal
-            if (animal in placeholderAnimals && animal !in cubePetAnimals) parts += placeholder(animal, m)
             val decor = StandDecor.build(animal)
             if (decor != null) parts += decor.parts.build(m::get, pictures)
             if (animal == Animal.SQUIRREL || animal in cubePetAnimals) parts += step(m)
@@ -153,7 +152,8 @@ object IslandModel {
                 translation = Vec3.onGround(stand.position),
                 yaw = stand.rotationY,
             )
-            if (animal in cubePetAnimals) {
+            // Every simple figure is a node of its own: it nods while its stand is closed (ClosedStand).
+            if (animal in placeholderAnimals) {
                 glb.node(placeholderNode(animal), glb.mesh(placeholderNode(animal), placeholder(animal, m)), Affine.IDENTITY, standNode)
             }
             val moving = buildList {
@@ -165,12 +165,21 @@ object IslandModel {
                     addAll(decor.movers)
                     motions += decor.motion
                 }
+                // The cover, cord, lock and Z letters of a closed stand (challenge mode), hidden while it is open.
+                addAll(ClosedStand.nodes(stand))
             }
             val indices = HashMap<String, Int>()
             for (node in moving) {
                 val parent = node.parent?.let(indices::getValue) ?: standNode
                 indices[node.name] = glb.node(node.name, glb.mesh(node.name, node.parts.build(m::get, pictures)), node.rest, parent)
             }
+        }
+
+        // The sparks of the fireworks for a stand that opens: one shared ball mesh per colour, hidden at first.
+        Fireworks.PALETTE.indices.forEach { c ->
+            val nodes = Fireworks.nodes().filter { it.name.startsWith("spark-$c-") }
+            val ball = glb.mesh("spark-$c", nodes.first().parts.build(m::get, pictures))
+            for (node in nodes) glb.node(node.name, ball, node.rest)
         }
 
         val bench = glb.mesh("bench", bench(m))

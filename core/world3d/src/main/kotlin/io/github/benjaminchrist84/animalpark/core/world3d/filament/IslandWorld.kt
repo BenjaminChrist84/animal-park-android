@@ -28,6 +28,7 @@ import io.github.benjaminchrist84.animalpark.core.model.Animal
 import io.github.benjaminchrist84.animalpark.core.model.Avatar
 import io.github.benjaminchrist84.animalpark.core.world3d.GroundPoint
 import io.github.benjaminchrist84.animalpark.core.world3d.IslandLayout
+import io.github.benjaminchrist84.animalpark.core.world3d.StandPlacement
 import io.github.benjaminchrist84.animalpark.core.world3d.math.CameraHeading
 import io.github.benjaminchrist84.animalpark.core.world3d.math.CameraRig
 import io.github.benjaminchrist84.animalpark.core.world3d.math.StandGeometry
@@ -35,10 +36,14 @@ import io.github.benjaminchrist84.animalpark.core.world3d.math.Vec3
 import io.github.benjaminchrist84.animalpark.core.world3d.math.Yaw
 import io.github.benjaminchrist84.animalpark.core.world3d.math.plus
 import io.github.benjaminchrist84.animalpark.core.world3d.math.times
+import io.github.benjaminchrist84.animalpark.core.world3d.mesh.Affine
 import io.github.benjaminchrist84.animalpark.core.world3d.mesh.BearColors
+import io.github.benjaminchrist84.animalpark.core.world3d.mesh.ClosedStand
+import io.github.benjaminchrist84.animalpark.core.world3d.mesh.Fireworks
 import io.github.benjaminchrist84.animalpark.core.world3d.mesh.GlbFixes
 import io.github.benjaminchrist84.animalpark.core.world3d.mesh.IslandModel
 import io.github.benjaminchrist84.animalpark.core.world3d.mesh.Motion
+import io.github.benjaminchrist84.animalpark.core.world3d.mesh.StandLock
 import io.github.benjaminchrist84.animalpark.core.world3d.park.IslandPlan
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -71,6 +76,23 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
     private val assetLoader = AssetLoader(engine, materialProvider, EntityManager.get())
     private val resourceLoaders = mutableMapOf<String, ResourceLoader>()
     private val idlers = mutableListOf<Pair<FilamentInstance, Float>>()
+
+    // --- Challenge mode: closed stands and the fireworks when one opens (ClosedStand, Fireworks) ---
+    private val locks: Map<Animal, StandLock> = IslandLayout.stands.associate { it.animal to StandLock() }
+    private val fireworks = Fireworks()
+
+    /** The Kenney model of each stand's animal, placed again with a pose while it sleeps or wakes. */
+    private val standAnimals = HashMap<Animal, StandAnimal>()
+
+    /** The code-built figures (placeholder nodes) that nod while their stand is closed. */
+    private val figureNodes = HashMap<Animal, Int>()
+
+    /** Animals not in their resting pose at the moment, so they are put back once. */
+    private val posed = HashSet<Animal>()
+    private var lastTime = -1.0
+
+    /** Called as each firework rocket goes up, for its sound. */
+    var onFirework: () -> Unit = {}
     private var motions: List<Motion> = emptyList()
     private val movingNodes = HashMap<String, Int>()
     private val matrix = FloatArray(16)
@@ -138,7 +160,10 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
      * plays the avatar's idle or walk animation at [time] seconds.
      */
     fun animate(time: Double, walking: Boolean) {
+        val dt = if (lastTime < 0) 0.0 else (time - lastTime).coerceIn(0.0, 0.1)
+        lastTime = time
         for ((instance, offset) in idlers) animate(instance, IDLE, time + offset)
+        animateStands(dt, time)
         val tm = engine.transformManager
         for (motion in motions) {
             motion.update(time) { name, local ->
@@ -192,6 +217,7 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
             val offset = Yaw.rotate(0.0, StandGeometry.ANIMAL_Z, yaw)
             setTransform(asset, model, stand.position + offset, yaw)
             idlers += asset.instance to stand.angle.toFloat() / 90f
+            standAnimals[stand.animal] = StandAnimal(asset, model, stand.position + offset, yaw, stand.angle.toFloat() / 90f)
             // Like the web's model slots: the code-built stand-in goes once the model is there.
             if (island != null && stand.animal in IslandModel.cubePetAnimals) {
                 val placeholder = island.getFirstEntityByName(IslandModel.placeholderNode(stand.animal))
@@ -199,8 +225,118 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
             }
         }
 
+        if (island != null) {
+            for (animal in IslandModel.placeholderAnimals - IslandModel.cubePetAnimals) {
+                val entity = island.getFirstEntityByName(IslandModel.placeholderNode(animal))
+                if (entity != 0) figureNodes[animal] = entity
+            }
+        }
+
         loadDecoration()
     }
+
+    // --- Challenge mode ------------------------------------------------------------------------------------------
+
+    /**
+     * Shows the stands in [open] open and all others closed (challenge mode). The stands in [celebrate] open with
+     * sparkles, a waking animal and fireworks (also when they are not shown closed yet); all others change at once.
+     */
+    fun setOpenStands(open: Set<Animal>, celebrate: Set<Animal> = emptySet()) {
+        for (stand in IslandLayout.stands) {
+            val lock = locks.getValue(stand.animal)
+            val shouldOpen = stand.animal in open
+            when {
+                shouldOpen && stand.animal in celebrate -> {
+                    if (!lock.closed && !lock.isOpening) lock.setClosed(true)
+                    lock.celebrateOpening(effects(stand))
+                }
+                shouldOpen && lock.isOpening -> Unit
+                lock.closed != !shouldOpen || lock.isOpening -> lock.setClosed(!shouldOpen)
+            }
+        }
+    }
+
+    private fun effects(stand: StandPlacement) = object : StandLock.Effects {
+        private fun world(x: Double, y: Double, z: Double): Vec3 {
+            val p = stand.position + Yaw.rotate(x, z, stand.rotationY)
+            return Vec3(p.x, y, p.z)
+        }
+
+        override fun sparkle() {
+            val right = Yaw.rotate(1.0, 0.0, stand.rotationY)
+            fireworks.sparkle(world(0.0, 2.4, 0.0), Vec3(right.x, 0.0, right.z))
+        }
+
+        override fun fireworks() {
+            val colors = listOf(IslandModel.roofColors.getValue(stand.animal), 0xfff8ec)
+            fireworks.launch(world(0.0, 4.3, -0.8), colors, StandLock.FIREWORKS_DELAY) { onFirework() }
+        }
+    }
+
+    /** Runs the locks, poses the sleeping or waking animals and moves the closed parts and the sparks. */
+    private fun animateStands(dt: Double, time: Double) {
+        val tm = engine.transformManager
+        val set: (String, Affine) -> Unit = { name, local ->
+            val entity = movingNodes[name]
+            if (entity != null) {
+                local.columnMajorInto(matrix)
+                tm.setTransform(tm.getInstance(entity), matrix)
+            }
+        }
+        for (stand in IslandLayout.stands) {
+            val animal = stand.animal
+            val lock = locks.getValue(animal)
+            lock.update(dt, effects(stand))
+            ClosedStand.transforms(animal, lock, time, zLift(stand), set)
+            val pose = lock.pose(time)
+            if (pose.isRest && animal !in posed) continue
+            if (pose.isRest) posed -= animal else posed += animal
+            standAnimals[animal]?.let { placeStandAnimal(it, pose) }
+            figureNodes[animal]?.let { entity ->
+                pose.around(ClosedStand.animalPivot(stand)).columnMajorInto(matrix)
+                tm.setTransform(tm.getInstance(entity), matrix)
+            }
+        }
+        // The idle animation of a sleeping Kenney animal runs in slow motion.
+        for ((animal, standAnimal) in standAnimals) {
+            val lock = locks.getValue(animal)
+            val t = lock.animationTime(dt, time)
+            if (lock.sleep > 0) animate(standAnimal.asset.instance, IDLE, t + standAnimal.offset)
+        }
+        if (fireworks.isActive || sparksShown) {
+            fireworks.update(dt)
+            fireworks.transforms(time, set)
+            sparksShown = fireworks.isActive
+        }
+    }
+
+    private var sparksShown = false
+
+    /** Taller animals dream a little higher (web `createZzz`). */
+    private fun zLift(stand: StandPlacement) = maxOf(0.0, stand.animalHeight - 0.5) * 0.3
+
+    /** Places a stand's Kenney animal like [setTransform], nodding, breathing or hopping by [pose] around its feet. */
+    private fun placeStandAnimal(standAnimal: StandAnimal, pose: ClosedStand.Pose) {
+        val (asset, model, position, yaw) = standAnimal
+        val box = asset.boundingBox
+        val half = box.halfExtent
+        val modelHeight = (2 * half[1]).takeIf { it > 0f } ?: 1f
+        val s = model.height / modelHeight
+        val bottom = box.center[1] - half[1]
+        val world = Affine.translation(position.x, 0.0, position.z) * Affine.rotationY(yaw) *
+            pose.around(Vec3(0.0, model.feet, 0.0)) * Affine.translation(0.0, model.feet - bottom * s, 0.0) * Affine.scale(s, s, s)
+        world.columnMajorInto(matrix)
+        val tm = engine.transformManager
+        tm.setTransform(tm.getInstance(asset.root), matrix)
+    }
+
+    private data class StandAnimal(
+        val asset: FilamentAsset,
+        val model: Model,
+        val position: GroundPoint,
+        val yaw: Double,
+        val offset: Float,
+    )
 
     /** The Nature Kit models of the decoration plan, one instanced asset per model. */
     private fun loadDecoration() {
@@ -233,6 +369,10 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
         val names = mutableSetOf<String>()
         // Collect the names the motions set, by running them once.
         for (motion in motions) motion.update(0.0) { name, _ -> names += name }
+        for (stand in IslandLayout.stands) {
+            ClosedStand.nodes(stand).forEach { names += it.name }
+        }
+        Fireworks.nodes().forEach { names += it.name }
         for (name in names) {
             val entity = island.getFirstEntityByName(name)
             if (entity == 0) {

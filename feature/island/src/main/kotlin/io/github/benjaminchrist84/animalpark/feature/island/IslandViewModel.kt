@@ -5,13 +5,18 @@ import androidx.lifecycle.viewModelScope
 import io.github.benjaminchrist84.animalpark.core.data.ProfileRepository
 import io.github.benjaminchrist84.animalpark.core.data.ProgressRepository
 import io.github.benjaminchrist84.animalpark.core.domain.MiniGameRegistry
+import io.github.benjaminchrist84.animalpark.core.domain.NextStand
+import io.github.benjaminchrist84.animalpark.core.domain.StandProgress
+import io.github.benjaminchrist84.animalpark.core.domain.Stands
 import io.github.benjaminchrist84.animalpark.core.i18n.LocalizedStrings
 import io.github.benjaminchrist84.animalpark.core.i18n.R
+import io.github.benjaminchrist84.animalpark.core.i18n.definiteRes
 import io.github.benjaminchrist84.animalpark.core.i18n.greetingRes
 import io.github.benjaminchrist84.animalpark.core.input.Command
 import io.github.benjaminchrist84.animalpark.core.model.Animal
 import io.github.benjaminchrist84.animalpark.core.model.Language
 import io.github.benjaminchrist84.animalpark.core.model.Profile
+import io.github.benjaminchrist84.animalpark.core.sound.SoundEffect
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffects
 import io.github.benjaminchrist84.animalpark.core.speech.Speech
 import io.github.benjaminchrist84.animalpark.core.world3d.GroundPoint
@@ -29,11 +34,14 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.Locale
 
-/** A stand on the island, with the stars of the current profile and avatar. */
-data class StandItem(val animal: Animal, val hasMiniGame: Boolean, val stars: Int)
+/** A stand on the island, with the stars of the current profile and avatar; [closed] in challenge mode. */
+data class StandItem(val animal: Animal, val hasMiniGame: Boolean, val stars: Int, val closed: Boolean = false)
 
-/** The open stand dialog: the greeting (or "coming soon") that is read aloud. */
-data class StandDialog(val animal: Animal, val text: String, val hasMiniGame: Boolean)
+/**
+ * The open stand dialog: the greeting (or "coming soon") that is read aloud. At a closed stand the animal is
+ * [sleeping], says how many stars are missing, and there is no "Play".
+ */
+data class StandDialog(val animal: Animal, val text: String, val hasMiniGame: Boolean, val sleeping: Boolean = false)
 
 data class IslandUiState(
     val profile: Profile,
@@ -43,6 +51,14 @@ data class IslandUiState(
     val dialog: StandDialog?,
     /** Where the avatar is walking to, or `null` when it stands still. */
     val walkOrder: WalkOrder?,
+    /** Challenge mode: the open stands (all of them when the mode is off). */
+    val openStands: Set<Animal> = Animal.entries.toSet(),
+    /** Stands that a star has just opened: the island opens them with a celebration. */
+    val celebrate: Set<Animal> = emptySet(),
+    /** The next stand to open and the stars still missing, or `null` when all are open. */
+    val nextStand: NextStand? = null,
+    /** The stars of all the profile's avatars, which open the stands. */
+    val totalStars: Int = 0,
 )
 
 /** Target ids of stands in [Command.Select]. */
@@ -94,6 +110,10 @@ class IslandViewModel(
     private val dialog = MutableStateFlow<StandDialog?>(null)
     private val walkOrder = MutableStateFlow<WalkOrder?>(null)
     private var nextOrderId = 1L
+    private val celebrations = StandCelebrations()
+
+    /** Counts the celebrations the island has started, so the state is computed again. */
+    private val celebrated = MutableStateFlow(0)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val state: StateFlow<IslandUiState?> = profiles.activeProfile
@@ -101,22 +121,28 @@ class IslandViewModel(
             if (profile == null) {
                 flowOf(null)
             } else {
-                combine(
+                val progressFlow = combine(
                     progress.observeStars(profile.id, profile.avatar),
                     progress.observeWornMedal(profile.id, profile.avatar),
-                    sound.muted,
-                    dialog,
-                    walkOrder,
-                ) { stars, worn, muted, openDialog, order ->
+                    progress.observeTotalStars(profile.id),
+                    celebrated,
+                ) { stars, worn, total, _ -> Triple(stars, worn, total) }
+                combine(progressFlow, sound.muted, dialog, walkOrder) { (stars, worn, total), muted, openDialog, order ->
+                    val standProgress = StandProgress(profile.challengeMode, total)
+                    val open = Stands.open(standProgress)
                     IslandUiState(
                         profile = profile,
                         wornMedal = worn,
                         muted = muted,
                         stands = IslandLayout.stands.map {
-                            StandItem(it.animal, registry.hasMiniGame(it.animal), stars[it.animal] ?: 0)
+                            StandItem(it.animal, registry.hasMiniGame(it.animal), stars[it.animal] ?: 0, closed = it.animal !in open)
                         },
                         dialog = openDialog,
                         walkOrder = order,
+                        openStands = open,
+                        celebrate = celebrations.pending(profile.id, profile.challengeMode, open),
+                        nextStand = Stands.next(standProgress),
+                        totalStars = total,
                     )
                 }
             }
@@ -145,17 +171,52 @@ class IslandViewModel(
         (order.target as? WalkTarget.Stand)?.let { openStand(it.animal) }
     }
 
+    /**
+     * What the animal says when the avatar arrives (web `standGreeting`): hello, or at a closed stand that it still
+     * sleeps and how many stars are missing.
+     */
     private fun openStand(animal: Animal) {
-        val profile = state.value?.profile ?: return
+        val current = state.value ?: return
+        val profile = current.profile
+        val missing = current.nextStandStars(animal)
         val greeting = animal.greetingRes
         val hasGame = registry.hasMiniGame(animal) && greeting != null
-        val text = if (hasGame) {
-            strings.get(profile.language, greeting!!, profile.name)
-        } else {
-            strings.get(profile.language, R.string.stand_comingSoon)
+        val text = when {
+            missing == 1 -> strings.get(profile.language, R.string.stand_closedOne)
+            missing > 1 -> strings.get(profile.language, R.string.stand_closed, missing)
+            hasGame -> strings.get(profile.language, greeting!!, profile.name)
+            else -> strings.get(profile.language, R.string.stand_comingSoon)
         }
-        dialog.value = StandDialog(animal, text, hasGame)
+        dialog.value = StandDialog(animal, text, hasMiniGame = hasGame && missing == 0, sleeping = missing > 0)
         speech.speak(text, profile.language)
+    }
+
+    private fun IslandUiState.nextStandStars(animal: Animal): Int =
+        Stands.starsMissing(animal, StandProgress(profile.challengeMode, totalStars))
+
+    /** The island has started to open [stands] with a celebration. */
+    fun onCelebrated(stands: Set<Animal>) {
+        celebrations.celebrated(stands)
+        celebrated.value++
+    }
+
+    /** A firework rocket goes up over a stand that has just opened. */
+    fun onFirework() {
+        sound.play(SoundEffect.FIREWORK)
+    }
+
+    /** The HUD's next stand was tapped: "Sammle noch 2 Sterne, dann wacht der Fuchs auf!" (web `onSpeakNext`). */
+    fun speakNextStand() {
+        val current = state.value ?: return
+        val next = current.nextStand ?: return
+        val language = current.profile.language
+        val animal = strings.get(language, next.animal.definiteRes)
+        val text = if (next.stars == 1) {
+            strings.get(language, R.string.hud_nextStandSayOne, animal)
+        } else {
+            strings.get(language, R.string.hud_nextStandSay, next.stars, animal)
+        }
+        speech.speak(text, language)
     }
 
     fun hearAgain() {
@@ -171,7 +232,8 @@ class IslandViewModel(
 
     /** Closes the dialog and returns the animal whose game should start. */
     fun play(): Animal? {
-        val open = dialog.value?.takeIf { it.hasMiniGame } ?: return null
+        // A closed stand has no "Play" (web `playAt`: `if (isClosed(id)) return`).
+        val open = dialog.value?.takeIf { it.hasMiniGame && !it.sleeping } ?: return null
         closeStand()
         return open.animal
     }

@@ -69,6 +69,11 @@ import kotlinx.coroutines.delay
  * @param onStandTap A stand was tapped.
  * @param onGroundTap The ground (grass, beach or jetty) was tapped; walking there, the avatar stops at the nearest
  *   free point if the tapped one is inside an obstacle or beyond the walkable area.
+ * @param openStands Challenge mode: the stands shown open; the others are closed (cover, cord, lock, sleeping
+ *   animal). `null` shows all open.
+ * @param celebrate Stands that just opened: they open with sparkles, a waking animal and fireworks; then
+ *   [onCelebrationStart] is called with them, so the caller can forget them.
+ * @param onFirework A firework rocket goes up (for its sound).
  */
 @Composable
 fun IslandView(
@@ -79,6 +84,10 @@ fun IslandView(
     onWalkFinish: (WalkOrder) -> Unit,
     modifier: Modifier = Modifier,
     coveredTop: Dp = 0.dp,
+    openStands: Set<Animal>? = null,
+    celebrate: Set<Animal> = emptySet(),
+    onCelebrationStart: (Set<Animal>) -> Unit = {},
+    onFirework: () -> Unit = {},
     state: IslandSceneState = rememberIslandSceneState(),
 ) {
     val assets = LocalContext.current.applicationContext.assets
@@ -87,7 +96,8 @@ fun IslandView(
     val shownAt = remember { SystemClock.elapsedRealtime() }
     Box(modifier) {
         world?.let {
-            IslandSurface(it, avatar, walkOrder, onStandTap, onGroundTap, onWalkFinish, coveredTop, state) {
+            val stands = StandsState(openStands, celebrate, onCelebrationStart, onFirework)
+            IslandSurface(it, avatar, walkOrder, onStandTap, onGroundTap, onWalkFinish, coveredTop, stands, state) {
                 drawn = true
                 Log.i(TAG, "Island visible after ${SystemClock.elapsedRealtime() - shownAt} ms")
             }
@@ -107,6 +117,7 @@ private fun IslandSurface(
     onGroundTap: (GroundPoint) -> Unit,
     onWalkFinish: (WalkOrder) -> Unit,
     coveredTop: Dp,
+    stands: StandsState,
     state: IslandSceneState,
     onFirstFrame: () -> Unit,
 ) {
@@ -121,6 +132,13 @@ private fun IslandSurface(
     }
     LaunchedEffect(renderer, avatar) { renderer.setAvatar(avatar) }
     LaunchedEffect(renderer, walkOrder) { walkOrder?.let(renderer::walk) }
+    val celebrated by rememberUpdatedState(stands.onCelebrationStart)
+    val firework by rememberUpdatedState(stands.onFirework)
+    SideEffect { renderer.onFirework = { firework() } }
+    LaunchedEffect(renderer, stands.open, stands.celebrate) {
+        renderer.setOpenStands(stands.open, stands.celebrate)
+        if (stands.celebrate.isNotEmpty()) celebrated(stands.celebrate)
+    }
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(renderer, lifecycle) {
@@ -161,6 +179,14 @@ private fun IslandSurface(
         )
     }
 }
+
+/** What [IslandView] shows of challenge mode, bundled to keep the parameter lists short. */
+private class StandsState(
+    val open: Set<Animal>?,
+    val celebrate: Set<Animal>,
+    val onCelebrationStart: (Set<Animal>) -> Unit,
+    val onFirework: () -> Unit,
+)
 
 /** A tap at ([x], [y]) on the view, with the camera that was shown when the finger touched down. */
 private class Tap(val x: Float, val y: Float, val camera: CameraPose?)

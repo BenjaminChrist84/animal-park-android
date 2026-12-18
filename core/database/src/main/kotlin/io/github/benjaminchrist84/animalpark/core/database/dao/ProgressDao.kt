@@ -33,6 +33,17 @@ interface ProgressDao {
     @Query("SELECT * FROM stars WHERE profile_id = :profileId AND avatar = :avatar")
     fun observeStars(profileId: Long, avatar: String): Flow<List<StarCountEntity>>
 
+    /** The stars of all the profile's avatars and animals together (challenge mode, ADR 0002 addendum). */
+    @Query("SELECT COALESCE(SUM(stars), 0) FROM stars WHERE profile_id = :profileId")
+    suspend fun totalStars(profileId: Long): Int
+
+    @Query("SELECT COALESCE(SUM(stars), 0) FROM stars WHERE profile_id = :profileId")
+    fun observeTotalStars(profileId: Long): Flow<Int>
+
+    /** Whether challenge mode is on; `null` for an unknown profile. */
+    @Query("SELECT challenge_mode FROM profiles WHERE id = :profileId")
+    suspend fun challengeMode(profileId: Long): Boolean?
+
     @Query("INSERT OR IGNORE INTO stars (profile_id, avatar, animal, stars) VALUES (:profileId, :avatar, :animal, 0)")
     suspend fun insertZeroStars(profileId: Long, avatar: String, animal: String)
 

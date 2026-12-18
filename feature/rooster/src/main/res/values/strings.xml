@@ -11,7 +11,7 @@
     <string name="rooster_day_before">%1$s! Und was mache ich davor?</string>
     <string name="rooster_day_earlier">Was mache ich früher am Tag?</string>
     <string name="rooster_day_later">Was mache ich später am Tag?</string>
-    <string name="rooster_day_notYet">Hmm, das ist noch nicht dran. Was kommt vorher?</string>
+    <string name="rooster_day_notYet">Oh, das ist noch nicht dran. Was kommt vorher?</string>
     <string name="rooster_activity_wakeUp">Aufwachen</string>
     <string name="rooster_activity_breakfast">Frühstück</string>
     <string name="rooster_activity_kindergarten">Kindergarten</string>
