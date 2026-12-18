@@ -12,14 +12,17 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
@@ -42,6 +45,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -61,12 +65,14 @@ import io.github.benjaminchrist84.animalpark.core.ui.RoundResultScreen
 import io.github.benjaminchrist84.animalpark.feature.penguin.logic.Arrow
 import io.github.benjaminchrist84.animalpark.feature.penguin.logic.PenguinSteps
 import io.github.benjaminchrist84.animalpark.feature.penguin.logic.Thing
+import io.github.benjaminchrist84.animalpark.feature.penguin.ui.BoardColumn
 import io.github.benjaminchrist84.animalpark.feature.penguin.ui.CardFace
 import io.github.benjaminchrist84.animalpark.feature.penguin.ui.CardTray
 import io.github.benjaminchrist84.animalpark.feature.penguin.ui.Controls
 import io.github.benjaminchrist84.animalpark.feature.penguin.ui.Ice
 import io.github.benjaminchrist84.animalpark.feature.penguin.ui.IcyBackground
 import io.github.benjaminchrist84.animalpark.feature.penguin.ui.Ink
+import io.github.benjaminchrist84.animalpark.feature.penguin.ui.MinFloe
 import io.github.benjaminchrist84.animalpark.feature.penguin.ui.Pond
 import io.github.benjaminchrist84.animalpark.feature.penguin.ui.ScreenFocus
 import io.github.benjaminchrist84.animalpark.feature.penguin.ui.Sparks
@@ -75,6 +81,7 @@ import io.github.benjaminchrist84.animalpark.feature.penguin.ui.WhereSceneView
 import io.github.benjaminchrist84.animalpark.feature.penguin.ui.cheerAndWiggle
 import io.github.benjaminchrist84.animalpark.feature.penguin.ui.dropShadow
 import io.github.benjaminchrist84.animalpark.feature.penguin.ui.floeSize
+import io.github.benjaminchrist84.animalpark.feature.penguin.ui.pondHeight
 import io.github.benjaminchrist84.animalpark.feature.penguin.ui.sceneCell
 import org.koin.compose.viewmodel.koinViewModel
 import io.github.benjaminchrist84.animalpark.core.i18n.R as CoreR
@@ -199,35 +206,75 @@ private fun PortraitLayout(parts: Parts, large: Boolean) {
             .padding(horizontal = 16.dp, vertical = if (large) 20.dp else 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Header(parts, Modifier.widthIn(max = 980.dp).fillMaxWidth())
+        val stage = playing.stage
+        // On a phone the path needs every bit of height for the pond: the cheering penguin moves up into the header,
+        // go stands beside the pond (where the width is to spare) and the arrows share one row with ⌫.
+        val compactPath = !large && stage is PenguinStage.Path
+        Header(parts, Modifier.widthIn(max = 980.dp).fillMaxWidth(), cheer = compactPath)
         Card(
             large,
             Modifier
-                .padding(top = 10.dp)
+                .padding(top = if (large) 10.dp else 8.dp)
                 .weight(1f)
                 .widthIn(max = 980.dp)
                 .fillMaxWidth(),
         ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(if (large) 14.dp else 10.dp),
-            ) {
-                PromptRow(parts, guide = true, Modifier.fillMaxWidth())
-                when (val stage = playing.stage) {
-                    is PenguinStage.Where -> BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            when (stage) {
+                is PenguinStage.Where -> Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(if (large) 14.dp else 10.dp),
+                ) {
+                    PromptRow(parts, guide = true, Modifier.fillMaxWidth())
+                    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         Scene(parts, stage, maxWidth, maxHeight)
                     }
-                    is PenguinStage.Path -> {
-                        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            Pond(stage, floeSize(stage.level, maxWidth, maxHeight, if (large) 120.dp else 96.dp), parts.onBurstOrigin)
-                        }
-                        Tray(parts, stage, Modifier.fillMaxWidth())
-                        PathControls(parts, stage, Modifier.fillMaxWidth())
-                    }
+                    Feedback(parts, Modifier.fillMaxWidth())
                 }
-                Feedback(parts, Modifier.fillMaxWidth())
+                is PenguinStage.Path -> BoardColumn(
+                    gap = if (large) 14.dp else 8.dp,
+                    minBoard = pondHeight(stage.level, MinFloe),
+                    modifier = Modifier.fillMaxSize(),
+                    top = {
+                        PromptRow(
+                            parts,
+                            guide = !compactPath,
+                            Modifier.fillMaxWidth(),
+                            maxFontScale = if (compactPath) PHONE_PATH_FONT_SCALE else null,
+                        )
+                    },
+                    board = { if (compactPath) PondWithGo(parts, stage) else PondArea(parts, stage) },
+                    bottom = {
+                        Tray(parts, stage, Modifier.fillMaxWidth())
+                        PathControls(parts, stage, Modifier.fillMaxWidth(), showGo = !compactPath)
+                        val feedbackScale = if (compactPath) PHONE_PATH_FONT_SCALE else null
+                        Feedback(parts, Modifier.fillMaxWidth(), maxFontScale = feedbackScale)
+                    },
+                )
             }
         }
+    }
+}
+
+/** The pond with go beside it, both centred in the space they are given; the floes are as large as fit. */
+@Composable
+private fun PondWithGo(parts: Parts, stage: PenguinStage.Path) {
+    Row(
+        Modifier.fillMaxSize(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BoxWithConstraints(Modifier.weight(1f, fill = false)) {
+            Pond(stage, floeSize(stage.level, maxWidth, maxHeight, 96.dp), parts.onBurstOrigin)
+        }
+        PathControls(parts, stage, showArrows = false)
+    }
+}
+
+/** The pond centred in the space it is given, with floes as large as fit. */
+@Composable
+private fun PondArea(parts: Parts, stage: PenguinStage.Path, modifier: Modifier = Modifier) {
+    BoxWithConstraints(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Pond(stage, floeSize(stage.level, maxWidth, maxHeight, if (parts.large) 120.dp else 96.dp), parts.onBurstOrigin)
     }
 }
 
@@ -276,8 +323,10 @@ private fun LandscapeWhere(parts: Parts, stage: PenguinStage.Where, large: Boole
 }
 
 /**
- * "Lay a path" across: the header and the prompt share the top row; below, the pond on the left and the cards, buttons
- * and feedback on the right.
+ * "Lay a path" across. Tablets: the header and the prompt share the top row; below, the pond on the left and the
+ * cards, buttons and feedback on the right. Phones are too low for all of that beside the pond: the prompt gets the
+ * top row almost to itself, the progress and go sit under the pond, and the right side (cards, arrows, ⌫, feedback)
+ * scrolls if a large font still does not fit.
  */
 @Composable
 private fun LandscapePath(parts: Parts, stage: PenguinStage.Path, large: Boolean, gap: Dp) {
@@ -289,27 +338,44 @@ private fun LandscapePath(parts: Parts, stage: PenguinStage.Path, large: Boolean
                 fontSize = if (large) 40.sp else 30.sp,
                 modifier = Modifier.cheerAndWiggle(playing.cheerTick, playing.wiggleTick),
             )
-            Progress(parts)
+            if (large) Progress(parts)
             Card(large, Modifier.weight(1f), compact = !large) {
-                PromptRow(parts, guide = false, Modifier.fillMaxWidth())
+                PromptRow(parts, guide = false, Modifier.fillMaxWidth(), maxFontScale = if (large) null else PHONE_PATH_FONT_SCALE)
             }
             Quit(parts)
         }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-            val side = if (large) (maxWidth * 0.36f).coerceIn(360.dp, 460.dp) else minOf(380.dp, maxWidth * 0.55f)
+            val side = if (large) (maxWidth * 0.36f).coerceIn(360.dp, 460.dp) else minOf(320.dp, maxWidth * 0.55f)
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                BoxWithConstraints(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                    Pond(stage, floeSize(stage.level, maxWidth, maxHeight, if (large) 120.dp else 96.dp), parts.onBurstOrigin)
+                if (large) {
+                    PondArea(parts, stage, Modifier.weight(1f))
+                } else {
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(gap),
+                    ) {
+                        PondArea(parts, stage, Modifier.weight(1f))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Box(Modifier.weight(1f, fill = false)) { Progress(parts) }
+                            PathControls(parts, stage, showArrows = false)
+                        }
+                    }
                 }
                 Card(large, Modifier.width(side).fillMaxHeight(), compact = !large) {
-                    Column(
-                        Modifier.fillMaxSize(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(if (large) 16.dp else 8.dp, Alignment.CenterVertically),
-                    ) {
-                        Tray(parts, stage, Modifier.fillMaxWidth())
-                        PathControls(parts, stage, Modifier.fillMaxWidth())
-                        Feedback(parts, Modifier.fillMaxWidth())
+                    BoxWithConstraints(Modifier.fillMaxSize()) {
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .verticalScroll(rememberScrollState())
+                                .heightIn(min = maxHeight),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(if (large) 16.dp else 6.dp, Alignment.CenterVertically),
+                        ) {
+                            Tray(parts, stage, Modifier.fillMaxWidth())
+                            PathControls(parts, stage, Modifier.fillMaxWidth(), showGo = large)
+                            Feedback(parts, Modifier.fillMaxWidth(), maxFontScale = if (large) null else PHONE_PATH_FONT_SCALE)
+                        }
                     }
                 }
             }
@@ -342,9 +408,13 @@ private fun Card(large: Boolean, modifier: Modifier = Modifier, compact: Boolean
 }
 
 @Composable
-private fun Header(parts: Parts, modifier: Modifier = Modifier) {
+private fun Header(parts: Parts, modifier: Modifier = Modifier, cheer: Boolean = false) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(Animal.PENGUIN.emoji, fontSize = if (parts.large) 40.sp else 32.sp)
+        Text(
+            Animal.PENGUIN.emoji,
+            fontSize = if (parts.large) 40.sp else 32.sp,
+            modifier = if (cheer) Modifier.cheerAndWiggle(parts.playing.cheerTick, parts.playing.wiggleTick) else Modifier,
+        )
         Box(Modifier.weight(1f)) { Progress(parts) }
         Quit(parts)
     }
@@ -358,7 +428,7 @@ private fun Progress(parts: Parts) {
         color = Ink,
         maxLines = 1,
         softWrap = false,
-        autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = if (parts.large) 20.sp else 17.sp),
+        autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = if (parts.large) 20.sp else 17.sp),
     )
 }
 
@@ -373,11 +443,25 @@ private fun Quit(parts: Parts) {
     }
 }
 
+/**
+ * On a phone the path needs its height for the pond and the arrows: there the prompt and the feedback grow with the
+ * font scale only up to this.
+ */
+private const val PHONE_PATH_FONT_SCALE = 1.3f
+
+/** The factor that keeps text from growing beyond [maxFontScale] (`null`: no limit). */
+@Composable
+private fun fontShrink(maxFontScale: Float?): Float {
+    val fontScale = LocalDensity.current.fontScale
+    return if (maxFontScale != null && fontScale > maxFontScale) maxFontScale / fontScale else 1f
+}
+
 /** The guide penguin, the prompt and the button to hear it again (web `.pg-prompt`). */
 @Composable
-private fun PromptRow(parts: Parts, guide: Boolean, modifier: Modifier = Modifier) {
+private fun PromptRow(parts: Parts, guide: Boolean, modifier: Modifier = Modifier, maxFontScale: Float? = null) {
     val playing = parts.playing
     val large = parts.large
+    val shrink = fontShrink(maxFontScale)
     Row(
         modifier,
         verticalAlignment = Alignment.CenterVertically,
@@ -393,7 +477,11 @@ private fun PromptRow(parts: Parts, guide: Boolean, modifier: Modifier = Modifie
         StableText(
             playing.prompt,
             playing.promptCandidates,
-            TextStyle(fontSize = if (large) 24.sp else 17.sp, fontWeight = FontWeight.Bold, lineHeight = if (large) 31.sp else 22.sp),
+            TextStyle(
+                fontSize = (if (large) 24f else 17f).sp * shrink,
+                fontWeight = FontWeight.Bold,
+                lineHeight = (if (large) 31f else 22f).sp * shrink,
+            ),
             Modifier.weight(1f),
         )
         val repeat = stringResource(CoreR.string.stand_repeat)
@@ -411,14 +499,15 @@ private fun PromptRow(parts: Parts, guide: Boolean, modifier: Modifier = Modifie
 }
 
 @Composable
-private fun Feedback(parts: Parts, modifier: Modifier = Modifier) {
+private fun Feedback(parts: Parts, modifier: Modifier = Modifier, maxFontScale: Float? = null) {
+    val shrink = fontShrink(maxFontScale)
     StableText(
         parts.playing.feedback,
         parts.playing.feedbackCandidates,
         TextStyle(
-            fontSize = if (parts.large) 21.sp else 16.sp,
+            fontSize = (if (parts.large) 21f else 16f).sp * shrink,
             fontWeight = FontWeight.Bold,
-            lineHeight = if (parts.large) 27.sp else 21.sp,
+            lineHeight = (if (parts.large) 27f else 21f).sp * shrink,
         ),
         modifier,
         color = Ink,
@@ -446,25 +535,29 @@ private fun Tray(parts: Parts, stage: PenguinStage.Path, modifier: Modifier = Mo
     val maxSlot = when {
         parts.large -> 50.dp
         parts.landscape -> 32.dp
-        else -> 40.dp
+        else -> 34.dp
     }
-    CardTray(stage, stringResource(R.string.penguin_path_cards), modifier, maxSlot = maxSlot)
+    // Phones: one low row of cards as long as they stay readable, so the pond keeps the height.
+    val oneRowMinSlot = if (parts.large) null else 24.dp
+    CardTray(stage, stringResource(R.string.penguin_path_cards), modifier, maxSlot = maxSlot, oneRowMinSlot = oneRowMinSlot)
 }
 
 @Composable
-private fun PathControls(parts: Parts, stage: PenguinStage.Path, modifier: Modifier = Modifier) {
+private fun PathControls(
+    parts: Parts,
+    stage: PenguinStage.Path,
+    modifier: Modifier = Modifier,
+    showArrows: Boolean = true,
+    showGo: Boolean = true,
+) {
     val labels = Arrow.entries.associateWith { stringResource(PenguinTexts.arrow(it)) }
     Controls(
         running = stage.running,
-        // Phones held sideways: all buttons in one row, still 48dp.
-        button = when {
-            parts.large -> 68.dp
-            parts.landscape -> 48.dp
-            else -> 52.dp
-        },
-        gap = if (!parts.large && parts.landscape) 6.dp else 8.dp,
-        groupGap = if (!parts.large && parts.landscape) 12.dp else 18.dp,
-        goPadding = if (!parts.large && parts.landscape) 14.dp else 22.dp,
+        // Phones: still 48dp; held sideways the arrows and ⌫ share one row and go sits under the pond.
+        button = if (parts.large) 68.dp else 48.dp,
+        gap = if (parts.large) 8.dp else 6.dp,
+        groupGap = if (parts.large) 18.dp else 6.dp,
+        goPadding = if (parts.large) 22.dp else 14.dp,
         arrowLabel = { labels.getValue(it) },
         undoLabel = stringResource(R.string.penguin_path_undo),
         goText = stringResource(R.string.penguin_path_go),
@@ -472,5 +565,7 @@ private fun PathControls(parts: Parts, stage: PenguinStage.Path, modifier: Modif
         onUndo = { parts.select(PenguinTarget.Undo) },
         onGo = { parts.select(PenguinTarget.Go) },
         modifier = modifier,
+        showArrows = showArrows,
+        showGo = showGo,
     )
 }

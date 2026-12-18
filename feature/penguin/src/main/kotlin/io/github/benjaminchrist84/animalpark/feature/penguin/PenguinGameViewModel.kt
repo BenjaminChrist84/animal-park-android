@@ -34,6 +34,7 @@ import io.github.benjaminchrist84.animalpark.feature.penguin.logic.WhereTask
 import io.github.benjaminchrist84.animalpark.feature.penguin.logic.createPathLevel
 import io.github.benjaminchrist84.animalpark.feature.penguin.logic.createWhereTask
 import io.github.benjaminchrist84.animalpark.feature.penguin.logic.directionFrom
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
@@ -425,20 +426,26 @@ class PenguinGameViewModel(
 
     private fun text(@StringRes res: Int): String = strings.get(profile.language, res)
 
+    /**
+     * Runs [block] after [ms]. The job is registered before it starts: on `Dispatchers.Main.immediate` a launched
+     * block runs in place up to its first suspension, so with no delay it may even finish inside this call.
+     */
     private fun later(ms: Long, block: suspend () -> Unit): Job {
-        lateinit var job: Job
-        job = viewModelScope.launch {
+        val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
             delay(ms)
             block()
-            timers.remove(job)
         }
         timers += job
+        job.invokeOnCompletion { timers.remove(job) }
+        job.start()
         return job
     }
 
     private fun clearTimers() {
-        timers.forEach { it.cancel() }
+        // Cancelling completes a job, whose completion handler removes it from [timers]: iterate over a copy.
+        val running = timers.toList()
         timers.clear()
+        running.forEach { it.cancel() }
     }
 
     override fun onCleared() {

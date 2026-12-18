@@ -28,7 +28,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.Role
@@ -56,6 +59,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -94,6 +98,56 @@ internal val PondPadding = 12.dp
 /** The floe size that fits [level] into [width] × [height] with the pond around it, at most [max]. */
 internal fun floeSize(level: PathLevel, width: Dp, height: Dp, max: Dp): Dp =
     minOf((width - PondPadding * 2) / level.width, (height - PondPadding * 2) / level.height, max)
+
+/**
+ * Below this floe size a phone layout scrolls rather than shrink the pond further. Small, so that with a large font
+ * the arrows stay on the screen as long as possible.
+ */
+internal val MinFloe = 20.dp
+
+/** The height of a pond for [level] with floes of [floe]. */
+internal fun pondHeight(level: PathLevel, floe: Dp): Dp = floe * level.height + PondPadding * 2
+
+/**
+ * A column of [top], [board] and [bottom] (each may emit several parts, stacked with [gap] and centred): the board
+ * takes the height the other parts leave. Where that is less than [minBoard] (a small phone, a large font), the board
+ * keeps [minBoard] and the column scrolls, so nothing is cut off.
+ */
+@Composable
+internal fun BoardColumn(
+    gap: Dp,
+    minBoard: Dp,
+    top: @Composable () -> Unit,
+    board: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    bottom: @Composable () -> Unit,
+) {
+    BoxWithConstraints(modifier) {
+        val viewport = constraints.maxHeight
+        Layout(
+            contents = listOf(top, board, bottom),
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+        ) { (tops, boards, bottoms), outer ->
+            val width = outer.maxWidth
+            val gapPx = gap.roundToPx()
+            val loose = Constraints(maxWidth = width)
+            val above = tops.map { it.measure(loose) }
+            val below = bottoms.map { it.measure(loose) }
+            val count = above.size + below.size + boards.size
+            val used = (above + below).sumOf { it.height } + gapPx * (count - 1).coerceAtLeast(0)
+            val boardHeight = maxOf(viewport - used, minBoard.roundToPx(), 0)
+            val boardParts = boards.map { it.measure(Constraints.fixed(width, boardHeight)) }
+            val parts = above + boardParts + below
+            layout(width, used + boardHeight * boardParts.size) {
+                var y = 0
+                parts.forEach { part ->
+                    part.place((width - part.width) / 2, y)
+                    y += part.height + gapPx
+                }
+            }
+        }
+    }
+}
 
 /**
  * The pond with its field of ice floes (web `.pg-pond`, `.pg-field`): water holes ripple, the fish bobs, paw prints
@@ -314,7 +368,13 @@ private fun Drops(stage: PenguinStage.Path, floe: Dp) {
  * fits, two even rows on narrow screens. The card being walked lifts; the one that led into the water is marked.
  */
 @Composable
-internal fun CardTray(stage: PenguinStage.Path, label: String, modifier: Modifier = Modifier, maxSlot: Dp = 50.dp) {
+internal fun CardTray(
+    stage: PenguinStage.Path,
+    label: String,
+    modifier: Modifier = Modifier,
+    maxSlot: Dp = 50.dp,
+    oneRowMinSlot: Dp? = null,
+) {
     Column(
         modifier
             .background(Color(0xFFEEF7FE), RoundedCornerShape(18.dp))
@@ -327,7 +387,10 @@ internal fun CardTray(stage: PenguinStage.Path, label: String, modifier: Modifie
         BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 4.dp), contentAlignment = Alignment.Center) {
             val slots = stage.level.maxCards
             val gap = 6.dp
-            val perRow = if (maxWidth < 560.dp && slots > 7) ceil(slots / 2f).toInt() else slots
+            val oneRow = (maxWidth - gap * (slots - 1)) / slots
+            // Small phones keep one low row while the cards stay readable, to leave the height to the pond.
+            val split = if (oneRowMinSlot != null) oneRow < oneRowMinSlot else maxWidth < 560.dp && slots > 7
+            val perRow = if (split) ceil(slots / 2f).toInt() else slots
             val size = minOf(maxSlot, (maxWidth - gap * (perRow - 1)) / perRow)
             Column(verticalArrangement = Arrangement.spacedBy(gap)) {
                 (0 until slots).chunked(perRow).forEach { row ->
@@ -402,6 +465,8 @@ internal fun Controls(
     gap: Dp = 8.dp,
     groupGap: Dp = 18.dp,
     goPadding: Dp = 22.dp,
+    showArrows: Boolean = true,
+    showGo: Boolean = true,
 ) {
     val faded = if (running) 0.5f else 1f
     FlowRow(
@@ -410,30 +475,39 @@ internal fun Controls(
         verticalArrangement = Arrangement.spacedBy(10.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-            ArrowOrder.forEach { arrow ->
-                ControlButton(arrow.colour, button, arrowLabel(arrow), onClick = { onArrow(arrow) }) {
-                    Text(arrow.glyph, color = Color.White, fontWeight = FontWeight.Black, fontSize = emojiSize(button, 0.5f))
+        if (showArrows) {
+            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                ArrowOrder.forEach { arrow ->
+                    ControlButton(arrow.colour, button, arrowLabel(arrow), onClick = { onArrow(arrow) }) {
+                        Text(arrow.glyph, color = Color.White, fontWeight = FontWeight.Black, fontSize = emojiSize(button, 0.5f))
+                    }
                 }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-            ControlButton(Ice, button, undoLabel, onClick = onUndo) {
-                Text("⌫", color = Ink, fontWeight = FontWeight.Black, fontSize = emojiSize(button, 0.4f))
+            if (showArrows) {
+                ControlButton(Ice, button, undoLabel, onClick = onUndo) {
+                    Text("⌫", color = Ink, fontWeight = FontWeight.Black, fontSize = emojiSize(button, 0.4f))
+                }
             }
-            ControlButton(Sun, button, label = null, onClick = onGo, wide = true) {
-                Text(
-                    goText,
-                    color = Color(0xFF1F2A3A),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 22.sp,
-                    maxLines = 1,
-                    softWrap = false,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = goPadding),
-                )
-            }
+            if (showGo) GoButton(button, goText, goPadding, onGo)
         }
+    }
+}
+
+@Composable
+private fun GoButton(button: Dp, goText: String, goPadding: Dp, onGo: () -> Unit) {
+    ControlButton(Sun, button, label = null, onClick = onGo, wide = true) {
+        Text(
+            goText,
+            color = Color(0xFF1F2A3A),
+            fontWeight = FontWeight.Bold,
+            fontSize = 22.sp,
+            maxLines = 1,
+            softWrap = false,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = goPadding),
+        )
     }
 }
 
