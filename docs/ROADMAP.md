@@ -12,6 +12,7 @@ Settled terms are in [GLOSSARY.md](../GLOSSARY.md), settled decisions in [adr/](
 - Challenge mode (web 7517f1d): stands open one by one with the stars of all avatars, closed stands on the island, the opening celebration, the HUD's next stand, locks in the medal collection and the switch in the parent area
 - The island in 3D with Filament (spec/island.md)
 - The fox's maths mini-game (spec/fox.md)
+- Island music: the web's background music, synthesized in code, softer on the start screens, silent in mini-games and in the background, quieter while the voice speaks (spec/music.md)
 
 ## Later
 
@@ -22,7 +23,7 @@ Settled terms are in [GLOSSARY.md](../GLOSSARY.md), settled decisions in [adr/](
   - Stand decoration of the older stands (fox, owl, octopus, bear, chameleon, bee, rooster, rabbit, elephant, frog, parrot; web `standDecor.js`); only the squirrel's, beaver's, penguin's and dog's stands are decorated so far.
   - The web's code-built owl, octopus, chameleon, rooster and frog (`models.js`) instead of the simple block and sphere figures.
 - Milestone 1b: the grown island (outer round path, elephant, frog and parrot stands, web path finding and obstacles); see spec/island.md.
-- Island music, day and night, more decoration (benches, signposts, lamps, arch, jetty).
+- Day and night on the island (the music's night arrangement is ported and waits for it, spec/music.md), more decoration (benches, signposts, lamps, arch, jetty).
 - More input: keyboard, gamepad, later speech and gestures (ADR 0001).
 - Google Play release: store listing (title, descriptions, screenshots) in German and Swedish, data-safety form, Families policy / Designed for Families compliance.
 - Accounts and sync across devices: deliberately postponed.

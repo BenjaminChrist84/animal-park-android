@@ -5,7 +5,10 @@ import io.github.benjaminchrist84.animalpark.core.data.dataModule
 import io.github.benjaminchrist84.animalpark.core.domain.MiniGameRegistry
 import io.github.benjaminchrist84.animalpark.core.i18n.i18nModule
 import io.github.benjaminchrist84.animalpark.core.input.inputModule
+import io.github.benjaminchrist84.animalpark.core.sound.Music
+import io.github.benjaminchrist84.animalpark.core.sound.createMusic
 import io.github.benjaminchrist84.animalpark.core.sound.soundModule
+import io.github.benjaminchrist84.animalpark.core.speech.Speech
 import io.github.benjaminchrist84.animalpark.core.speech.speechModule
 import io.github.benjaminchrist84.animalpark.feature.bear.bearModule
 import io.github.benjaminchrist84.animalpark.feature.beaver.beaverModule
@@ -25,6 +28,7 @@ import io.github.benjaminchrist84.animalpark.feature.profiles.profilesModule
 import io.github.benjaminchrist84.animalpark.feature.rabbit.rabbitModule
 import io.github.benjaminchrist84.animalpark.feature.rooster.roosterModule
 import io.github.benjaminchrist84.animalpark.feature.squirrel.squirrelModule
+import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 import kotlin.random.Random
@@ -34,6 +38,10 @@ val coreAppModule = module {
     single<Random> { Random.Default }
     single { MiniGameRegistry(getAll()) }
     viewModelOf(::MainViewModel)
+    single<Music> {
+        val speech = get<Speech>()
+        createMusic(androidContext(), get(), isSpeaking = { speech.isSpeaking })
+    }
 }
 
 /** Aggregates the Koin modules of all modules. */
