@@ -1,6 +1,7 @@
 package io.github.benjaminchrist84.animalpark.core.world3d
 
 import android.os.SystemClock
+import android.provider.Settings
 import android.util.Log
 import android.view.TextureView
 import androidx.compose.animation.AnimatedVisibility
@@ -135,6 +136,13 @@ private fun IslandSurface(
     val celebrated by rememberUpdatedState(stands.onCelebrationStart)
     val firework by rememberUpdatedState(stands.onFirework)
     SideEffect { renderer.onFirework = { firework() } }
+    val context = LocalContext.current
+    val reducedMotion = remember(context) {
+        // "Remove animations" in the system settings, like the web's `prefers-reduced-motion`.
+        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+    }
+    // Applied before the effect below starts, so a stand that just opened knows whether the camera may look over.
+    SideEffect { renderer.reducedMotion = reducedMotion }
     LaunchedEffect(renderer, stands.open, stands.celebrate) {
         renderer.setOpenStands(stands.open, stands.celebrate)
         if (stands.celebrate.isNotEmpty()) celebrated(stands.celebrate)

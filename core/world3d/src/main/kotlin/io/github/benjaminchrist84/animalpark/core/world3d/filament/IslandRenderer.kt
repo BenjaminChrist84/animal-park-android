@@ -12,6 +12,7 @@ import io.github.benjaminchrist84.animalpark.core.model.Animal
 import io.github.benjaminchrist84.animalpark.core.model.Avatar
 import io.github.benjaminchrist84.animalpark.core.world3d.AvatarPose
 import io.github.benjaminchrist84.animalpark.core.world3d.GroundPoint
+import io.github.benjaminchrist84.animalpark.core.world3d.IslandLayout
 import io.github.benjaminchrist84.animalpark.core.world3d.IslandSceneState
 import io.github.benjaminchrist84.animalpark.core.world3d.WalkOrder
 import io.github.benjaminchrist84.animalpark.core.world3d.WalkTarget
@@ -21,8 +22,12 @@ import io.github.benjaminchrist84.animalpark.core.world3d.math.CameraRig
 import io.github.benjaminchrist84.animalpark.core.world3d.math.IslandPicker
 import io.github.benjaminchrist84.animalpark.core.world3d.math.KEY_STEP_DISTANCE
 import io.github.benjaminchrist84.animalpark.core.world3d.math.Pick
+import io.github.benjaminchrist84.animalpark.core.world3d.math.StandLookOver
+import io.github.benjaminchrist84.animalpark.core.world3d.math.Vec3
 import io.github.benjaminchrist84.animalpark.core.world3d.math.Walker
+import io.github.benjaminchrist84.animalpark.core.world3d.math.distanceTo
 import io.github.benjaminchrist84.animalpark.core.world3d.math.follow
+import io.github.benjaminchrist84.animalpark.core.world3d.math.minus
 import io.github.benjaminchrist84.animalpark.core.world3d.math.times
 import io.github.benjaminchrist84.animalpark.core.world3d.park.IslandPlan
 
@@ -49,6 +54,9 @@ internal class IslandRenderer(private val world: IslandWorld, private val sceneS
     /** How many pixels at the top of the view the HUD covers. */
     var coveredTopPx: Float = 0f
 
+    /** Whether the system asks for less motion: then the camera does not look over to a stand that opens. */
+    var reducedMotion: Boolean = false
+
     private val engine = world.engine
     private val uiHelper = UiHelper(UiHelper.ContextErrorPolicy.DONT_CHECK)
     private var swapChain: SwapChain? = null
@@ -59,6 +67,7 @@ internal class IslandRenderer(private val world: IslandWorld, private val sceneS
     private var focus = cameraGoal(walker.position)
     private var heading = sceneState.cameraHeading
     private var cameraPose: CameraPose? = null
+    private var lookOver: LookOver? = null
     private var width = 0
     private var height = 0
 
@@ -120,11 +129,25 @@ internal class IslandRenderer(private val world: IslandWorld, private val sceneS
 
     /**
      * Challenge mode: shows the stands in [open] open (all of them when `null`), the others closed; the stands in
-     * [celebrate] open with sparkles, a waking animal and fireworks.
+     * [celebrate] open with sparkles, a waking animal and fireworks. Like the web (`world.js`), the first
+     * celebrated stand gets a look-over by the camera and opens when the camera is there (not when the system asks
+     * for less motion).
      */
     fun setOpenStands(open: Set<Animal>?, celebrate: Set<Animal>) {
         if (destroyed) return
-        world.setOpenStands(open ?: Animal.entries.toSet(), celebrate)
+        val shown = open ?: Animal.entries.toSet()
+        val looked = celebrate.firstOrNull()?.takeIf { !reducedMotion && it in shown }
+        // A stand that closes again during its look-over is not opened by it.
+        lookOver?.let { if (!it.opened && it.stand !in shown) lookOver = null }
+        if (looked != null && looked != lookOver?.stand) {
+            // A look-over still waiting for its stand opens that one at once.
+            openLookedStand()
+            lookOver = LookOver(looked, walker.position)
+        }
+        // The stand of a waiting look-over stays as it is until the camera is there, also when the island tells
+        // again which stands are open (e.g. once the celebration has been reported).
+        val waiting = lookOver?.takeIf { !it.opened }?.stand
+        world.setOpenStands(if (waiting != null) shown - waiting else shown, celebrate - setOfNotNull(waiting))
     }
 
     /** The camera of the last rendered frame: what the finger sees when it touches down. */
@@ -188,8 +211,15 @@ internal class IslandRenderer(private val world: IslandWorld, private val sceneS
         heading = CameraHeading.next(heading, walker.position, dt)
         sceneState.cameraHeading = heading
         focus = follow(focus, cameraGoal(walker.position), dt, CameraRig.FOLLOW_SHARPNESS)
+        val blend = lookOver(dt)
         if (width > 0 && height > 0) {
-            val pose = rig.pose(focus, heading, width.toDouble() / height, coveredTopPx / height.toDouble())
+            val aspect = width.toDouble() / height
+            val follow = rig.pose(focus, heading, aspect, coveredTopPx / height.toDouble())
+            val pose = lookOver?.takeIf { blend > 0 }?.let { tour ->
+                val stand = IslandLayout.stands.first { it.animal == tour.stand }
+                val eye = StandLookOver.eye(stand.position, stand.visitPoint - stand.position, aspect)
+                follow.copy(eye = lerp(follow.eye, eye, blend), target = lerp(follow.target, StandLookOver.target(stand.position), blend))
+            } ?: follow
             cameraPose = pose
             val camera = world.camera
             camera.setProjection(pose.verticalFovDegrees, pose.aspect, NEAR, FAR, Camera.Fov.VERTICAL)
@@ -200,6 +230,40 @@ internal class IslandRenderer(private val world: IslandWorld, private val sceneS
     }
 
     private fun cameraGoal(avatar: GroundPoint) = avatar * CameraRig.FOLLOW_FRACTION
+
+    // --- Look-over to a stand that just opened (web `world.js`) ---------------------------------------------------
+
+    /** A look-over to [stand], started with the avatar at [from]. */
+    private class LookOver(val stand: Animal, val from: GroundPoint) {
+        var time = 0.0
+        var opened = false
+    }
+
+    /**
+     * Moves the look-over on by [dt] and returns how far the camera is towards the stand (0..1). The stand opens
+     * when the camera is there; walking ends the look-over at once (the stand then opens right away).
+     */
+    private fun lookOver(dt: Double): Double {
+        val tour = lookOver ?: return 0.0
+        tour.time += dt
+        if (tour.time >= StandLookOver.FLY) openLookedStand()
+        val walked = walker.position.distanceTo(tour.from) > StandLookOver.WALK_TOLERANCE
+        if (walked || tour.time >= StandLookOver.LENGTH) {
+            openLookedStand()
+            lookOver = null
+            return 0.0
+        }
+        return StandLookOver.blend(tour.time)
+    }
+
+    private fun openLookedStand() {
+        val tour = lookOver ?: return
+        if (tour.opened) return
+        tour.opened = true
+        world.celebrateOpening(tour.stand)
+    }
+
+    private fun lerp(a: Vec3, b: Vec3, t: Double) = a + (b - a) * t
 
     // --- Surface -------------------------------------------------------------------------------------------------
 
@@ -225,6 +289,9 @@ internal class IslandRenderer(private val world: IslandWorld, private val sceneS
     /** Releases the surface; the [IslandWorld] stays for the next visit. */
     fun destroy() {
         if (destroyed) return
+        // The island is left during a look-over: its stand opens now, so it is open on the next visit.
+        openLookedStand()
+        lookOver = null
         setRunning(false)
         destroyed = true
         uiHelper.detach()

@@ -145,3 +145,46 @@ object CameraHeading {
         return t * t * (3 - 2 * t)
     }
 }
+
+/**
+ * A short look over to a stand that just opened (challenge mode), ported from the web (`src/world/cameraRig.js`):
+ * the camera flies there, stays while the stand opens with its fireworks, and flies back.
+ */
+object StandLookOver {
+    /** Seconds of each flight, there and back. */
+    const val FLY = 1.4
+
+    /** Seconds at the stand. */
+    const val STAY = 4.6
+    const val LENGTH = FLY * 2 + STAY
+
+    /** How far in front of the stand the camera stays: further back on a narrow (portrait) phone. */
+    const val CAMERA_DISTANCE = 9.0
+    const val NARROW_CAMERA_DISTANCE = 12.0
+    const val NARROW_ASPECT = 0.8
+    const val CAMERA_HEIGHT = 3.6
+    const val LOOK_HEIGHT = 4.2
+
+    /** Walking further than this from where the look-over started ends it at once. */
+    const val WALK_TOLERANCE = 0.3
+
+    /** How far the camera is from its usual place (0) towards the stand (1) at [time] seconds into the look-over. */
+    fun blend(time: Double): Double = when {
+        time <= 0 || time >= LENGTH -> 0.0
+        time < FLY -> ease(time / FLY)
+        time < FLY + STAY -> 1.0
+        else -> ease((LENGTH - time) / FLY)
+    }
+
+    /** Where the camera looks at a stand at [stand] from, its front (towards the plaza) along [front]. */
+    fun eye(stand: GroundPoint, front: GroundPoint, aspect: Double): Vec3 {
+        val length = hypot(front.x, front.z)
+        val distance = if (aspect < NARROW_ASPECT) NARROW_CAMERA_DISTANCE else CAMERA_DISTANCE
+        return Vec3(stand.x + front.x / length * distance, CAMERA_HEIGHT, stand.z + front.z / length * distance)
+    }
+
+    /** What the camera looks at, at a stand at [stand]. */
+    fun target(stand: GroundPoint): Vec3 = Vec3(stand.x, LOOK_HEIGHT, stand.z)
+
+    private fun ease(t: Double) = t * t * (3 - 2 * t)
+}

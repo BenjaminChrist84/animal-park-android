@@ -246,14 +246,22 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
             val lock = locks.getValue(stand.animal)
             val shouldOpen = stand.animal in open
             when {
-                shouldOpen && stand.animal in celebrate -> {
-                    if (!lock.closed && !lock.isOpening) lock.setClosed(true)
-                    lock.celebrateOpening(effects(stand))
-                }
+                shouldOpen && stand.animal in celebrate -> celebrateOpening(stand)
                 shouldOpen && lock.isOpening -> Unit
                 lock.closed != !shouldOpen || lock.isOpening -> lock.setClosed(!shouldOpen)
             }
         }
+    }
+
+    /** Opens [animal]'s stand with sparkles, a waking animal and fireworks; the other stands stay as they are. */
+    fun celebrateOpening(animal: Animal) {
+        celebrateOpening(IslandLayout.stands.first { it.animal == animal })
+    }
+
+    private fun celebrateOpening(stand: StandPlacement) {
+        val lock = locks.getValue(stand.animal)
+        if (!lock.closed && !lock.isOpening) lock.setClosed(true)
+        lock.celebrateOpening(effects(stand))
     }
 
     private fun effects(stand: StandPlacement) = object : StandLock.Effects {
