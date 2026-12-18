@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
@@ -45,6 +44,7 @@ import io.github.benjaminchrist84.animalpark.core.designsystem.component.BigButt
 import io.github.benjaminchrist84.animalpark.core.designsystem.component.BigOutlinedButton
 import io.github.benjaminchrist84.animalpark.core.designsystem.component.MedalBadge
 import io.github.benjaminchrist84.animalpark.core.designsystem.component.StarRow
+import io.github.benjaminchrist84.animalpark.core.designsystem.component.fadingEdges
 import io.github.benjaminchrist84.animalpark.core.designsystem.emoji
 import io.github.benjaminchrist84.animalpark.core.designsystem.theme.Dimens
 import io.github.benjaminchrist84.animalpark.core.designsystem.theme.isCompactHeight
@@ -102,16 +102,26 @@ private fun ResultContent(
     compact: Boolean,
     compactHeight: Boolean,
 ) {
-    // Scrolls when the content does not fit (phones in landscape, large fonts), centred otherwise.
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    // Centred when everything fits. Otherwise (phones in landscape, large fonts, a won medal and a new stand) only
+    // the result above the buttons scrolls, so "Play again" and "Done" always stay visible at the bottom.
+    val padding = if (compact) Dimens.Spacing else Dimens.ScreenPadding
+    val scroll = rememberScrollState()
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(vertical = padding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Dimens.Spacing, Alignment.CenterVertically),
+    ) {
         Column(
             modifier = Modifier
+                .weight(1f, fill = false)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .heightIn(min = maxHeight)
-                .padding(if (compact) Dimens.Spacing else Dimens.ScreenPadding),
+                .fadingEdges(scroll)
+                .verticalScroll(scroll)
+                .padding(horizontal = padding),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Dimens.Spacing, Alignment.CenterVertically),
+            verticalArrangement = Arrangement.spacedBy(Dimens.Spacing),
         ) {
             // Like the web's result card: the animal hosts the result; a won medal is shown as its badge.
             // No trophy, because a round without a star (or with time up) is nothing to celebrate.
@@ -152,13 +162,14 @@ private fun ResultContent(
             )
             detail?.invoke()
             newStand?.let { NewStandBand(it, compact) }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(Dimens.Spacing, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(Dimens.SmallSpacing),
-            ) {
-                BigButton(text = playAgainText ?: stringResource(R.string.game_playAgain), onClick = onPlayAgain)
-                BigOutlinedButton(text = stringResource(R.string.game_done), onClick = onDone)
-            }
+        }
+        FlowRow(
+            modifier = Modifier.padding(horizontal = padding),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.Spacing, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(Dimens.SmallSpacing),
+        ) {
+            BigButton(text = playAgainText ?: stringResource(R.string.game_playAgain), onClick = onPlayAgain)
+            BigOutlinedButton(text = stringResource(R.string.game_done), onClick = onDone)
         }
     }
 }

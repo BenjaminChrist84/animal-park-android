@@ -67,6 +67,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.benjaminchrist84.animalpark.core.designsystem.component.BigButton
+import io.github.benjaminchrist84.animalpark.core.designsystem.component.fadingEdges
 import io.github.benjaminchrist84.animalpark.core.designsystem.emoji
 import io.github.benjaminchrist84.animalpark.core.designsystem.flag
 import io.github.benjaminchrist84.animalpark.core.designsystem.theme.Dimens
@@ -309,42 +310,79 @@ internal fun StandDialogContent(dialog: StandDialog, onPlay: () -> Unit, onHearA
             .padding(Dimens.Spacing)
             .widthIn(max = 560.dp),
     ) {
+        val padding = if (compactHeight) Dimens.Spacing else Dimens.ScreenPadding
         Column(
-            modifier = Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(if (compactHeight) Dimens.Spacing else Dimens.ScreenPadding),
+            modifier = Modifier.padding(vertical = padding),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Dimens.Spacing),
         ) {
+            // Only the greeting scrolls: a long greeting (small phones, large fonts) never pushes the buttons out of
+            // the dialog, they always stay visible below it.
+            val scroll = rememberScrollState()
             val greeting = @Composable { modifier: Modifier ->
-                Text(dialog.text, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = modifier)
+                Text(
+                    dialog.text,
+                    style = MaterialTheme.typography.titleLarge,
+                    textAlign = TextAlign.Center,
+                    modifier = modifier
+                        .fadingEdges(scroll)
+                        .verticalScroll(scroll),
+                )
             }
             if (compactHeight) {
                 // Phones in landscape: the animal beside its greeting saves height.
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Spacing)) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .padding(horizontal = padding),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.Spacing),
+                ) {
                     DialogAnimal(dialog.animal, dialog.sleeping, 44.sp)
                     greeting(Modifier.weight(1f, fill = false))
                 }
             } else {
                 DialogAnimal(dialog.animal, dialog.sleeping, 56.sp)
-                greeting(Modifier)
-            }
-            if (dialog.hasMiniGame) {
-                BigButton(text = stringResource(R.string.stand_play), onClick = onPlay, modifier = Modifier.fillMaxWidth())
-                SecondaryButtons(
-                    first = { DialogButton(stringResource(R.string.stand_repeat), onHearAgain) },
-                    second = { DialogButton(stringResource(R.string.stand_bye), onBye) },
-                )
-            } else if (dialog.sleeping) {
-                // A closed stand has no "Play": "Bye" is the main button (web: `onPlay` null).
-                BigButton(text = stringResource(R.string.stand_bye), onClick = onBye, modifier = Modifier.fillMaxWidth())
-                DialogButton(stringResource(R.string.stand_repeat), onHearAgain)
-            } else {
-                SecondaryButtons(
-                    first = { DialogButton(stringResource(R.string.stand_repeat), onHearAgain) },
-                    second = { DialogButton(stringResource(R.string.stand_bye), onBye) },
+                greeting(
+                    Modifier
+                        .weight(1f, fill = false)
+                        .padding(horizontal = padding),
                 )
             }
+            StandDialogButtons(dialog, onPlay, onHearAgain, onBye, Modifier.padding(horizontal = padding))
+        }
+    }
+}
+
+/** The buttons of the stand dialog, laid out the same way in every language. */
+@Composable
+private fun StandDialogButtons(
+    dialog: StandDialog,
+    onPlay: () -> Unit,
+    onHearAgain: () -> Unit,
+    onBye: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Dimens.Spacing),
+    ) {
+        if (dialog.hasMiniGame) {
+            BigButton(text = stringResource(R.string.stand_play), onClick = onPlay, modifier = Modifier.fillMaxWidth())
+            SecondaryButtons(
+                first = { DialogButton(stringResource(R.string.stand_repeat), onHearAgain) },
+                second = { DialogButton(stringResource(R.string.stand_bye), onBye) },
+            )
+        } else if (dialog.sleeping) {
+            // A closed stand has no "Play": "Bye" is the main button (web: `onPlay` null).
+            BigButton(text = stringResource(R.string.stand_bye), onClick = onBye, modifier = Modifier.fillMaxWidth())
+            DialogButton(stringResource(R.string.stand_repeat), onHearAgain)
+        } else {
+            SecondaryButtons(
+                first = { DialogButton(stringResource(R.string.stand_repeat), onHearAgain) },
+                second = { DialogButton(stringResource(R.string.stand_bye), onBye) },
+            )
         }
     }
 }
