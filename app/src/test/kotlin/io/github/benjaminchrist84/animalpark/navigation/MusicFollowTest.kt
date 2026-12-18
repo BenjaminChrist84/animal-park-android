@@ -24,6 +24,9 @@ class MusicFollowTest {
         assertEquals(true to true, musicOn(ProfileList))
         assertEquals(true to true, musicOn(ProfileForm))
         assertEquals(true to true, musicOn(ParentArea))
+        // Like the web (`menu: !activeProfile`): from the island the island music goes on, from the profile list the soft one.
+        assertEquals(true to false, musicOn(AvatarChooser(fromIsland = true)))
+        assertEquals(true to true, musicOn(AvatarChooser(fromIsland = false)))
         assertEquals(false to false, musicOn(Title))
         assertEquals(false to false, musicOn(MiniGame(Animal.FOX.id)))
         assertEquals(false to false, musicOn(null))

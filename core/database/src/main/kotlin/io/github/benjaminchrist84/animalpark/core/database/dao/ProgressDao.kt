@@ -33,6 +33,10 @@ interface ProgressDao {
     @Query("SELECT * FROM stars WHERE profile_id = :profileId AND avatar = :avatar")
     fun observeStars(profileId: Long, avatar: String): Flow<List<StarCountEntity>>
 
+    /** The stars of all the profile's avatars and animals, one row per avatar and animal (the avatar chooser). */
+    @Query("SELECT * FROM stars WHERE profile_id = :profileId")
+    fun observeAllStars(profileId: Long): Flow<List<StarCountEntity>>
+
     /** The stars of all the profile's avatars and animals together (challenge mode, ADR 0002 addendum). */
     @Query("SELECT COALESCE(SUM(stars), 0) FROM stars WHERE profile_id = :profileId")
     suspend fun totalStars(profileId: Long): Int

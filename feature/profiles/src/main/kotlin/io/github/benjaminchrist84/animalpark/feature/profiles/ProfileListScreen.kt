@@ -30,9 +30,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -41,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.benjaminchrist84.animalpark.core.designsystem.component.BigButton
+import io.github.benjaminchrist84.animalpark.core.designsystem.component.FittedName
 import io.github.benjaminchrist84.animalpark.core.designsystem.emoji
 import io.github.benjaminchrist84.animalpark.core.designsystem.flag
 import io.github.benjaminchrist84.animalpark.core.designsystem.theme.Dimens
@@ -51,13 +56,15 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * "Who is playing?": choose a profile, add one, or delete one behind the parent gate. "Für Eltern" opens the parent
- * area ([onOpenParentArea]) behind the same gate.
+ * area ([onOpenParentArea]) behind the same gate. "Avatar wechseln" on a card chooses that profile (so the avatar
+ * chooser speaks its language, like the web's `setLanguage`) and calls [onSwitchAvatar].
  */
 @Composable
 fun ProfileListRoute(
     onProfileChoose: () -> Unit,
     onNewProfile: () -> Unit,
     onOpenParentArea: () -> Unit,
+    onSwitchAvatar: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ProfileListViewModel = koinViewModel(),
 ) {
@@ -84,6 +91,7 @@ fun ProfileListRoute(
                 ProfileCardItem(
                     card = card,
                     onClick = { viewModel.choose(card.profile, onProfileChoose) },
+                    onSwitchAvatar = { viewModel.choose(card.profile, onSwitchAvatar) },
                     onDelete = { viewModel.requestDelete(card.profile) },
                 )
             }
@@ -149,45 +157,67 @@ fun ProfileListRoute(
 }
 
 @Composable
-private fun ProfileCardItem(card: ProfileCard, onClick: () -> Unit, onDelete: () -> Unit) {
+private fun ProfileCardItem(card: ProfileCard, onClick: () -> Unit, onSwitchAvatar: () -> Unit, onDelete: () -> Unit) {
     val compact = isCompactWidth()
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.padding(if (compact) Dimens.SmallSpacing else Dimens.Spacing),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(card.profile.avatar.emoji, fontSize = if (compact) 44.sp else 56.sp)
-            Column(
-                Modifier.weight(1f).padding(horizontal = Dimens.SmallSpacing),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.padding(if (compact) Dimens.SmallSpacing else Dimens.Spacing)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                // The avatar keeps its size with large fonts, so the name keeps the room it needs.
+                val emojiSize = with(LocalDensity.current) { (if (compact) 44.dp else 56.dp).toSp() }
+                Text(card.profile.avatar.emoji, fontSize = emojiSize)
+                Column(
+                    Modifier.weight(1f).padding(horizontal = Dimens.SmallSpacing),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        // A long name (or a large font) shrinks to fit instead of being cut off; a name of several
+                        // words may take two lines.
+                        FittedName(
+                            card.profile.name,
+                            style = MaterialTheme.typography.titleLarge,
+                            maxLines = 2,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        Text(card.profile.language.flag, fontSize = 20.sp, modifier = Modifier.padding(start = Dimens.SmallSpacing))
+                    }
+                    // The count comes first, so it stays readable even if large fonts push the word onto a second line.
                     Text(
-                        card.profile.name,
-                        style = MaterialTheme.typography.titleLarge,
-                        maxLines = 1,
+                        "⭐ " + pluralStringResource(R.plurals.profiles_stars, card.stars, card.stars),
+                        style = MaterialTheme.typography.bodyLarge,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
                     )
-                    Text(card.profile.language.flag, fontSize = 20.sp, modifier = Modifier.padding(start = Dimens.SmallSpacing))
                 }
-                // The count comes first, so it stays readable even if large fonts push the word onto a second line.
-                Text(
-                    "⭐ " + pluralStringResource(R.plurals.profiles_stars, card.stars, card.stars),
-                    style = MaterialTheme.typography.bodyLarge,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                val deleteLabel = stringResource(R.string.profiles_delete)
+                TextButton(
+                    onClick = onDelete,
+                    contentPadding = PaddingValues(0.dp),
+                    modifier = Modifier
+                        .size(if (compact) Dimens.CompactTouchTarget else Dimens.MinTouchTarget)
+                        .semantics { contentDescription = deleteLabel },
+                ) {
+                    Text("🗑️", fontSize = 24.sp)
+                }
             }
-            val deleteLabel = stringResource(R.string.profiles_delete)
-            TextButton(
-                onClick = onDelete,
-                contentPadding = PaddingValues(0.dp),
+            // Below the card: the child picks another avatar (web `profile-avatar`).
+            val switchLabel = stringResource(R.string.profiles_switchAvatar)
+            val switchDescription = "$switchLabel: ${card.profile.name}"
+            OutlinedButton(
+                onClick = onSwitchAvatar,
                 modifier = Modifier
-                    .size(if (compact) Dimens.CompactTouchTarget else Dimens.MinTouchTarget)
-                    .semantics { contentDescription = deleteLabel },
+                    .fillMaxWidth()
+                    .padding(top = Dimens.SmallSpacing)
+                    .defaultMinSize(minHeight = 48.dp)
+                    .clearAndSetSemantics {
+                        contentDescription = switchDescription
+                        role = Role.Button
+                    },
             ) {
-                Text("🗑️", fontSize = 24.sp)
+                Text(
+                    "🔄 $switchLabel",
+                    style = MaterialTheme.typography.labelLarge,
+                    textAlign = TextAlign.Center,
+                )
             }
         }
     }

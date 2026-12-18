@@ -8,6 +8,7 @@ Settled terms are in [GLOSSARY.md](../GLOSSARY.md), settled decisions in [adr/](
 - Profiles (create, choose, delete behind the parent gate), avatar, age, language per profile
 - German and Swedish texts, read aloud with TextToSpeech; short sound effects
 - Stars, difficulty steps, medals and the medal collection (ADR 0002)
+- Switching the avatar from the profile card or the island's name badge, each avatar with its own stars and medals (web d1b8655); the medal collection moves to a 🏅 HUD button
 - The parent area behind the parent gate: per child each animal's stars, medal, step (changeable) and when it was last played
 - Challenge mode (web 7517f1d): stands open one by one with the stars of all avatars, closed stands on the island, the opening celebration, the HUD's next stand, locks in the medal collection and the switch in the parent area
 - The island in 3D with Filament (spec/island.md); Android only: pinch to zoom and drag to turn the camera, the language flag shows the active language

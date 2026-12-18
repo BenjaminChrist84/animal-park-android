@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilledTonalButton
@@ -57,7 +58,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -67,6 +67,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.benjaminchrist84.animalpark.core.designsystem.component.BigButton
+import io.github.benjaminchrist84.animalpark.core.designsystem.component.FittedName
 import io.github.benjaminchrist84.animalpark.core.designsystem.component.fadingEdges
 import io.github.benjaminchrist84.animalpark.core.designsystem.emoji
 import io.github.benjaminchrist84.animalpark.core.designsystem.flag
@@ -93,7 +94,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun IslandRoute(
     onStartMiniGame: (Animal) -> Unit,
     onOpenMedals: () -> Unit,
-    onSwitchProfile: () -> Unit,
+    onSwitchAvatar: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: IslandViewModel = koinViewModel(),
 ) {
@@ -145,7 +146,7 @@ fun IslandRoute(
             onOpenMedals = onOpenMedals,
             onToggleLanguage = viewModel::toggleLanguage,
             onToggleMute = viewModel::toggleMute,
-            onSwitchProfile = onSwitchProfile,
+            onSwitchAvatar = onSwitchAvatar,
             onSpeakNextStand = viewModel::speakNextStand,
             modifier = Modifier
                 .safeDrawingPadding()
@@ -170,7 +171,7 @@ internal fun Hud(
     onOpenMedals: () -> Unit,
     onToggleLanguage: () -> Unit,
     onToggleMute: () -> Unit,
-    onSwitchProfile: () -> Unit,
+    onSwitchAvatar: () -> Unit,
     onSpeakNextStand: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -178,10 +179,13 @@ internal fun Hud(
     val next = state.nextStand
     // Phones: the next stand goes below the profile card, so the name keeps its room.
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Dimens.SmallSpacing)) {
-        HudRow(state, onOpenMedals, onToggleLanguage, onToggleMute, onSwitchProfile, if (compact) null else next, onSpeakNextStand)
+        HudRow(state, onOpenMedals, onToggleLanguage, onToggleMute, onSwitchAvatar, if (compact) null else next, onSpeakNextStand)
         if (compact && next != null) NextStandButton(next, onSpeakNextStand)
     }
 }
+
+/** The widest the next stand gets beside the name badge, so a long name keeps room with large fonts. */
+private val NEXT_STAND_MAX_WIDTH = 140.dp
 
 @Composable
 private fun HudRow(
@@ -189,37 +193,53 @@ private fun HudRow(
     onOpenMedals: () -> Unit,
     onToggleLanguage: () -> Unit,
     onToggleMute: () -> Unit,
-    onSwitchProfile: () -> Unit,
+    onSwitchAvatar: () -> Unit,
     next: NextStand?,
     onSpeakNextStand: () -> Unit,
 ) {
-    // The profile card gives way (the name is shortened) so the buttons always fit, also on small phones.
-    // On compact widths the round buttons shrink to 48dp so the name stays readable.
+    // The name badge gives way (the name shrinks, then is shortened) so the buttons always fit, also on small phones.
+    // On compact widths the round buttons shrink to 48dp so the name stays readable. A tap on the badge opens the
+    // avatar chooser, which also leads to the profile list (web `hud-profile`).
     val compact = isCompactWidth()
     val buttonSize = if (compact) 48.dp else Dimens.MinTouchTarget
+    val switchAvatar = stringResource(R.string.profiles_switchAvatar) + ": " + state.profile.name
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Card(onClick = onOpenMedals, modifier = Modifier.weight(1f, fill = false)) {
-            Row(
-                Modifier.padding(horizontal = Dimens.SmallSpacing, vertical = Dimens.SmallSpacing),
-                verticalAlignment = Alignment.CenterVertically,
+        // The name badge and, beside it, the next stand. The next stand keeps its size up to a limit (large fonts: its
+        // text shrinks), the badge takes the rest.
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+            Card(
+                onClick = onSwitchAvatar,
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .semantics { contentDescription = switchAvatar },
             ) {
-                Text(state.profile.avatar.emoji, fontSize = if (compact) 26.sp else 32.sp)
-                Text(
-                    state.profile.name,
-                    style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false).padding(horizontal = Dimens.SmallSpacing),
-                )
-                state.wornMedal?.let { Text("🏅${it.emoji}", fontSize = if (compact) 22.sp else 28.sp) }
+                Row(
+                    Modifier.padding(horizontal = Dimens.SmallSpacing, vertical = Dimens.SmallSpacing),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    // Pictures keep their size with large fonts, so the name keeps its room.
+                    val density = LocalDensity.current
+                    Text(state.profile.avatar.emoji, fontSize = with(density) { (if (compact) 30.dp else 38.dp).toSp() })
+                    FittedName(
+                        state.profile.name,
+                        style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                        // Large fonts on small phones: a long name may go down to 10sp and, with several words, two lines.
+                        minFontSize = 10.sp,
+                        maxLines = 2,
+                        modifier = Modifier.weight(1f, fill = false).padding(horizontal = Dimens.SmallSpacing),
+                    )
+                    state.wornMedal?.let { Text("🏅${it.emoji}", fontSize = with(density) { (if (compact) 24.dp else 30.dp).toSp() }) }
+                }
             }
-        }
-        next?.let {
-            Box(Modifier.weight(1f).padding(start = Dimens.SmallSpacing)) { NextStandButton(it, onSpeakNextStand) }
+            next?.let {
+                Box(Modifier.padding(start = Dimens.SmallSpacing).widthIn(max = NEXT_STAND_MAX_WIDTH)) {
+                    NextStandButton(it, onSpeakNextStand)
+                }
+            }
         }
         val gap = if (compact) 4.dp else Dimens.SmallSpacing
         Row(Modifier.padding(start = gap), horizontalArrangement = Arrangement.spacedBy(gap)) {
@@ -236,7 +256,8 @@ private fun HudRow(
                 size = buttonSize,
                 onClick = onToggleMute,
             )
-            HudButton(label = stringResource(R.string.hud_switchProfile), symbol = "👥", size = buttonSize, onClick = onSwitchProfile)
+            // Android only: the medal collection has its own button, since the name badge opens the avatar chooser.
+            HudButton(label = stringResource(R.string.medals_title), symbol = "🏅", size = buttonSize, onClick = onOpenMedals)
         }
     }
 }
@@ -266,7 +287,14 @@ private fun NextStandButton(next: NextStand, onClick: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(next.animal.emoji, fontSize = 24.sp)
-            Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            // Shrinks when space is short (landscape, large fonts), so the star stays visible.
+            Text(
+                text,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.ExtraBold,
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = MaterialTheme.typography.titleMedium.fontSize),
+            )
         }
     }
 }

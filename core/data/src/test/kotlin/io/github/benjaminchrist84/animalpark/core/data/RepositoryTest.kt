@@ -6,6 +6,8 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
 import io.github.benjaminchrist84.animalpark.core.database.AnimalParkDatabase
+import io.github.benjaminchrist84.animalpark.core.domain.AvatarProgress
+import io.github.benjaminchrist84.animalpark.core.domain.MEDAL_STARS
 import io.github.benjaminchrist84.animalpark.core.domain.MiniGameDefinition
 import io.github.benjaminchrist84.animalpark.core.domain.MiniGameKind
 import io.github.benjaminchrist84.animalpark.core.domain.applyRoundResult
@@ -160,6 +162,45 @@ class RepositoryTest {
         assertEquals(1, progress.stars(id, Avatar.GIRL, Animal.FOX))
         assertEquals(3, progress.totalStars(id))
         assertEquals(3, progress.observeTotalStars(id).first())
+    }
+
+    // --- Switching the avatar (web store.test.js, "switching the avatar") ------------------------------------------
+
+    @Test
+    fun `switching the avatar starts at 0 stars and brings the old ones back on return`() = runTest {
+        val id = profiles.create("Lina", 6, Avatar.CAT, Language.DE)
+        repeat(MEDAL_STARS) { progress.addStar(id, Avatar.CAT, Animal.FOX) }
+        progress.addStar(id, Avatar.CAT, Animal.OWL)
+        progress.wearMedal(id, Avatar.CAT, Animal.FOX)
+        progress.setStep(id, Animal.FOX, 4)
+
+        profiles.setAvatar(id, Avatar.GIRL)
+        assertEquals(Avatar.GIRL, profiles.profile(id).first()?.avatar)
+        assertEquals(0, progress.stars(id, Avatar.GIRL, Animal.FOX))
+        assertNull(progress.observeWornMedal(id, Avatar.GIRL).first())
+        // The difficulty step belongs to the profile, and all avatars' stars still count.
+        assertEquals(4, progress.step(id, Animal.FOX))
+        assertEquals(MEDAL_STARS + 1, progress.totalStars(id))
+
+        profiles.setAvatar(id, Avatar.CAT)
+        assertEquals(MEDAL_STARS, progress.stars(id, Avatar.CAT, Animal.FOX))
+        assertEquals(Animal.FOX, progress.observeWornMedal(id, Avatar.CAT).first())
+    }
+
+    @Test
+    fun `counts the stars and medals of each avatar over all animals`() = runTest {
+        val id = profiles.create("Lina", 6, Avatar.CAT, Language.DE)
+        assertEquals(emptyMap(), progress.observeAvatarProgress(id).first())
+        repeat(MEDAL_STARS) { progress.addStar(id, Avatar.CAT, Animal.FOX) }
+        repeat(2) { progress.addStar(id, Avatar.CAT, Animal.OWL) }
+        progress.addStar(id, Avatar.BOY, Animal.BEE)
+        val other = profiles.create("Ole", 5, Avatar.FOX, Language.DE)
+        progress.addStar(other, Avatar.FOX, Animal.BEE)
+
+        assertEquals(
+            mapOf(Avatar.CAT to AvatarProgress(MEDAL_STARS + 2, 1), Avatar.BOY to AvatarProgress(1, 0)),
+            progress.observeAvatarProgress(id).first(),
+        )
     }
 
     @Test

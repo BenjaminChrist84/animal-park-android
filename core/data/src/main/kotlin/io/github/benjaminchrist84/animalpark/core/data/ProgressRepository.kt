@@ -4,6 +4,7 @@ import io.github.benjaminchrist84.animalpark.core.database.dao.ProgressDao
 import io.github.benjaminchrist84.animalpark.core.database.entity.DifficultyStepEntity
 import io.github.benjaminchrist84.animalpark.core.database.entity.LastPlayedEntity
 import io.github.benjaminchrist84.animalpark.core.database.entity.WornMedalEntity
+import io.github.benjaminchrist84.animalpark.core.domain.AvatarProgress
 import io.github.benjaminchrist84.animalpark.core.domain.ProgressStore
 import io.github.benjaminchrist84.animalpark.core.model.Animal
 import io.github.benjaminchrist84.animalpark.core.model.Avatar
@@ -26,6 +27,13 @@ interface ProgressRepository : ProgressStore {
      * addendum). A default, so the mini-games' test doubles need not implement it.
      */
     fun observeTotalStars(profileId: Long): Flow<Int> = flowOf(0)
+
+    /**
+     * What each avatar of the profile has collected over all animals, for the avatar chooser (web
+     * `store.getAvatarProgress`); avatars without stars are missing (= [AvatarProgress.NONE]). A default, so the
+     * mini-games' test doubles need not implement it.
+     */
+    fun observeAvatarProgress(profileId: Long): Flow<Map<Avatar, AvatarProgress>> = flowOf(emptyMap())
 }
 
 /**
@@ -64,6 +72,12 @@ internal class DefaultProgressRepository(private val dao: ProgressDao, private v
     override suspend fun isChallengeMode(profileId: Long): Boolean = dao.challengeMode(profileId) ?: false
 
     override fun observeTotalStars(profileId: Long): Flow<Int> = dao.observeTotalStars(profileId).distinctUntilChanged()
+
+    override fun observeAvatarProgress(profileId: Long): Flow<Map<Avatar, AvatarProgress>> = dao.observeAllStars(profileId).map { rows ->
+        rows.groupBy { it.avatar }
+            .mapNotNull { (id, perAnimal) -> Avatar.fromId(id)?.let { it to AvatarProgress.of(perAnimal.map { row -> row.stars }) } }
+            .toMap()
+    }.distinctUntilChanged()
 
     override fun observeSteps(profileId: Long): Flow<Map<Animal, Int>> = dao.observeSteps(profileId).map { rows ->
         rows.mapNotNull { row -> Animal.fromId(row.animal)?.let { it to row.step } }.toMap()
