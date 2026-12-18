@@ -69,7 +69,6 @@ object IslandModel {
     private val TILES = listOf(0xf28c28, 0x3b82c4, 0x5cb85c, 0xe85d9a)
     private const val STONE = 0xd9d2c5
     private const val WATER = 0x5fc8e6
-    private const val TUB_WATER = 0x52c7e0
     private const val WOOD = 0xc08850
     private const val WOOD_LIGHT = 0xd9a066
     private const val DARK_WOOD = 0x8a5a33
@@ -136,8 +135,8 @@ object IslandModel {
             val animal = stand.animal
             val decor = StandDecor.build(animal)
             if (decor != null) parts += decor.parts.build(m::get, pictures, litPictures)
-            // Like the web: a step behind the counter, the octopus a tub of sea water instead.
-            parts += if (animal == Animal.OCTOPUS) tub(m) else step(m)
+            // Like the web: a small step behind the counter, so the animal looks over it.
+            parts += step(m)
             val standNode = glb.node(
                 "stand-${animal.id}",
                 glb.mesh("stand-${animal.id}", parts),
@@ -203,20 +202,6 @@ object IslandModel {
             box(Vec3(-0.8, 0.0, z - 0.55), Vec3(0.8, STEP_HEIGHT, z + 0.55))
         }
         return listOf(step.build() to m[DARK_WOOD])
-    }
-
-    /** The octopus's wooden tub of sea water behind the counter (web `createStandFrame` with `pool`). */
-    private fun tub(m: Materials): List<Pair<MeshData, Int>> {
-        val z = StandGeometry.ANIMAL_Z - 0.05
-        val tub = MeshBuilder().apply { cylinder(0.75, 0.0, 1.05, 12, cz = z, topRadius = 0.85, phase = PI / 2) }
-        val hoops = MeshBuilder()
-        for (y in listOf(0.25, 0.85)) {
-            hoops.transform = Affine.compose(Vec3(0.0, y, z), Vec3(PI / 2, 0.0, 0.0))
-            hoops.torus(0.8 - y * 0.05, 0.035, 4, 16)
-        }
-        hoops.transform = null
-        val water = MeshBuilder().apply { disc(0.0, z, 0.75, 1.06, 12) }
-        return listOf(tub.build() to m[WOOD], hoops.build() to m[DARK_WOOD], water.build() to m[TUB_WATER])
     }
 
     /** Lighter patches on the grass (web `createGrassPatches`): flat heptagons, squashed and turned. */

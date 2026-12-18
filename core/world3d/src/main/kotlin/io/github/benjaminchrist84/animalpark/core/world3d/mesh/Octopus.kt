@@ -5,9 +5,9 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * The grown-up octopus in its tub, built in code in the chunky style of Kenney's Cube Pets like the web's
- * `src/world/animals/octopus.js`: a big block head with spots, big eyes and a smile, and eight tentacles (children
- * like to count them) of tapering blocks with suckers, which curl and wave. It bobs in the water and its head
+ * The grown-up octopus behind the counter of its stand, built in code in the chunky style of Kenney's Cube Pets like
+ * the web's `src/world/animals/octopus.js`: a big block head with spots, big eyes and a smile, and eight tentacles
+ * (children like to count them) of tapering blocks with suckers, which curl and wave. It bobs gently and its head
  * breathes. Faces +z.
  */
 object Octopus {

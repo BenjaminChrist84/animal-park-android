@@ -11,7 +11,7 @@ import kotlin.random.Random
  * The grown-up animals at the stands, like the web's `createGrownUpAnimal` (`src/world/models.js`): the owl, the
  * octopus, the chameleon, the rooster, the frog and the squirrel are built in code ([Owl], [Octopus], [Chameleon],
  * [Rooster], [Frog], [Squirrel]); the others are Kenney Cube Pets, loaded by the renderer. Every animal stands at its
- * stand's [StandPlacement.animalHeight] behind the counter, on the prop that lifts it (step, tub, branch, straw bale
+ * stand's [StandPlacement.animalHeight] behind the counter, on the prop that lifts it (step, branch, straw bale
  * or carrot crate).
  *
  * A code-built animal hangs under a sleeper node ([sleeperNode], like the web's `sleeper` group), which the renderer
