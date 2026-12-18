@@ -15,9 +15,11 @@ import io.github.benjaminchrist84.animalpark.core.i18n.medalNameRes
 import io.github.benjaminchrist84.animalpark.core.input.Command
 import io.github.benjaminchrist84.animalpark.core.model.Profile
 import io.github.benjaminchrist84.animalpark.core.model.RoundResult
+import io.github.benjaminchrist84.animalpark.core.sound.NotePlayer
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffect
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffects
 import io.github.benjaminchrist84.animalpark.core.speech.Speech
+import io.github.benjaminchrist84.animalpark.core.speech.awaitAfterSpeech
 import io.github.benjaminchrist84.animalpark.core.ui.messageRes
 import io.github.benjaminchrist84.animalpark.feature.penguin.logic.Arrow
 import io.github.benjaminchrist84.animalpark.feature.penguin.logic.Cell
@@ -29,11 +31,9 @@ import io.github.benjaminchrist84.animalpark.feature.penguin.logic.RefKind
 import io.github.benjaminchrist84.animalpark.feature.penguin.logic.RunOutcome
 import io.github.benjaminchrist84.animalpark.feature.penguin.logic.Thing
 import io.github.benjaminchrist84.animalpark.feature.penguin.logic.WhereTask
-import io.github.benjaminchrist84.animalpark.feature.penguin.logic.awaitSpeechEnd
 import io.github.benjaminchrist84.animalpark.feature.penguin.logic.createPathLevel
 import io.github.benjaminchrist84.animalpark.feature.penguin.logic.createWhereTask
 import io.github.benjaminchrist84.animalpark.feature.penguin.logic.directionFrom
-import io.github.benjaminchrist84.animalpark.feature.penguin.sound.PenguinNotePlayer
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
@@ -114,7 +114,7 @@ class PenguinGameViewModel(
     private val progress: ProgressRepository,
     private val speech: Speech,
     private val sound: SoundEffects,
-    private val notes: PenguinNotePlayer,
+    private val notes: NotePlayer,
     private val strings: LocalizedStrings,
     private val random: Random,
 ) : ViewModel() {
@@ -232,7 +232,7 @@ class PenguinGameViewModel(
         sound.play(if (correct) SoundEffect.CORRECT else SoundEffect.WRONG)
         speech.speak(feedback, profile.language)
         later(0) {
-            awaitSpeechEnd(if (correct) PAUSE_AFTER_RIGHT_MS else PAUSE_AFTER_WRONG_MS) { speech.isSpeaking }
+            speech.awaitAfterSpeech(if (correct) PAUSE_AFTER_RIGHT_MS else PAUSE_AFTER_WRONG_MS)
             if (round.isOver) {
                 showResult(round.result(), messageRes = null)
             } else {
@@ -301,7 +301,7 @@ class PenguinGameViewModel(
                     val facingLeft = if (cell.x != it.walker.x) cell.x < it.walker.x else it.facingLeft
                     it.copy(walker = cell, facingLeft = facingLeft, activeCard = i, stepTick = it.stepTick + 1)
                 }
-                notes.note(STEP_NOTES[i % STEP_NOTES.size])
+                notes.note(STEP_NOTES[i % STEP_NOTES.size], NOTE_S)
             }
         }
         later(run.cells.size * STEP_MS) {
@@ -315,7 +315,7 @@ class PenguinGameViewModel(
                 updatePath { it.copy(puzzledTick = it.puzzledTick + 1) }
                 say(R.string.penguin_path_short)
             }
-            awaitSpeechEnd(PAUSE_AFTER_SPLASH_MS) { speech.isSpeaking }
+            speech.awaitAfterSpeech(PAUSE_AFTER_SPLASH_MS)
             updatePath { it.copy(walker = it.level.start, facingLeft = false, sinking = false, running = false, activeCard = null) }
             val stage = pathStage()
             if (stage != null && paths.failsHere >= HINT_AFTER_FAILS && stage.hint == null) {
@@ -332,7 +332,7 @@ class PenguinGameViewModel(
         update { it.copy(cheerTick = it.cheerTick + 1) }
         updatePath { it.copy(eaten = true) }
         say(R.string.penguin_path_goal)
-        awaitSpeechEnd(PAUSE_AFTER_GOAL_MS) { speech.isSpeaking }
+        speech.awaitAfterSpeech(PAUSE_AFTER_GOAL_MS)
         paths.next()
         if (paths.finished) {
             val result = paths.finishedResult()
@@ -455,6 +455,9 @@ class PenguinGameViewModel(
 
         /** A cheerful scale for the penguin's steps. */
         val STEP_NOTES = listOf(523.0, 587.0, 659.0, 784.0, 880.0, 1047.0)
+
+        /** How long a step note sounds, in seconds (web `sound.note(frequency, 0.25)`). */
+        const val NOTE_S = 0.25
 
         /** The paw prints of the shortest way, on every floe but the fish's. */
         fun prints(level: PathLevel): List<Cell> {

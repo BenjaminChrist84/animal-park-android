@@ -24,4 +24,5 @@ val soundModule = module {
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
         )
     } bind SoundEffects::class
+    single<NotePlayer> { AndroidNotePlayer(get()) }
 }

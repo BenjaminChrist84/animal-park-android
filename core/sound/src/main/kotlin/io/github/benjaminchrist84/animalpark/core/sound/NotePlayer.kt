@@ -1,9 +1,8 @@
-package io.github.benjaminchrist84.animalpark.feature.penguin.sound
+package io.github.benjaminchrist84.animalpark.core.sound
 
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
-import io.github.benjaminchrist84.animalpark.core.sound.SoundEffects
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -11,23 +10,27 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
 
-/** Plays a note of the penguin's steps (web `sound.note`). Never blocks the caller; silent while muted. */
-fun interface PenguinNotePlayer {
-    fun note(frequency: Double)
+/**
+ * Plays one mallet tone (web `sound.note(frequency, duration)`), e.g. the frog's tunes and the penguin's steps. Never
+ * blocks the caller; silent while muted.
+ */
+fun interface NotePlayer {
+    /** Plays [frequency] Hz, fading out over [duration] seconds. */
+    fun note(frequency: Double, duration: Double)
 }
 
 /**
- * [PenguinNotePlayer] with one static [AudioTrack] per tone, so quick taps may overlap like on the web. The PCM of each
- * frequency is generated once.
+ * [NotePlayer] with one static [AudioTrack] per tone, so quick taps may overlap like on the web. The PCM of each
+ * frequency and duration is generated once.
  */
-internal class AndroidPenguinNotePlayer(private val sound: SoundEffects) : PenguinNotePlayer {
+internal class AndroidNotePlayer(private val sound: SoundEffects) : NotePlayer {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val pcm = ConcurrentHashMap<Double, ShortArray>()
+    private val pcm = ConcurrentHashMap<Pair<Double, Double>, ShortArray>()
 
-    override fun note(frequency: Double) {
+    override fun note(frequency: Double, duration: Double) {
         if (sound.muted.value) return
         scope.launch {
-            val samples = pcm.getOrPut(frequency) { MalletSynth.render(frequency, NOTE_S) }
+            val samples = pcm.getOrPut(frequency to duration) { MalletSynth.render(frequency, duration) }
             val track = runCatching { play(samples) }.getOrNull() ?: return@launch
             delay(samples.size * 1000L / MalletSynth.SAMPLE_RATE + RELEASE_GRACE_MS)
             track.release()
@@ -59,8 +62,5 @@ internal class AndroidPenguinNotePlayer(private val sound: SoundEffects) : Pengu
 
     private companion object {
         const val RELEASE_GRACE_MS = 200L
-
-        /** Web `sound.note(frequency, 0.25)`. */
-        const val NOTE_S = 0.25
     }
 }

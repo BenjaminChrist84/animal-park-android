@@ -11,6 +11,8 @@ import io.github.benjaminchrist84.animalpark.core.i18n.LocalizedStrings
 import io.github.benjaminchrist84.animalpark.core.i18n.medalNameRes
 import io.github.benjaminchrist84.animalpark.core.input.Command
 import io.github.benjaminchrist84.animalpark.core.model.Profile
+import io.github.benjaminchrist84.animalpark.core.sound.MalletSynth
+import io.github.benjaminchrist84.animalpark.core.sound.NotePlayer
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffect
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffects
 import io.github.benjaminchrist84.animalpark.core.speech.Speech
@@ -20,7 +22,6 @@ import io.github.benjaminchrist84.animalpark.feature.frog.logic.FrogSteps
 import io.github.benjaminchrist84.animalpark.feature.frog.logic.FrogTarget
 import io.github.benjaminchrist84.animalpark.feature.frog.logic.TapOutcome
 import io.github.benjaminchrist84.animalpark.feature.frog.logic.TuneRound
-import io.github.benjaminchrist84.animalpark.feature.frog.sound.FrogTonePlayer
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
@@ -75,7 +76,7 @@ class FrogGameViewModel(
     private val progress: ProgressRepository,
     private val speech: Speech,
     private val sound: SoundEffects,
-    private val tones: FrogTonePlayer,
+    private val tones: NotePlayer,
     private val strings: LocalizedStrings,
     private val random: Random,
 ) : ViewModel() {
@@ -204,7 +205,7 @@ class FrogGameViewModel(
     /** Frog [frog] sings: it hops and glows (drawn by the screen) and its tone plays. */
     private fun sing(frog: Int) {
         update { it.copy(singTicks = it.singTicks.bump(frog)) }
-        tones.note(frequencies[frog])
+        tones.note(frequencies[frog], MalletSynth.DURATION_S)
     }
 
     private fun singMs(): Int = min(MAX_SING_MS, (FrogSteps.toneGapMs(step) - 120).toInt())

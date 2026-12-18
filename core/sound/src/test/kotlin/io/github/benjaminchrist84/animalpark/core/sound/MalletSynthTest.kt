@@ -1,4 +1,4 @@
-package io.github.benjaminchrist84.animalpark.feature.frog.sound
+package io.github.benjaminchrist84.animalpark.core.sound
 
 import kotlin.math.abs
 import kotlin.test.Test

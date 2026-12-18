@@ -79,7 +79,7 @@ class FrogGameViewModelTest {
                     sounds += effect
                 }
             },
-            { tones += it },
+            { frequency, _ -> tones += frequency },
             object : LocalizedStrings {
                 override fun get(language: Language, id: Int, vararg formatArgs: Any) = "text $id"
             },

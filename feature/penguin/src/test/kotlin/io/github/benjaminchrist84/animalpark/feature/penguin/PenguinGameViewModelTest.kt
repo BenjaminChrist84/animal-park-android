@@ -10,6 +10,8 @@ import io.github.benjaminchrist84.animalpark.core.model.Language
 import io.github.benjaminchrist84.animalpark.core.model.Profile
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffect
 import io.github.benjaminchrist84.animalpark.core.sound.SoundEffects
+import io.github.benjaminchrist84.animalpark.core.speech.SPEECH_BREATH_MS
+import io.github.benjaminchrist84.animalpark.core.speech.SPEECH_POLL_MS
 import io.github.benjaminchrist84.animalpark.core.speech.Speech
 import io.github.benjaminchrist84.animalpark.feature.penguin.PenguinGameViewModel.Companion.PAUSE_AFTER_GOAL_MS
 import io.github.benjaminchrist84.animalpark.feature.penguin.PenguinGameViewModel.Companion.PAUSE_AFTER_RIGHT_MS
@@ -20,8 +22,6 @@ import io.github.benjaminchrist84.animalpark.feature.penguin.logic.Arrow
 import io.github.benjaminchrist84.animalpark.feature.penguin.logic.Cell
 import io.github.benjaminchrist84.animalpark.feature.penguin.logic.PathLevel
 import io.github.benjaminchrist84.animalpark.feature.penguin.logic.RunOutcome
-import io.github.benjaminchrist84.animalpark.feature.penguin.logic.SPEECH_BREATH_MS
-import io.github.benjaminchrist84.animalpark.feature.penguin.logic.SPEECH_POLL_MS
 import io.github.benjaminchrist84.animalpark.feature.penguin.logic.walk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -86,7 +86,7 @@ class PenguinGameViewModelTest {
                     sounds += effect
                 }
             },
-            { notes += it },
+            { frequency, _ -> notes += frequency },
             object : LocalizedStrings {
                 override fun get(language: Language, id: Int, vararg formatArgs: Any) =
                     if (formatArgs.isEmpty()) "text $id" else "text $id ${formatArgs.joinToString()}"
