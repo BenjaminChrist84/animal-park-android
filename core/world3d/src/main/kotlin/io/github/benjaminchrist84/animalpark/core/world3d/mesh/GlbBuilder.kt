@@ -58,6 +58,24 @@ class MeshBuilder {
         addTriangle(p[0], p[2], p[3], outward, listOf(uv[0], uv[2], uv[3]))
     }
 
+    /**
+     * A round picture: a disc of [radius] in the xy plane around the origin, facing +z, showing the square texture
+     * area [u0]..[u1] × [v0]..[v1] (three.js `CircleGeometry` with its UVs).
+     */
+    fun pictureDisc(radius: Double, segments: Int, u0: Double, v0: Double, u1: Double, v1: Double) {
+        val t = transform ?: Affine.IDENTITY
+        val outward = t.direction(Vec3(0.0, 0.0, 1.0))
+        fun uv(x: Double, y: Double) = (u0 + (u1 - u0) * (0.5 + x / 2)) to (v0 + (v1 - v0) * (0.5 - y / 2))
+        val centre = t.point(Vec3(0.0, 0.0, 0.0))
+        for (i in 0 until segments) {
+            val a0 = 2 * Math.PI * i / segments
+            val a1 = 2 * Math.PI * (i + 1) / segments
+            val p0 = t.point(Vec3(cos(a0) * radius, sin(a0) * radius, 0.0))
+            val p1 = t.point(Vec3(cos(a1) * radius, sin(a1) * radius, 0.0))
+            addTriangle(centre, p0, p1, outward, listOf(uv(0.0, 0.0), uv(cos(a0), sin(a0)), uv(cos(a1), sin(a1))))
+        }
+    }
+
     private fun addTriangle(a: Vec3, b: Vec3, c: Vec3, outward: Vec3, uv: List<Pair<Double, Double>>?) {
         var normal = (b - a) cross (c - a)
         val flipped = normal dot outward < 0

@@ -19,8 +19,7 @@ Settled terms are in [GLOSSARY.md](../GLOSSARY.md), settled decisions in [adr/](
   - Next, to port: the squirrel (sorting), the beaver (puzzles), the penguin (left, right and directions; uses the `Undo` command, ADR 0001) and the dog (recognising feelings). Their modules, stands (outer round path at 135, 180, 225 and 270 degrees, now all seven outer places are taken), grown-up animals (Cube Pets; the squirrel built in code) and stand decoration exist; the games are still missing.
   - Ask before inventing other animals.
 - Catch up with later web changes:
-  - Stand decoration of the older stands (fox, owl, octopus, bear, chameleon, bee, rooster, rabbit, elephant, frog, parrot; web `standDecor.js`); only the squirrel's, beaver's, penguin's and dog's stands are decorated so far.
-  - The web's code-built owl, octopus, chameleon, rooster and frog (`models.js`) instead of the simple block and sphere figures.
+  - The web's code-built owl, octopus, chameleon, rooster and frog (`models.js`) instead of the simple block and sphere figures, and the grown-up animals of the older stands lifted like on the web (`animalHeight`), with the chameleon's branch, the rooster's straw bale and the rabbit's carrot crate under them (left out of the stand decoration until then; all stands are decorated, see spec/island.md).
 - Milestone 1b: the grown island (outer round path, elephant, frog and parrot stands, web path finding and obstacles); see spec/island.md.
 - Island music, day and night, more decoration (benches, signposts, lamps, arch, jetty).
 - More input: keyboard, gamepad, later speech and gestures (ADR 0001).
