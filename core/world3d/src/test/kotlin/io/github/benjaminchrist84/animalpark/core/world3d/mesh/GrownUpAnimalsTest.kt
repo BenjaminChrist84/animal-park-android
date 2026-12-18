@@ -93,14 +93,13 @@ class GrownUpAnimalsTest {
     }
 
     @Test
-    fun `the octopus has eight tentacles that stay in its tub`() {
+    fun `the octopus has eight tentacles that curl out over the rim of its tub`() {
         val octopus = stand(Animal.OCTOPUS)
         assertEquals(8 * 3, GrownUpAnimals.nodes(octopus).count { it.name.startsWith("octopus-arm-") })
         for (time in listOf(0.0, 0.4, 1.1, 2.5)) {
-            // Below the water (1.06), everything lies inside the tub (radius 0.75..0.85 around z ANIMAL_Z - 0.05).
-            for (p in points(octopus, time).filter { it.y < 1.06 }) {
-                assertTrue(hypot(p.x, p.z - (StandGeometry.ANIMAL_Z - 0.05)) < 0.75, "$p at $time")
-            }
+            // Like on the web, the block tentacles hang out over the rim (radius 0.85 around z ANIMAL_Z - 0.05).
+            val reach = points(octopus, time).maxOf { hypot(it.x, it.z - (StandGeometry.ANIMAL_Z - 0.05)) }
+            assertTrue(reach > 0.85, "reach $reach at $time")
         }
     }
 
@@ -141,9 +140,19 @@ class GrownUpAnimalsTest {
             }
             return seen
         }
+        fun blinks(motion: Motion, name: String): Boolean {
+            var seen = false
+            var t = 0.0
+            while (t < 20) {
+                motion.update(t) { n, local -> if (n == name && local.direction(Vec3(0.0, 1.0, 0.0)).length < 0.2) seen = true }
+                t += 0.02
+            }
+            return seen
+        }
         val up = Vec3(0.0, 1.0, 0.0)
-        assertTrue(opens(Owl.OwlMotion(Random(2)), Owl.LIDS[0], up, 0.5))
-        assertTrue(opens(Frog.FrogMotion(Random(2)), Frog.LIDS[1], up, 0.5))
+        // Blinking squashes the eyes to a tenth of their height, like on the web.
+        assertTrue(blinks(Owl.OwlMotion(Random(2)), Owl.EYES))
+        assertTrue(blinks(Frog.FrogMotion(Random(2)), Frog.EYES))
         // While crowing the jaw opens: its +z axis turns down.
         var crowed = false
         val rooster = Rooster.RoosterMotion(Random(2))

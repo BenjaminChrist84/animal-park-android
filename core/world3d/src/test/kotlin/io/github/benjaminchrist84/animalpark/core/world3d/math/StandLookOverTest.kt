@@ -46,4 +46,13 @@ class StandLookOverTest {
         assertEquals(Vec3(0.0, 3.6, -2.0), StandLookOver.eye(stand, front, 0.6))
         assertEquals(Vec3(0.0, 4.2, -14.0), StandLookOver.target(stand))
     }
+
+    @Test
+    fun `climbs over the trees on the way and is level at the stand and at home`() {
+        assertEquals(0.0, StandLookOver.arc(0.0))
+        closeTo(StandLookOver.ARC_HEIGHT, StandLookOver.arc(StandLookOver.FLY / 2))
+        assertEquals(0.0, StandLookOver.arc(StandLookOver.FLY + StandLookOver.STAY / 2))
+        closeTo(StandLookOver.ARC_HEIGHT, StandLookOver.arc(StandLookOver.LENGTH - StandLookOver.FLY / 2))
+        assertEquals(0.0, StandLookOver.arc(StandLookOver.LENGTH))
+    }
 }
