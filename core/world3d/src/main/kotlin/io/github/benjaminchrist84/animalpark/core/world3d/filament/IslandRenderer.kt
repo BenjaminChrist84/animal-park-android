@@ -113,11 +113,19 @@ internal class IslandRenderer(private val world: IslandWorld, private val sceneS
         walker.follow(route)
     }
 
-    /** What is under the pixel ([x], [y]) of the view, using the last rendered camera. */
-    fun pick(x: Float, y: Float): Pick? {
-        val pose = cameraPose ?: return null
+    /** The camera of the last rendered frame: what the finger sees when it touches down. */
+    val shownCamera: CameraPose? get() = cameraPose
+
+    /**
+     * What is under the pixel ([x], [y]) of the view as seen by [camera] (by default the last rendered one); a stand
+     * within [slackPx] still counts (see [IslandPicker.pickNear]).
+     */
+    fun pick(x: Float, y: Float, slackPx: List<Double>, camera: CameraPose? = cameraPose): Pick? {
+        val pose = camera ?: return null
         if (width == 0 || height == 0) return null
-        return IslandPicker.pick(pose.rayThrough(x.toDouble(), y.toDouble(), width.toDouble(), height.toDouble()))
+        val w = width.toDouble()
+        val h = height.toDouble()
+        return IslandPicker.pickNear({ dx, dy -> pose.rayThrough(x + dx, y + dy, w, h) }, slackPx)
     }
 
     override fun doFrame(frameTimeNanos: Long) {
