@@ -1,6 +1,7 @@
 package io.github.benjaminchrist84.animalpark.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
@@ -10,6 +11,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import io.github.benjaminchrist84.animalpark.core.model.Animal
+import io.github.benjaminchrist84.animalpark.core.sound.Music
 import io.github.benjaminchrist84.animalpark.feature.bear.BearGameRoute
 import io.github.benjaminchrist84.animalpark.feature.beaver.BeaverGameRoute
 import io.github.benjaminchrist84.animalpark.feature.bee.BeeGameRoute
@@ -59,9 +61,23 @@ data object MedalCollection : NavKey
 @Serializable
 data object ParentArea : NavKey
 
+/**
+ * Where the background music plays (web `updateMusic`): on the island and, more softly, on the start screens; not on
+ * the title screen (the web starts it with the first tap) and not during a mini-game.
+ */
+internal fun Music.follow(screen: NavKey?) {
+    when (screen) {
+        null, Title, is MiniGame -> setActive(false)
+        ProfileList, ProfileForm, ParentArea -> setActive(true, menu = true)
+        else -> setActive(true)
+    }
+}
+
 @Composable
-fun AnimalParkNavDisplay(modifier: Modifier = Modifier) {
+fun AnimalParkNavDisplay(music: Music, modifier: Modifier = Modifier) {
     val backStack = rememberNavBackStack(Title)
+    val screen = backStack.lastOrNull()
+    LaunchedEffect(screen) { music.follow(screen) }
 
     NavDisplay(
         backStack = backStack,

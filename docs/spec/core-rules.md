@@ -68,7 +68,8 @@ The result screen shows the message, the animal's star count, a band for a stand
 
 ## Sound
 
-- Short effects for correct, wrong, star, medal and the firework of a stand that opens (rising noise and a pop, web `sound.firework`), generated in code (no audio files), and one mute switch. Background music is not part of the first milestone.
+- Short effects for correct, wrong, star, medal and the firework of a stand that opens (rising noise and a pop, web `sound.firework`), generated in code (no audio files), and one mute switch.
+- Background music on the island and, more softly, on the start screens, generated in code too; it shares the mute switch (spec/music.md).
 
 ## Input (ADR 0001)
 
