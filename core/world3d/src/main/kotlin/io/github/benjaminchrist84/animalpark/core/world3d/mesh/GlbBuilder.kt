@@ -115,7 +115,10 @@ class MeshBuilder {
         quad(Vec3(x0, y0, z0), Vec3(x0, y1, z0), Vec3(x0, y1, z1), Vec3(x0, y0, z1), Vec3(-1.0, 0.0, 0.0))
     }
 
-    /** A vertical prism with [segments] sides (a low-poly cylinder) around the y axis at ([cx], [cz]). */
+    /**
+     * A vertical prism with [segments] sides (a low-poly cylinder) around the y axis at ([cx], [cz]). Its first corner
+     * lies at the angle [phase] from +x towards +z; `PI / 2` puts the corners where three.js puts them.
+     */
     fun cylinder(
         radius: Double,
         bottom: Double,
@@ -125,10 +128,11 @@ class MeshBuilder {
         cz: Double = 0.0,
         topRadius: Double = radius,
         bottomCap: Boolean = false,
+        phase: Double = 0.0,
     ) {
         for (i in 0 until segments) {
-            val a0 = 2 * Math.PI * i / segments
-            val a1 = 2 * Math.PI * (i + 1) / segments
+            val a0 = phase + 2 * Math.PI * i / segments
+            val a1 = phase + 2 * Math.PI * (i + 1) / segments
             val b0 = Vec3(cx + cos(a0) * radius, bottom, cz + sin(a0) * radius)
             val b1 = Vec3(cx + cos(a1) * radius, bottom, cz + sin(a1) * radius)
             val t0 = Vec3(cx + cos(a0) * topRadius, top, cz + sin(a0) * topRadius)
@@ -264,6 +268,56 @@ class MeshBuilder {
     /** An icosphere of [radius] around the origin, subdivided [detail] times (three.js `IcosahedronGeometry`). */
     fun icosphere(radius: Double, detail: Int = 1) {
         for ((a, b, c) in icosphereFaces(detail)) triangle(a * radius, b * radius, c * radius, (a + b + c) * (1.0 / 3))
+    }
+
+    /**
+     * A box of [width] × [height] × [depth] around the origin with edges and corners rounded by [radius] (three.js
+     * `RoundedBoxGeometry` with [steps] segments per rounded edge): eight sphere corners, joined by flat faces.
+     */
+    fun roundedBox(width: Double, height: Double, depth: Double, radius: Double, steps: Int = 2) {
+        val r = minOf(radius, width / 2, height / 2, depth / 2)
+        val hx = width / 2 - r
+        val hy = height / 2 - r
+        val hz = depth / 2 - r
+        // Rows from the top pole to the bottom pole, the equator twice (once for each half); columns around y, each
+        // quarter's edges twice. A duplicated row or column becomes a flat face between the corners.
+        val rows =
+            (0..steps).map { Math.PI / 2 * it / steps to 1.0 } + (0..steps).map { Math.PI / 2 * (1.0 + it.toDouble() / steps) to -1.0 }
+        val columns = (0 until 4).flatMap { q -> (0..steps).map { Math.PI / 2 * (q + it.toDouble() / steps) to q } }
+        fun direction(row: Int, column: Int): Vec3 {
+            val polar = rows[row].first
+            val azimuth = columns[column].first
+            return Vec3(sin(polar) * cos(azimuth), cos(polar), sin(polar) * sin(azimuth))
+        }
+        fun corner(row: Int, column: Int): Vec3 {
+            val q = columns[column].second
+            val sx = if (q == 0 || q == 3) hx else -hx
+            val sz = if (q == 0 || q == 1) hz else -hz
+            return direction(row, column) * r + Vec3(sx, rows[row].second * hy, sz)
+        }
+        for (row in 0 until rows.size - 1) {
+            for (column in columns.indices) {
+                val next = (column + 1) % columns.size
+                val a = corner(row, column)
+                val b = corner(row, next)
+                val c = corner(row + 1, next)
+                val d = corner(row + 1, column)
+                val outward = direction(row, column) + direction(row, next) + direction(row + 1, next) + direction(row + 1, column)
+                solidTriangle(a, b, c, outward)
+                solidTriangle(a, c, d, outward)
+            }
+        }
+        // The flat top and bottom between the corners.
+        for (y in listOf(hy + r, -hy - r)) {
+            val up = Vec3(0.0, if (y > 0) 1.0 else -1.0, 0.0)
+            solidTriangle(Vec3(-hx, y, -hz), Vec3(hx, y, -hz), Vec3(hx, y, hz), up)
+            solidTriangle(Vec3(-hx, y, -hz), Vec3(hx, y, hz), Vec3(-hx, y, hz), up)
+        }
+    }
+
+    /** A triangle, left out when its corners lie on one line (a rounded box's flat faces of zero width). */
+    private fun solidTriangle(a: Vec3, b: Vec3, c: Vec3, outward: Vec3) {
+        if (((b - a) cross (c - a)).length > 1e-12) triangle(a, b, c, outward)
     }
 
     /** A capsule along y around the origin: a cylinder of [length] with half spheres on both ends. */

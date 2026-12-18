@@ -24,8 +24,8 @@ import kotlin.math.sqrt
  * - The cover is a canvas pyramid over the roof with flaps at the front and sides; it rolls back towards the back.
  * - The lock sits on top of the sign (on the rooster's clock), else on the roof's front edge.
  * - The Z letters are small flat 3D letters facing the plaza; they fade by shrinking instead of becoming transparent.
- * - The sleeping animal nods and breathes like on the web where it is one piece (the Kenney models and the simple
- *   code-built figures); the code-built squirrel only gets the Z letters.
+ * - The sleeping animal nods and breathes like on the web: the Kenney models as a whole, the code-built animals
+ *   through their sleeper node ([GrownUpAnimals.sleeperNode]).
  */
 object ClosedStand {
     private const val CANVAS = 0xd9d0bb

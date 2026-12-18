@@ -12,6 +12,7 @@ import com.google.android.filament.Engine
 import com.google.android.filament.EntityManager
 import com.google.android.filament.Filament
 import com.google.android.filament.LightManager
+import com.google.android.filament.MaterialInstance
 import com.google.android.filament.PBRNeutralToneMapper
 import com.google.android.filament.Renderer
 import com.google.android.filament.Scene
@@ -42,6 +43,7 @@ import io.github.benjaminchrist84.animalpark.core.world3d.mesh.BearColors
 import io.github.benjaminchrist84.animalpark.core.world3d.mesh.ClosedStand
 import io.github.benjaminchrist84.animalpark.core.world3d.mesh.Fireworks
 import io.github.benjaminchrist84.animalpark.core.world3d.mesh.GlbFixes
+import io.github.benjaminchrist84.animalpark.core.world3d.mesh.GrownUpAnimals
 import io.github.benjaminchrist84.animalpark.core.world3d.mesh.IslandModel
 import io.github.benjaminchrist84.animalpark.core.world3d.mesh.Motion
 import io.github.benjaminchrist84.animalpark.core.world3d.mesh.StandLock
@@ -85,8 +87,14 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
     /** The Kenney model of each stand's animal, placed again with a pose while it sleeps or wakes. */
     private val standAnimals = HashMap<Animal, StandAnimal>()
 
-    /** The code-built figures (placeholder nodes) that nod while their stand is closed. */
+    /** The sleeper nodes of the code-built animals, which nod while their stand is closed. */
     private val figureNodes = HashMap<Animal, Int>()
+
+    /** The idle movement of each code-built animal, run in slow motion while it sleeps. */
+    private var animalMotions: Map<Animal, Motion> = emptyMap()
+
+    /** The materials whose colour changes (the chameleon's skin), by name. */
+    private val animatedMaterials = HashMap<String, List<MaterialInstance>>()
 
     /** Animals not in their resting pose at the moment, so they are put back once. */
     private val posed = HashSet<Animal>()
@@ -232,7 +240,7 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
         }
 
         for (stand in IslandLayout.stands) {
-            val model = Model.forStand(stand.animal) ?: continue
+            val model = Model.forStand(stand) ?: continue
             val asset = loadModel(model) ?: continue
             val yaw = stand.rotationY
             val offset = Yaw.rotate(0.0, StandGeometry.ANIMAL_Z, yaw)
@@ -247,9 +255,13 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
         }
 
         if (island != null) {
-            for (animal in IslandModel.placeholderAnimals - IslandModel.cubePetAnimals) {
-                val entity = island.getFirstEntityByName(IslandModel.placeholderNode(animal))
+            for (animal in GrownUpAnimals.codeBuilt) {
+                val entity = island.getFirstEntityByName(GrownUpAnimals.sleeperNode(animal))
                 if (entity != 0) figureNodes[animal] = entity
+            }
+            val names = GrownUpAnimals.animatedMaterials.values.map { it.first }.toSet()
+            for (material in island.instance.materialInstances) {
+                if (material.name in names) animatedMaterials[material.name] = animatedMaterials[material.name].orEmpty() + material
             }
         }
 
@@ -317,20 +329,25 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
             val lock = locks.getValue(animal)
             lock.update(dt, effects(stand))
             ClosedStand.transforms(animal, lock, time, zLift(stand), set)
+            // The animal's own idle movement, in slow motion while it sleeps.
+            val t = lock.animationTime(dt, time)
+            animalMotions[animal]?.let { motion ->
+                motion.update(t, set)
+                motion.colors(t) { name, r, g, b ->
+                    animatedMaterials[name]?.forEach { it.setParameter("baseColorFactor", Colors.RgbaType.LINEAR, r, g, b, 1f) }
+                }
+            }
+            val standAnimal = standAnimals[animal]
+            if (standAnimal != null && lock.sleep > 0) animate(standAnimal.asset.instance, IDLE, t + standAnimal.offset)
+            val idle = GrownUpAnimals.kenneyIdle(animal, t)
             val pose = lock.pose(time)
-            if (pose.isRest && animal !in posed) continue
+            if (pose.isRest && animal !in posed && idle == null) continue
             if (pose.isRest) posed -= animal else posed += animal
-            standAnimals[animal]?.let { placeStandAnimal(it, pose) }
+            standAnimal?.let { placeStandAnimal(it, pose, idle) }
             figureNodes[animal]?.let { entity ->
                 pose.around(ClosedStand.animalPivot(stand)).columnMajorInto(matrix)
                 tm.setTransform(tm.getInstance(entity), matrix)
             }
-        }
-        // The idle animation of a sleeping Kenney animal runs in slow motion.
-        for ((animal, standAnimal) in standAnimals) {
-            val lock = locks.getValue(animal)
-            val t = lock.animationTime(dt, time)
-            if (lock.sleep > 0) animate(standAnimal.asset.instance, IDLE, t + standAnimal.offset)
         }
         if (fireworks.isActive || sparksShown) {
             fireworks.update(dt)
@@ -344,8 +361,11 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
     /** Taller animals dream a little higher (web `createZzz`). */
     private fun zLift(stand: StandPlacement) = maxOf(0.0, stand.animalHeight - 0.5) * 0.3
 
-    /** Places a stand's Kenney animal like [setTransform], nodding, breathing or hopping by [pose] around its feet. */
-    private fun placeStandAnimal(standAnimal: StandAnimal, pose: ClosedStand.Pose) {
+    /**
+     * Places a stand's Kenney animal like [setTransform], nodding, breathing or hopping by [pose] around its feet, and
+     * moved by its own [idle] movement (the rabbit's hops, the bee's hovering).
+     */
+    private fun placeStandAnimal(standAnimal: StandAnimal, pose: ClosedStand.Pose, idle: Affine?) {
         val (asset, model, position, yaw) = standAnimal
         val box = asset.boundingBox
         val half = box.halfExtent
@@ -353,7 +373,8 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
         val s = model.height / modelHeight
         val bottom = box.center[1] - half[1]
         val world = Affine.translation(position.x, 0.0, position.z) * Affine.rotationY(yaw) *
-            pose.around(Vec3(0.0, model.feet, 0.0)) * Affine.translation(0.0, model.feet - bottom * s, 0.0) * Affine.scale(s, s, s)
+            pose.around(Vec3(0.0, model.feet, 0.0)) * Affine.translation(0.0, model.feet, 0.0) * (idle ?: Affine.IDENTITY) *
+            Affine.translation(0.0, -bottom * s, 0.0) * Affine.scale(s, s, s)
         world.columnMajorInto(matrix)
         val tm = engine.transformManager
         tm.setTransform(tm.getInstance(asset.root), matrix)
@@ -395,9 +416,11 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
     /** The entities of the island's nodes that move (see [IslandModel.Built.motions]), by name. */
     private fun findMovingNodes(island: FilamentAsset) {
         motions = files.island.motions
+        animalMotions = files.island.animals
         val names = mutableSetOf<String>()
         // Collect the names the motions set, by running them once.
-        for (motion in motions) motion.update(0.0) { name, _ -> names += name }
+        for (motion in motions + animalMotions.values) motion.update(0.0) { name, _ -> names += name }
+        for (stand in IslandLayout.stands) GrownUpAnimals.nodes(stand).forEach { names += it.name }
         for (stand in IslandLayout.stands) {
             ClosedStand.nodes(stand).forEach { names += it.name }
         }
@@ -521,7 +544,7 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
         val path: String,
         val height: Double,
         val atlas: String = path.substringBeforeLast('/'),
-        /** Where its feet are: on the ground, or on the stand's step ([IslandModel.STEP_HEIGHT]). */
+        /** Where its feet are: on the ground, or behind the counter at the stand's animal height. */
         val feet: Double = 0.0,
     ) {
         companion object {
@@ -533,22 +556,25 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
             }
 
             /**
-             * Grown-up animals with a Kenney model; the others are built in code in [IslandModel]. The heights of
-             * the newer Cube Pets follow the web's scale (elephant 1.05, the others 1) times the model's height, and
-             * like on the web they stand on a step behind the counter.
+             * Grown-up animals with a Kenney model; the others are built in code ([GrownUpAnimals]). Like on the
+             * web, they stand behind the counter at the stand's animal height (web `animalHeight`, the bear 0.35 on
+             * its step), the rabbit on its carrot crate, the bee hovering.
              */
-            fun forStand(animal: Animal) = when (animal) {
-                Animal.FOX -> Model("models/pets/animal-fox.glb", 1.8)
-                Animal.BEE -> Model("models/pets/animal-bee.glb", 1.8)
-                Animal.RABBIT -> Model("models/pets/animal-bunny.glb", 1.9)
-                // The polar bear, recoloured brown like on the web (BearColors).
-                Animal.BEAR -> Model("models/pets/animal-polar.glb", 1.8, atlas = BROWN_BEAR_ATLAS)
-                Animal.ELEPHANT -> Model("models/pets/animal-elephant.glb", 1.8, feet = IslandModel.STEP_HEIGHT)
-                Animal.PARROT -> Model("models/pets/animal-parrot.glb", 1.55, feet = IslandModel.STEP_HEIGHT)
-                Animal.BEAVER -> Model("models/pets/animal-beaver.glb", 1.62, feet = IslandModel.STEP_HEIGHT)
-                Animal.PENGUIN -> Model("models/pets/animal-penguin.glb", 1.71, feet = IslandModel.STEP_HEIGHT)
-                Animal.DOG -> Model("models/pets/animal-dog.glb", 1.7, feet = IslandModel.STEP_HEIGHT)
-                else -> null
+            fun forStand(stand: StandPlacement): Model? {
+                val feet = stand.animalHeight
+                return when (stand.animal) {
+                    Animal.FOX -> Model("models/pets/animal-fox.glb", 1.8, feet = feet)
+                    Animal.BEE -> Model("models/pets/animal-bee.glb", 1.8, feet = feet)
+                    Animal.RABBIT -> Model("models/pets/animal-bunny.glb", 1.9, feet = feet)
+                    // The polar bear, recoloured brown like on the web (BearColors).
+                    Animal.BEAR -> Model("models/pets/animal-polar.glb", 1.8, atlas = BROWN_BEAR_ATLAS, feet = feet)
+                    Animal.ELEPHANT -> Model("models/pets/animal-elephant.glb", 1.8, feet = feet)
+                    Animal.PARROT -> Model("models/pets/animal-parrot.glb", 1.55, feet = feet)
+                    Animal.BEAVER -> Model("models/pets/animal-beaver.glb", 1.62, feet = feet)
+                    Animal.PENGUIN -> Model("models/pets/animal-penguin.glb", 1.71, feet = feet)
+                    Animal.DOG -> Model("models/pets/animal-dog.glb", 1.7, feet = feet)
+                    else -> null
+                }
             }
 
             const val BROWN_BEAR_ATLAS = "models/pets#brown-bear"
@@ -565,7 +591,7 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
                 val island = IslandModel.build(atlas)
                 val islandDone = SystemClock.elapsedRealtime()
                 val paths = Avatar.entries.map { Model.forAvatar(it).path } +
-                    IslandLayout.stands.mapNotNull { Model.forStand(it.animal)?.path }
+                    IslandLayout.stands.mapNotNull { Model.forStand(it)?.path }
                 val models = mutableMapOf<String, ByteArray>()
                 for (path in paths.distinct()) readAsset(assets, path)?.let { models[path] = it }
                 for (path in IslandPlan.decoration.map { it.path }.distinct()) {

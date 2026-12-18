@@ -38,7 +38,7 @@ class IslandDecorationTest {
         val built = IslandModel.build(atlas = byteArrayOf(1, 2, 3, 4))
         val json = json(built.bytes)
         val names = mutableSetOf<String>()
-        for (motion in built.motions) motion.update(1.0) { name, _ -> names += name }
+        for (motion in built.motions + built.animals.values) motion.update(1.0) { name, _ -> names += name }
         assertTrue(Squirrel.HEAD in names && Squirrel.CURL in names)
         assertTrue(names.any { it.startsWith("decor-dog") } && names.any { it.startsWith("decor-penguin") })
         for (name in names) assertTrue(json.contains("\"name\":\"$name\""), name)

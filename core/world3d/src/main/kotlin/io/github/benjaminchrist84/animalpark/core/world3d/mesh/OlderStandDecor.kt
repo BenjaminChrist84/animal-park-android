@@ -29,8 +29,6 @@ import kotlin.math.sin
  * web's stand space, like in [StandDecor].
  *
  * Differences from the web besides those of [StandDecor]:
- * - The grown-up animals of these stands still stand on the ground on Android, so the chameleon's branch, the
- *   rooster's straw bale and the rabbit's carrot crate that lift them on the web are left out.
  * - The hourglass has no glass, only its sand.
  * - The weather-vane rooster is a few flat pieces, a lily pad's notch is cut as a wedge, round counter pictures are
  *   discs, Connect Four discs go through the board.
@@ -296,6 +294,15 @@ internal object OlderStandDecor {
         paintPot(-1.1, 0.8, 0x3b82f6, 0.14)
         brushJar(-0.62, 0.46)
 
+        // The branch the chameleon sits on, on two forked sticks.
+        rod(0x8a5a33, 0.07, 2.3, v(0.0, 1.0, -0.3), axis = 'x')
+        for (side in listOf(-1.0, 1.0)) {
+            rod(0x7a4f2c, 0.05, 0.68, v(side * 0.95, 0.68, -0.3))
+            for ((dx, dy, r) in listOf(Triple(0.05, 0.08, 0.13), Triple(0.16, 0.02, 0.1), Triple(0.12, 0.16, 0.09))) {
+                ball(0x4fae45, r, v(side * (1.08 + dx), 1.0 + dy, -0.3 + dx * 0.5), detail = 0)
+            }
+        }
+
         group(v(0.8, COUNTER_TOP + 0.1, 0.62), v(0.75, -0.2, 0.0)) {
             cylinder(0xe9c08a, 0.27, 0.27, 0.025, 16, Affine.ZERO, scale = v(1.0, 1.0, 0.72))
             cylinder(0x8a5a33, 0.035, 0.035, 0.03, 8, v(-0.15, 0.002, 0.05))
@@ -523,6 +530,9 @@ internal object OlderStandDecor {
             cone(0xf2c46d, 0.08, 0.08, 10, v(0.0, 0.07, 0.0))
         }
 
+        // The rooster stands on a straw bale behind the counter, so it is seen well.
+        box(0xe9c35a, 1.1, 0.15, 0.8, v(0.0, 0.425, -0.3))
+
         // A bit of farm: a straw bale, loose straw and a little picket fence.
         box(0xe9c35a, 0.75, 0.42, 0.48, v(1.95, 0.21, -0.35))
         for (x in listOf(1.72, 2.18)) box(0xc99a3a, 0.03, 0.43, 0.5, v(x, 0.21, -0.35))
@@ -621,6 +631,10 @@ internal object OlderStandDecor {
             box(0xe2362b, 0.08, 0.035, 0.05, v(0.0, 0.225, 0.0))
         }
         box(WOOD_DARK, 0.2, 0.06, 0.06, v(0.85, COUNTER_TOP + 0.03, 0.55))
+
+        // The rabbit sits on a carrot crate, so it looks over the counter.
+        box(WOOD, 0.95, 0.3, 0.75, v(0.0, 0.5, -0.3))
+        for (y in listOf(0.42, 0.58)) box(WOOD_DARK, 0.97, 0.05, 0.77, v(0.0, y, -0.3))
 
         // A carrot patch on the left.
         box(0x7a4f2c, 1.05, 0.12, 1.6, v(-2.35, 0.06, 0.1))

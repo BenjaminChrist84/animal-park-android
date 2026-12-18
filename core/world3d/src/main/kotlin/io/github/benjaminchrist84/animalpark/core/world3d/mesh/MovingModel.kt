@@ -11,6 +11,12 @@ class MovingNode(val name: String, val parent: String?, val rest: Affine, val pa
 interface Motion {
     /** Calls [set] with the local transform of every moving node at [time]. */
     fun update(time: Double, set: (name: String, local: Affine) -> Unit)
+
+    /**
+     * Calls [set] with the colour at [time] of every material that changes colour (the chameleon's skin), by
+     * material name, as linear RGB.
+     */
+    fun colors(time: Double, set: (material: String, red: Float, green: Float, blue: Float) -> Unit) = Unit
 }
 
 /** A scale of zero: how a moving part hides (three.js `visible = false`). */

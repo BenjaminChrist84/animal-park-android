@@ -18,8 +18,8 @@ import kotlin.math.sin
 
 /**
  * The static part of the island as one in-memory `.glb`: island, beach, sea, grass patches, plaza, fountain, both
- * round paths with their spokes, avenues and branches, the boulevard, the stands, simple placeholder figures for the
- * animals without a Kenney model, and the park's furniture (benches, flower beds, signposts, the welcome arch, lamp
+ * round paths with their spokes, avenues and branches, the boulevard, the stands with the code-built grown-up
+ * animals ([GrownUpAnimals]) and stand-ins for the Cube Pets until they have loaded, and the park's furniture (benches, flower beds, signposts, the welcome arch, lamp
  * posts and the jetty), all placed like on the web.
  *
  * Building it as glTF lets gltfio's ubershader materials render it like the Kenney models, so no material has
@@ -46,30 +46,18 @@ object IslandModel {
     )
 
     /**
-     * Animals that stand at their stand as a simple code-built figure: those without a Kenney model, and (as a
-     * placeholder that the renderer hides once the model has loaded, like the web's model slots) those whose
-     * Cube Pets model comes later ([cubePetAnimals]). The squirrel is built in code in full ([Squirrel]).
+     * Animals with a simple code-built stand-in ([placeholderNode]) that the renderer hides once their Cube Pets
+     * model has loaded, like the web's model slots.
      */
-    val placeholderAnimals: Set<Animal> = setOf(
-        Animal.OWL,
-        Animal.OCTOPUS,
-        Animal.CHAMELEON,
-        Animal.ROOSTER,
-        Animal.ELEPHANT,
-        Animal.FROG,
-        Animal.PARROT,
-        Animal.BEAVER,
-        Animal.PENGUIN,
-        Animal.DOG,
-    )
-
-    /** Animals whose placeholder ([placeholderNode]) is hidden once their model is there. */
     val cubePetAnimals: Set<Animal> = setOf(Animal.ELEPHANT, Animal.PARROT, Animal.BEAVER, Animal.PENGUIN, Animal.DOG)
 
     fun placeholderNode(animal: Animal) = "placeholder-${animal.id}"
 
-    /** The island `.glb` and the movements of its moving parts (the squirrel and the stand decoration). */
-    class Built(val bytes: ByteArray, val motions: List<Motion>)
+    /**
+     * The island `.glb`, the movements of its moving parts (the stand decoration) and the idle movement of each
+     * code-built grown-up animal ([animals], slowed down by the renderer while the animal sleeps).
+     */
+    class Built(val bytes: ByteArray, val motions: List<Motion>, val animals: Map<Animal, Motion> = emptyMap())
 
     private const val GRASS = 0x7ccb62
     private val GRASS_PATCHES = listOf(0x8fd472, 0x86cf6a)
@@ -81,6 +69,7 @@ object IslandModel {
     private val TILES = listOf(0xf28c28, 0x3b82c4, 0x5cb85c, 0xe85d9a)
     private const val STONE = 0xd9d2c5
     private const val WATER = 0x5fc8e6
+    private const val TUB_WATER = 0x52c7e0
     private const val WOOD = 0xc08850
     private const val WOOD_LIGHT = 0xd9a066
     private const val DARK_WOOD = 0x8a5a33
@@ -122,6 +111,7 @@ object IslandModel {
         val pictures = atlas?.let { glb.pictureMaterial("decorAtlas", it, "image/jpeg") } ?: m[SIGN]
         val litPictures = atlas?.let { glb.litPictureMaterial(Glow.LIT_PICTURES) } ?: m[SIGN]
         val motions = mutableListOf<Motion>()
+        val animalMotions = mutableMapOf<Animal, Motion>()
         val stands = IslandLayout.stands
         val furniture = placeFurniture(stands)
         // The grass patches and the flower beds draw from the island's random numbers in the web's order.
@@ -146,22 +136,21 @@ object IslandModel {
             val animal = stand.animal
             val decor = StandDecor.build(animal)
             if (decor != null) parts += decor.parts.build(m::get, pictures, litPictures)
-            if (animal == Animal.SQUIRREL || animal in cubePetAnimals) parts += step(m)
+            // Like the web: a step behind the counter, the octopus a tub of sea water instead.
+            parts += if (animal == Animal.OCTOPUS) tub(m) else step(m)
             val standNode = glb.node(
                 "stand-${animal.id}",
                 glb.mesh("stand-${animal.id}", parts),
                 translation = Vec3.onGround(stand.position),
                 yaw = stand.rotationY,
             )
-            // Every simple figure is a node of its own: it nods while its stand is closed (ClosedStand).
-            if (animal in placeholderAnimals) {
+            // The stand-in of a Cube Pet is a node of its own: it nods while its stand is closed (ClosedStand).
+            if (animal in cubePetAnimals) {
                 glb.node(placeholderNode(animal), glb.mesh(placeholderNode(animal), placeholder(animal, m)), Affine.IDENTITY, standNode)
             }
             val moving = buildList {
-                if (animal == Animal.SQUIRREL) {
-                    addAll(Squirrel.nodes(Affine.translation(0.0, SQUIRREL_FEET, StandGeometry.ANIMAL_Z)))
-                    motions += Squirrel.SquirrelMotion()
-                }
+                addAll(GrownUpAnimals.nodes(stand))
+                GrownUpAnimals.motion(animal)?.let { animalMotions[animal] = it }
                 if (decor != null) {
                     addAll(decor.movers)
                     motions += decor.motion
@@ -202,13 +191,10 @@ object IslandModel {
             Vec3.onGround(jettyStart, IslandLayout.JETTY_HEIGHT),
             atan2(-jettyStart.x, -jettyStart.z),
         )
-        return Built(glb.build(), motions)
+        return Built(glb.build(), motions, animalMotions)
     }
 
-    /** Like on the web, the squirrel sits at the animal height 0.5 (its stump reaches down onto the step). */
-    private const val SQUIRREL_FEET = 0.5
-
-    /** Height of the step behind the counter that the squirrel and the newer Cube Pets stand on (web: 0.35). */
+    /** Height of the step behind the counter (web: 0.35). */
     const val STEP_HEIGHT = 0.35
 
     private fun step(m: Materials): List<Pair<MeshData, Int>> {
@@ -217,6 +203,20 @@ object IslandModel {
             box(Vec3(-0.8, 0.0, z - 0.55), Vec3(0.8, STEP_HEIGHT, z + 0.55))
         }
         return listOf(step.build() to m[DARK_WOOD])
+    }
+
+    /** The octopus's wooden tub of sea water behind the counter (web `createStandFrame` with `pool`). */
+    private fun tub(m: Materials): List<Pair<MeshData, Int>> {
+        val z = StandGeometry.ANIMAL_Z - 0.05
+        val tub = MeshBuilder().apply { cylinder(0.75, 0.0, 1.05, 12, cz = z, topRadius = 0.85, phase = PI / 2) }
+        val hoops = MeshBuilder()
+        for (y in listOf(0.25, 0.85)) {
+            hoops.transform = Affine.compose(Vec3(0.0, y, z), Vec3(PI / 2, 0.0, 0.0))
+            hoops.torus(0.8 - y * 0.05, 0.035, 4, 16)
+        }
+        hoops.transform = null
+        val water = MeshBuilder().apply { disc(0.0, z, 0.75, 1.06, 12) }
+        return listOf(tub.build() to m[WOOD], hoops.build() to m[DARK_WOOD], water.build() to m[TUB_WATER])
     }
 
     /** Lighter patches on the grass (web `createGrassPatches`): flat heptagons, squashed and turned. */
@@ -326,22 +326,15 @@ object IslandModel {
         return listOf(counter to m[WOOD], posts to m[DARK_WOOD], roofMesh to roof, band to stripe)
     }
 
-    /** A simple figure for an animal without a model yet, behind the counter and facing the plaza. */
-    private fun placeholder(animal: Animal, m: Materials): List<Pair<MeshData, Int>> = when (animal) {
-        Animal.ELEPHANT, Animal.FROG, Animal.PARROT, Animal.BEAVER, Animal.PENGUIN, Animal.DOG ->
-            spherePlaceholder(animal, m)
-        else -> blockPlaceholder(animal, m)
-    }
-
     /**
-     * Two stacked spheres with eyes, like the web's first placeholders: the frog, and the stand-in for the elephant,
-     * the parrot, the beaver, the penguin and the dog until their Cube Pets model has loaded.
+     * Two stacked spheres with eyes, like the web's first placeholders: the stand-in for the elephant, the parrot,
+     * the beaver, the penguin and the dog until their Cube Pets model has loaded, behind the counter and facing the
+     * plaza.
      */
-    private fun spherePlaceholder(animal: Animal, m: Materials): List<Pair<MeshData, Int>> {
+    private fun placeholder(animal: Animal, m: Materials): List<Pair<MeshData, Int>> {
         val z = StandGeometry.ANIMAL_Z
         val color = when (animal) {
             Animal.ELEPHANT -> 0x9aa5b4
-            Animal.FROG -> 0x4fae45
             Animal.BEAVER -> 0x8b5a2b
             Animal.PENGUIN -> 0x27344d
             Animal.DOG -> 0xd9a25c
@@ -382,84 +375,14 @@ object IslandModel {
         }
         val eyes = MeshBuilder()
         val pupils = MeshBuilder()
-        val eyeY = if (animal == Animal.FROG) headY + 0.32 else headY + 0.1
-        val eyeZ = if (animal == Animal.FROG) z + 0.18 else z + 0.05 + headRadius * 0.85
+        val eyeY = headY + 0.1
+        val eyeZ = z + 0.05 + headRadius * 0.85
         for (side in listOf(-1.0, 1.0)) {
             val x = side * 0.17
             eyes.sphere(Vec3(x, eyeY, eyeZ), 0.12, 10, 6)
             pupils.sphere(Vec3(x, eyeY, eyeZ + 0.08), 0.065, 8, 5)
         }
         return listOf(body.build() to m[color], accent.build() to m[accentColor], eyes.build() to m[WHITE], pupils.build() to m[BLACK])
-    }
-
-    /** Owl, octopus, chameleon and rooster: figures made of boxes and prisms. */
-    private fun blockPlaceholder(animal: Animal, m: Materials): List<Pair<MeshData, Int>> {
-        val z = StandGeometry.ANIMAL_Z
-        val (body, head, accent) = when (animal) {
-            Animal.OWL -> Triple(0x8d6e4f, 0xe6cfa8, 0xf29b30)
-            Animal.OCTOPUS -> Triple(0xb06cd8, 0xc98be6, 0xb06cd8)
-            Animal.CHAMELEON -> Triple(0x5fc24a, 0x7ad65f, 0xe85d9a)
-            else -> Triple(0xf5f5f0, 0xf5f5f0, 0xd93b2b) // rooster
-        }
-        val bodyMesh = MeshBuilder()
-        val headMesh = MeshBuilder()
-        val accentMesh = MeshBuilder()
-        val eyes = MeshBuilder()
-        val pupils = MeshBuilder()
-        var headTop = 1.6
-        when (animal) {
-            Animal.OCTOPUS -> {
-                // A round head on short legs.
-                for (i in 0 until 6) {
-                    val a = 2 * PI * i / 6
-                    bodyMesh.cylinder(0.12, 0.0, 0.5, 6, cx = cos(a) * 0.45, cz = z + sin(a) * 0.45)
-                }
-                headMesh.cylinder(0.6, 0.45, 1.2, 10, cz = z)
-                headMesh.cylinder(0.6, 1.2, 1.6, 10, cz = z, topRadius = 0.25)
-                headTop = 1.2
-            }
-            Animal.CHAMELEON -> {
-                bodyMesh.box(Vec3(-0.35, 0.3, z - 0.6), Vec3(0.35, 0.9, z + 0.3))
-                bodyMesh.box(Vec3(-0.3, 0.0, z - 0.4), Vec3(-0.15, 0.3, z - 0.25))
-                bodyMesh.box(Vec3(0.15, 0.0, z - 0.4), Vec3(0.3, 0.3, z - 0.25))
-                bodyMesh.box(Vec3(-0.3, 0.0, z + 0.05), Vec3(-0.15, 0.3, z + 0.2))
-                bodyMesh.box(Vec3(0.15, 0.0, z + 0.05), Vec3(0.3, 0.3, z + 0.2))
-                headMesh.box(Vec3(-0.3, 0.55, z + 0.3), Vec3(0.3, 1.1, z + 0.8))
-                accentMesh.cylinder(0.18, 0.3, 0.75, 8, cz = z - 0.8) // curled tail
-                headTop = 1.1
-            }
-            else -> {
-                // Owl and rooster: an upright body with a head on top.
-                bodyMesh.cylinder(0.45, 0.0, 1.0, 10, cz = z)
-                headMesh.box(Vec3(-0.38, 1.0, z - 0.35), Vec3(0.38, 1.6, z + 0.35))
-                if (animal == Animal.ROOSTER) {
-                    accentMesh.box(Vec3(-0.06, 1.6, z - 0.25), Vec3(0.06, 1.85, z + 0.2)) // comb
-                    accentMesh.box(Vec3(-0.08, 1.15, z + 0.35), Vec3(0.08, 1.3, z + 0.55)) // beak
-                } else {
-                    accentMesh.box(Vec3(-0.07, 1.15, z + 0.35), Vec3(0.07, 1.32, z + 0.5)) // beak
-                    accentMesh.box(Vec3(-0.38, 1.6, z - 0.1), Vec3(-0.22, 1.8, z + 0.1)) // ear tufts
-                    accentMesh.box(Vec3(0.22, 1.6, z - 0.1), Vec3(0.38, 1.8, z + 0.1))
-                }
-            }
-        }
-        // Eyes on the front of the head.
-        val front = when (animal) {
-            Animal.OCTOPUS -> z + 0.6
-            Animal.CHAMELEON -> z + 0.8
-            else -> z + 0.35
-        }
-        val eyeY = headTop - 0.35
-        for (x in listOf(-0.18, 0.18)) {
-            eyes.box(Vec3(x - 0.11, eyeY - 0.1, front - 0.02), Vec3(x + 0.11, eyeY + 0.12, front + 0.03))
-            pupils.box(Vec3(x - 0.05, eyeY - 0.05, front + 0.03), Vec3(x + 0.05, eyeY + 0.06, front + 0.05))
-        }
-        return listOf(
-            bodyMesh.build() to m[body],
-            headMesh.build() to m[head],
-            accentMesh.build() to m[accent],
-            eyes.build() to m[WHITE],
-            pupils.build() to m[BLACK],
-        )
     }
 
     private fun bench(m: Materials): List<Pair<MeshData, Int>> {
@@ -585,6 +508,8 @@ object IslandModel {
 
         /** [srgb] may be marked by [Glow]: then it gets a material of its own that can glow. */
         operator fun get(srgb: Int): Int = byColor.getOrPut(srgb) {
+            // A colour key above 0xffffff: a named material whose colour changes at run time.
+            GrownUpAnimals.animatedMaterials[srgb]?.let { (name, start) -> return@getOrPut glb.material(name, start) }
             val color = Glow.colorOf(srgb)
             val roughness = when {
                 srgb and Glow.LAMP != 0 -> 0.4
