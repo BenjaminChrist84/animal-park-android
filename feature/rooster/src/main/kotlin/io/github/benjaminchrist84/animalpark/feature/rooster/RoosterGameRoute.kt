@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
@@ -67,6 +66,7 @@ import io.github.benjaminchrist84.animalpark.feature.rooster.ui.Paper
 import io.github.benjaminchrist84.animalpark.feature.rooster.ui.RoosterBoard
 import io.github.benjaminchrist84.animalpark.feature.rooster.ui.RoosterCharacter
 import io.github.benjaminchrist84.animalpark.feature.rooster.ui.SorryBubble
+import io.github.benjaminchrist84.animalpark.feature.rooster.ui.WholeWordsAutoSize
 import org.koin.compose.viewmodel.koinViewModel
 import io.github.benjaminchrist84.animalpark.core.i18n.R as CoreR
 
@@ -249,7 +249,7 @@ private fun Bubble(playing: RoosterUiState.Playing, compact: Boolean, onHearAgai
                 color = Ink,
                 textAlign = TextAlign.Start,
                 lineHeight = 1.25.em,
-                autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = if (compact) 17.sp else 21.sp),
+                autoSize = WholeWordsAutoSize(minFontSize = 10.sp, maxFontSize = if (compact) 17.sp else 21.sp),
             )
         }
         val hearAgain = stringResource(CoreR.string.stand_repeat)

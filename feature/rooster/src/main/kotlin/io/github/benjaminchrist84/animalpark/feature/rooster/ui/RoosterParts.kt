@@ -18,11 +18,11 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,7 +33,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -45,14 +44,18 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.benjaminchrist84.animalpark.feature.rooster.logic.Hand
 import io.github.benjaminchrist84.animalpark.feature.rooster.logic.digitalTime
 import io.github.benjaminchrist84.animalpark.feature.rooster.logic.hourAngle
@@ -251,9 +254,12 @@ private suspend fun PointerInputScope.awaitPointerEventScopeLoop(onDown: (Offset
     }
 }
 
-/** A digital clock: dark screen, green digits, blinking colon. */
+/**
+ * A digital clock: dark screen, green digits, blinking colon. The time stays on one line and shrinks (down to
+ * [minFontSize]) when the space is narrow.
+ */
 @Composable
-internal fun DigitalClock(total: Int, fontSize: TextUnit, modifier: Modifier = Modifier) {
+internal fun DigitalClock(total: Int, fontSize: TextUnit, modifier: Modifier = Modifier, minFontSize: TextUnit = 16.sp) {
     val blink = rememberInfiniteTransition(label = "colon")
     val colon by blink.animateFloat(
         1f,
@@ -262,14 +268,24 @@ internal fun DigitalClock(total: Int, fontSize: TextUnit, modifier: Modifier = M
         label = "colon",
     )
     val shape = RoundedCornerShape(26.dp)
+    val glow = Shadow(DigitalGlow, blurRadius = 12f)
     val style = TextStyle(
-        color = Color(0xFF8DFFB0),
-        fontSize = fontSize,
+        color = DigitalGreen,
         fontWeight = FontWeight.ExtraBold,
         fontFamily = FontFamily.Monospace,
-        shadow = Shadow(Color(0x998DFFB0), blurRadius = 12f),
+        shadow = glow,
     )
-    Row(
+    // One text, so the time can never break between hour and minutes.
+    val time = buildAnnotatedString {
+        append(hourOf(total).toString())
+        val blinking = SpanStyle(
+            color = DigitalGreen.copy(alpha = colon),
+            shadow = glow.copy(color = DigitalGlow.copy(alpha = DigitalGlow.alpha * colon)),
+        )
+        withStyle(blinking) { append(":") }
+        append(minuteOf(total).toString().padStart(2, '0'))
+    }
+    Box(
         modifier
             .semantics { contentDescription = digitalTime(total) }
             .drawBehind {
@@ -281,14 +297,21 @@ internal fun DigitalClock(total: Int, fontSize: TextUnit, modifier: Modifier = M
             }
             .background(Color(0xFF22263A), shape)
             .border(8.dp, Rim, shape)
-            .padding(horizontal = 30.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = 22.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        Text(hourOf(total).toString(), style = style)
-        Text(":", style = style, modifier = Modifier.alpha(colon))
-        Text(minuteOf(total).toString().padStart(2, '0'), style = style)
+        Text(
+            time,
+            style = style,
+            maxLines = 1,
+            softWrap = false,
+            autoSize = TextAutoSize.StepBased(minFontSize = minFontSize, maxFontSize = fontSize),
+        )
     }
 }
+
+private val DigitalGreen = Color(0xFF8DFFB0)
+private val DigitalGlow = Color(0x998DFFB0)
 
 // --- Answer buttons --------------------------------------------------------------
 

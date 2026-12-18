@@ -42,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import io.github.benjaminchrist84.animalpark.core.input.Command
@@ -247,20 +248,29 @@ private fun ChoiceOption(
                 .height(min(cellHeight, 96.dp)),
         ) {
             val digital = !(task as ReadTask).labelsInWords
-            Text(
-                label,
-                color = Ink,
-                fontWeight = FontWeight.ExtraBold,
-                fontFamily = if (digital) FontFamily.Monospace else null,
-                fontSize = when {
-                    digital -> if (small) 28.sp else 34.sp
-                    small -> 18.sp
-                    else -> 23.sp
-                },
-                lineHeight = if (small) 21.sp else 27.sp,
-                textAlign = TextAlign.Center,
-                maxLines = 3,
-            )
+            if (digital) {
+                // A digital time ("2:40") never breaks; it shrinks instead.
+                Text(
+                    label,
+                    color = Ink,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontFamily = FontFamily.Monospace,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    softWrap = false,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = if (small) 28.sp else 34.sp),
+                )
+            } else {
+                Text(
+                    label,
+                    color = Ink,
+                    fontWeight = FontWeight.ExtraBold,
+                    lineHeight = 1.17.em,
+                    textAlign = TextAlign.Center,
+                    maxLines = 3,
+                    autoSize = WholeWordsAutoSize(minFontSize = 10.sp, maxFontSize = if (small) 18.sp else 23.sp),
+                )
+            }
         }
     }
 }
@@ -358,7 +368,11 @@ private fun Display(playing: RoosterUiState.Playing, task: ChoiceTask, size: Dp,
             Text("🌙", fontSize = 34.sp)
         }
         is ReadTask -> when (task.kind) {
-            ReadKind.FIND_DIGITAL -> DigitalClock(task.time, fontSize = if (size < 160.dp) 40.sp else 60.sp)
+            ReadKind.FIND_DIGITAL -> DigitalClock(
+                task.time,
+                fontSize = if (size < 160.dp) 40.sp else 60.sp,
+                modifier = Modifier.widthIn(max = width),
+            )
             ReadKind.FIND_CLOCK -> Unit
             else -> AlarmClock(task.time, modifier = Modifier.height(size), minuteNumbers = playing.minuteNumbers)
         }

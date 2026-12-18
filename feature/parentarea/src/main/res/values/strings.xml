@@ -10,7 +10,10 @@
     <string name="parents_daysAgo">vor %1$d Tagen</string>
     <string name="parents_hint">Sterne und Medaillen gehören zum gewählten Avatar (%1$s), die Stufen zum Kind. Mit − und + lässt sich die Stufe je Tier ändern.</string>
     <string name="parents_stars">⭐ %1$d</string>
-    <string name="parents_starsLabel">%1$d Sterne</string>
+    <plurals name="parents_starsLabel">
+        <item quantity="one">%1$d Stern</item>
+        <item quantity="other">%1$d Sterne</item>
+    </plurals>
     <string name="parents_medal">Medaille gewonnen</string>
     <string name="parents_noMedal">Noch keine Medaille</string>
     <string name="parents_step">Stufe %1$d von %2$d</string>

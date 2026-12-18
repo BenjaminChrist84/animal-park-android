@@ -30,6 +30,7 @@ import io.github.benjaminchrist84.animalpark.core.designsystem.component.BigButt
 import io.github.benjaminchrist84.animalpark.core.designsystem.component.BigOutlinedButton
 import io.github.benjaminchrist84.animalpark.core.designsystem.component.MedalBadge
 import io.github.benjaminchrist84.animalpark.core.designsystem.component.StarRow
+import io.github.benjaminchrist84.animalpark.core.designsystem.emoji
 import io.github.benjaminchrist84.animalpark.core.designsystem.theme.Dimens
 import io.github.benjaminchrist84.animalpark.core.designsystem.theme.isCompactHeight
 import io.github.benjaminchrist84.animalpark.core.designsystem.theme.isCompactWidth
@@ -38,7 +39,7 @@ import io.github.benjaminchrist84.animalpark.core.i18n.R
 import io.github.benjaminchrist84.animalpark.core.model.Animal
 
 /**
- * The end of a round: the message (with the medal text when one was won), the animal's stars,
+ * The end of a round: the animal (or its medal when one was won), the message (with the medal text when one was won), the animal's stars,
  * and "Play again" / "Done". A mini-game may add a [detail] under the stars (the rabbit's carrots)
  * and name the primary button with [playAgainText] (default "Play again").
  */
@@ -93,11 +94,13 @@ private fun ResultContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Dimens.Spacing, Alignment.CenterVertically),
         ) {
-            val trophy = @Composable {
+            // Like the web's result card: the animal hosts the result; a won medal is shown as its badge.
+            // No trophy, because a round without a star (or with time up) is nothing to celebrate.
+            val host = @Composable {
                 if (medalEarned) {
                     MedalBadge(animal = animal, earned = true, size = if (compact) 72.dp else 120.dp)
                 } else {
-                    Text("🏆", fontSize = if (compact) 48.sp else 72.sp)
+                    Text(animal.emoji, fontSize = if (compact) 48.sp else 72.sp)
                 }
             }
             val messageText = @Composable {
@@ -112,19 +115,19 @@ private fun ResultContent(
                 StarRow(filled = stars.coerceAtMost(MEDAL_STARS), total = MEDAL_STARS, starSize = if (compact) 32.dp else 36.dp)
             }
             if (compactHeight) {
-                // Phones in landscape: trophy and stars side by side, so everything fits without scrolling.
+                // Phones in landscape: animal and stars side by side, so everything fits without scrolling.
                 messageText()
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Spacing)) {
-                    trophy()
+                    host()
                     starRow()
                 }
             } else {
-                trophy()
+                host()
                 messageText()
                 starRow()
             }
             Text(
-                stringResource(R.string.result_stars, stars, MEDAL_STARS),
+                stringResource(R.string.result_stars, stars.coerceAtMost(MEDAL_STARS), MEDAL_STARS),
                 style = MaterialTheme.typography.titleLarge,
                 textAlign = TextAlign.Center,
             )

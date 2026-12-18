@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -296,7 +297,7 @@ private fun AnimalText(row: AnimalOverview, name: String, state: ParentAreaUiSta
             color = Muted,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            val starsLabel = stringResource(R.string.parents_starsLabel, row.stars)
+            val starsLabel = pluralStringResource(R.plurals.parents_starsLabel, row.stars, row.stars)
             Text(
                 stringResource(R.string.parents_stars, row.stars),
                 modifier = Modifier.semantics { contentDescription = starsLabel },

@@ -157,6 +157,7 @@ internal fun SquirrelGameScreen(
                 ) {
                     Text(
                         progress,
+                        modifier = Modifier.counterChip(),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = AutumnInk,
@@ -224,18 +225,27 @@ private fun Header(progress: String, onQuit: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(Dimens.SmallSpacing),
     ) {
         Text(Animal.SQUIRREL.emoji, fontSize = if (narrow) 30.sp else 38.sp)
-        Text(
-            progress,
-            modifier = Modifier.weight(1f),
-            style = if (narrow) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = AutumnInk,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+            Text(
+                progress,
+                modifier = Modifier.counterChip(),
+                style = if (narrow) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = AutumnInk,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         QuitButton(onQuit)
     }
 }
+
+/**
+ * A soft paper chip behind the task counter: the falling leaves pass behind the header (as on the web), and the
+ * chip keeps "Task 2 of 5" readable while one drifts by.
+ */
+private fun Modifier.counterChip(): Modifier =
+    background(Paper.copy(alpha = 0.8f), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 3.dp)
 
 @Composable
 private fun QuitButton(onQuit: () -> Unit) {
