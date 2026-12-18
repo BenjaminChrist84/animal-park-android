@@ -18,8 +18,9 @@ import kotlin.math.sin
 
 /**
  * Paints the pictures of the stand decoration into one atlas ([DecorAtlas]) and returns it as a JPEG for the island
- * `.glb`: the roof signs and tiles of the squirrel, the beaver, the penguin and the dog, ported from the canvas code
- * of the web's `standDecor/` files (the emoji come from the system's emoji font, like on the web).
+ * `.glb`: the roof signs and tiles of all stands, ported from the canvas code of the web's `standDecor.js` (the older
+ * stands, see `OlderStandsPainter.kt`) and `standDecor/` files (the emoji come from the system's emoji font, like on
+ * the web).
  */
 internal object DecorAtlasPainter {
     private const val JPEG_QUALITY = 88
@@ -33,13 +34,14 @@ internal object DecorAtlasPainter {
         p.beaver()
         p.penguin()
         p.dog()
+        p.olderStands()
         val out = ByteArrayOutputStream(256 * 1024)
         bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)
         bitmap.recycle()
         return out.toByteArray()
     }
 
-    private class Painter(val c: Canvas) {
+    class Painter(val c: Canvas) {
         val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
         val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE

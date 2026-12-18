@@ -22,7 +22,7 @@ import kotlin.math.sqrt
  * Differences from the web, because the Android stand has a pyramid roof instead of the striped awning and Filament
  * draws no sprites:
  * - The cover is a canvas pyramid over the roof with flaps at the front and sides; it rolls back towards the back.
- * - The lock sits on top of the sign where the stand has one (the decorated stands), else on the roof's front edge.
+ * - The lock sits on top of the sign (on the rooster's clock), else on the roof's front edge.
  * - The Z letters are small flat 3D letters facing the plaza; they fade by shrinking instead of becoming transparent.
  * - The sleeping animal nods and breathes like on the web where it is one piece (the Kenney models and the simple
  *   code-built figures); the code-built squirrel only gets the Z letters.
@@ -77,9 +77,15 @@ object ClosedStand {
         }
     }
 
-    /** Where the lock sits: on top of the sign, or on the roof's front edge where the stand has no sign. */
-    fun lockPosition(animal: Animal): Vec3 =
-        if (animal in StandDecor.decorated) Vec3(0.0, 4.4, 0.26) else Vec3(0.0, 3.32, StandGeometry.ROOF_FRONT + 0.16)
+    /**
+     * Where the lock sits: on top of the sign, on the upper rim of the rooster's clock (like on the web), or on the
+     * roof's front edge where a stand has no sign.
+     */
+    fun lockPosition(animal: Animal): Vec3 = when {
+        animal == Animal.ROOSTER -> StandDecor.WEB_TO_STAND.point(OlderStandDecor.CLOCK + Vec3(0.0, 0.56, 0.15))
+        animal in StandDecor.decorated -> Vec3(0.0, 4.4, 0.26)
+        else -> Vec3(0.0, 3.32, StandGeometry.ROOF_FRONT + 0.16)
+    }
 
     /** The point the sleeping animal nods around: its feet behind the counter. */
     fun animalPivot(stand: StandPlacement): Vec3 = Vec3(0.0, stand.animalHeight, StandGeometry.ANIMAL_Z)

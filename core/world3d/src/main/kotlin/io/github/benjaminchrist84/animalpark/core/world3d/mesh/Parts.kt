@@ -82,7 +82,8 @@ class Parts {
         at: Vec3,
         rotation: Vec3 = Affine.ZERO,
         scale: Vec3 = Affine.ONE,
-    ) = shape(color, at, rotation, scale) { torus(radius, tube, radial, tubular) }
+        arc: Double = 2 * Math.PI,
+    ) = shape(color, at, rotation, scale) { torus(radius, tube, radial, tubular, arc) }
 
     /** three.js `CapsuleGeometry(radius, length)` along y. */
     fun capsule(color: Int, radius: Double, length: Double, at: Vec3, rotation: Vec3 = Affine.ZERO) =
@@ -110,6 +111,14 @@ class Parts {
         pictureBuilder.transform = frame * Affine.compose(at, rotation)
         val (u0, v0, u1, v1) = region.uv()
         pictureBuilder.picture(width, height, u0, v0, u1, v1)
+        pictureBuilder.transform = null
+    }
+
+    /** A round picture of [radius] facing +z, showing the square atlas [region] (three.js `CircleGeometry`). */
+    fun pictureDisc(region: DecorAtlas.Region, radius: Double, at: Vec3, rotation: Vec3 = Affine.ZERO, segments: Int = 32) {
+        pictureBuilder.transform = frame * Affine.compose(at, rotation)
+        val (u0, v0, u1, v1) = region.uv()
+        pictureBuilder.pictureDisc(radius, segments, u0, v0, u1, v1)
         pictureBuilder.transform = null
     }
 

@@ -3,6 +3,7 @@ package io.github.benjaminchrist84.animalpark.core.world3d.mesh
 import io.github.benjaminchrist84.animalpark.core.model.Animal
 import io.github.benjaminchrist84.animalpark.core.world3d.math.StandGeometry
 import io.github.benjaminchrist84.animalpark.core.world3d.math.Vec3
+import java.time.LocalTime
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -11,35 +12,39 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * The decoration of the squirrel's, the beaver's, the penguin's and the dog's stands, ported from the web's
- * `src/world/standDecor/{squirrel,beaver,penguin,dog}.js` and the helpers of `standDecor.js` (sign on the roof,
- * pictures on the counter front, bunting, fairy lights, a lantern). The other stands are not decorated on Android
- * yet.
+ * The decoration of every stand: the squirrel's, the beaver's, the penguin's and the dog's ported from the web's
+ * `src/world/standDecor/{squirrel,beaver,penguin,dog}.js`, the older stands' from `standDecor.js` ([OlderStandDecor]),
+ * all with the shared helpers of `standDecor.js` (sign on the roof, pictures on the counter front, bunting, fairy
+ * lights, a lantern).
  *
  * Coordinates are the web's stand space (front = +z), moved by [WEB_TO_STAND] onto the Android stand, whose counter
  * stands 0.6 further back. Differences from the web:
- * - The Android stand has a pyramid roof instead of the striped awning, so the sign sits on the roof's front edge,
- *   the fairy lights hang under it and the bunting starts at the sign's top corners.
+ * - The Android stand has a pyramid roof instead of the striped awning, so the sign (and the rooster's clock) sits on
+ *   the roof's front edge without posts, the fairy lights hang under it and the bunting starts at the sign's top
+ *   corners.
  * - Bunting and fairy lights hang still (no swaying, no glowing at night: the island has no night yet).
  * - Puzzle pieces are boxes with round tabs (no holes), extruded outlines are simpler, rounded boxes are boxes.
- * - The moving parts (falling leaves, hovering puzzle piece, jumping fish, bouncing ball) move like on the web.
+ * - The moving parts (falling leaves, hovering puzzle piece, jumping fish, bouncing ball, flying bees, floating
+ *   notes, waving flags, the clock hands and the weather vane) move like on the web.
  */
 object StandDecor {
-    /** Animals whose stand is decorated. */
-    val decorated: Set<Animal> = setOf(Animal.SQUIRREL, Animal.BEAVER, Animal.PENGUIN, Animal.DOG)
+    /** Animals whose stand is decorated: all of them. */
+    val decorated: Set<Animal> = Animal.entries.toSet()
 
     /** The web's stand space on the Android stand: the counter stands at z 0 instead of 0.6. */
     val WEB_TO_STAND: Affine = Affine.translation(0.0, 0.0, -0.6)
 
-    private const val COUNTER_TOP = StandGeometry.COUNTER_HEIGHT
-    private const val COUNTER_FRONT = 1.035
-    private const val WOOD_DARK = 0x8a5a33
+    internal const val COUNTER_TOP = StandGeometry.COUNTER_HEIGHT
+    internal const val COUNTER_FRONT = 1.035
+    internal const val WOOD = 0xc08850
+    internal const val WOOD_DARK = 0x8a5a33
     private const val METAL = 0x3d4a5c
 
     /** The decoration: still parts in the stand's mesh, and moving parts as nodes of their own. */
     class Decor(val parts: Parts, val movers: List<MovingNode>, val motion: Motion)
 
-    fun build(animal: Animal): Decor? {
+    /** Builds [animal]'s decoration; [now] is the time of day the rooster's clocks show. */
+    fun build(animal: Animal, now: () -> LocalTime = LocalTime::now): Decor? {
         if (animal !in decorated) return null
         val parts = Parts()
         val movers = mutableListOf<Mover>()
@@ -48,7 +53,8 @@ object StandDecor {
                 Animal.SQUIRREL -> squirrel(movers)
                 Animal.BEAVER -> beaver(movers)
                 Animal.PENGUIN -> penguin(movers)
-                else -> dog(movers)
+                Animal.DOG -> dog(movers)
+                else -> with(OlderStandDecor) { decorate(animal, movers, now) }
             }
         }
         val prefix = "decor-${animal.id}"
@@ -62,25 +68,26 @@ object StandDecor {
     }
 
     /** A moving part: its shapes around its own origin and where it is (web stand space) at a time. */
-    private class Mover(val parts: Parts, val move: (Double) -> Affine)
+    internal class Mover(val parts: Parts, val move: (Double) -> Affine)
 
     // --- Shared pieces (standDecor.js) ---------------------------------------------------------------------------
 
     /** The sign, on the front edge of the Android roof (the web hangs it on the awning's back). */
-    private fun Parts.signOnRoof(region: DecorAtlas.Region) {
+    internal fun Parts.signOnRoof(region: DecorAtlas.Region) {
         box(WOOD_DARK, 1.72, 0.86, 0.08, v(0.0, SIGN_Y, SIGN_Z))
         picture(region, 1.62, 0.81, v(0.0, SIGN_Y, SIGN_Z + 0.045))
     }
 
-    private const val SIGN_Y = 3.76
-    private val SIGN_Z = StandGeometry.ROOF_FRONT + 0.06 + 0.6
+    /** The middle of the sign on the roof, in web stand space; its top edge is 0.43 higher. */
+    internal const val SIGN_Y = 3.76
+    internal const val SIGN_Z = StandGeometry.ROOF_FRONT + 0.06 + 0.6
 
-    private fun Parts.counterPictures(regions: List<DecorAtlas.Region>, size: Double, gap: Double, start: Double) =
+    internal fun Parts.counterPictures(regions: List<DecorAtlas.Region>, size: Double, gap: Double, start: Double) =
         regions.forEachIndexed { i, region -> picture(region, size, size, v(start + i * gap, 0.54, COUNTER_FRONT)) }
 
-    /** A small hanging lantern under the roof's front edge. */
-    private fun Parts.hangingLantern() {
-        val x = -1.38
+    /** A small hanging lantern under the roof's front edge, on the left (or with [side] 1 on the right). */
+    internal fun Parts.hangingLantern(side: Double = -1.0) {
+        val x = side * 1.38
         val y = StandGeometry.ROOF_BOTTOM - 0.16
         val z = 0.75
         rod(0x3d3d46, 0.012, 0.16, v(x, y + 0.08, z))
@@ -90,7 +97,7 @@ object StandDecor {
     }
 
     /** Fairy lights along the roof's front edge, sagging in two scallops; the bulbs in [colors]. */
-    private fun Parts.fairyLights(colors: List<Int>) {
+    internal fun Parts.fairyLights(colors: List<Int>) {
         val from = -1.32
         val to = 1.32
         val y = StandGeometry.ROOF_BOTTOM - 0.06
@@ -105,7 +112,7 @@ object StandDecor {
     }
 
     /** A thin flat strip from [a] to [b], facing the front, seen from both sides. */
-    private fun Parts.wire(color: Int, a: Vec3, b: Vec3, width: Double) {
+    internal fun Parts.wire(color: Int, a: Vec3, b: Vec3, width: Double) {
         val up = v(0.0, width / 2, 0.0)
         flatTriangle(color, a - up, b - up, b + up)
         flatTriangle(color, a - up, b + up, a + up)
@@ -142,17 +149,20 @@ object StandDecor {
         }
     }
 
-    /** Two strings of bunting from the sign's top corners down to poles left and right of the stand. */
-    private fun Parts.buntingPair(colors: List<Int>, poleColor: Int) {
+    /**
+     * Two strings of bunting from the sign's top corners (or from [top], mirrored for the left string) down to poles
+     * left and right of the stand.
+     */
+    internal fun Parts.buntingPair(colors: List<Int>, poleColor: Int, top: Vec3 = v(0.82, SIGN_Y + 0.4, SIGN_Z + 0.05)) {
         for (side in listOf(-1.0, 1.0)) {
             val pole = v(side * 2.05, 2.35, 1.15)
             rod(poleColor, 0.045, 2.35, v(pole.x, 1.175, pole.z))
             ball(0xffd23f, 0.08, v(pole.x, 2.4, pole.z))
-            bunting(v(side * 0.82, SIGN_Y + 0.4, SIGN_Z + 0.05), pole, if (side < 0) colors else colors.reversed())
+            bunting(v(side * top.x, top.y, top.z), pole, if (side < 0) colors else colors.reversed())
         }
     }
 
-    private fun Parts.flowerPot(x: Double, z: Double, flowerColors: List<Int>) {
+    internal fun Parts.flowerPot(x: Double, z: Double, flowerColors: List<Int>) {
         cylinder(0xc8643c, 0.2, 0.15, 0.3, 8, v(x, 0.15, z))
         cylinder(0xd97a4e, 0.22, 0.22, 0.06, 8, v(x, 0.3, z))
         ball(0x4fae45, 0.22, v(x, 0.42, z), detail = 0)
@@ -610,7 +620,8 @@ object StandDecor {
         faceCard("sad", -0.95, 0.82, 0.2)
         faceCard("surprised", 0.78, 0.78, -0.15)
         bone(0.62, COUNTER_TOP + 0.045, 0.55, 0.5)
-        bowl(1.02, COUNTER_TOP, 0.55, BLUE)
+        // 2 cm further in than on the web (1.02), clear of the Android stand's front post.
+        bowl(1.0, COUNTER_TOP, 0.55, BLUE)
 
         // The dog house on the right, a bowl of water and a ball in front of it.
         dogHouse(2.4, 0.05, -0.55)
