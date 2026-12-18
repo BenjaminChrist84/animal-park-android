@@ -7,6 +7,8 @@ import io.github.benjaminchrist84.animalpark.core.world3d.StandPlacement
 import io.github.benjaminchrist84.animalpark.core.world3d.park.closestOnSegment
 import io.github.benjaminchrist84.animalpark.core.world3d.park.jettyWalkway
 import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 /** What a tap hit on the island. */
 sealed interface Pick {
@@ -55,13 +57,39 @@ object IslandPicker {
      * sea). Like on the web, the ground point is not moved yet: the obstacle map finds the nearest free point.
      */
     fun pick(ray: Ray): Pick? {
-        val stand = boxes
-            .mapNotNull { (animal, box) -> Intersections.box(ray, box)?.let { animal to it } }
-            .minByOrNull { it.second }
-        if (stand != null) return Pick.Stand(stand.first)
+        standAt(ray)?.let { return Pick.Stand(it) }
         val ground = Intersections.groundPlane(ray) ?: return null
         val onJetty = ground.distanceTo(closestOnSegment(ground, jetty.a, jetty.b)) <= jetty.halfWidth
         if (ground.length > IslandLayout.BEACH_RADIUS && !onJetty) return null
         return Pick.Ground(ground)
     }
+
+    /**
+     * Like [pick] for the pixel at the centre of [rayAt], but a stand that is missed by a few pixels still counts: if
+     * the ray through the pixel hits no stand, rays on rings of [slackPx] around it (eight each, nearest ring first)
+     * are tried, like the web's `pickSignNear` does for the signposts. Small fingers on a small, far stand — or on
+     * one that the turning camera has just moved a little — then still reach it instead of the ground beside it.
+     *
+     * @param rayAt The ray through the pixel moved by (dx, dy) pixels from the tapped one.
+     */
+    fun pickNear(rayAt: (dx: Double, dy: Double) -> Ray, slackPx: List<Double>): Pick? {
+        val exact = pick(rayAt(0.0, 0.0))
+        if (exact is Pick.Stand) return exact
+        for (slack in slackPx) {
+            for (i in 0 until SLACK_RAYS) {
+                val angle = 2.0 * PI * i / SLACK_RAYS
+                standAt(rayAt(cos(angle) * slack, sin(angle) * slack))?.let { return Pick.Stand(it) }
+            }
+        }
+        return exact
+    }
+
+    private fun standAt(ray: Ray): Animal? = boxes
+        .mapNotNull { (animal, box) -> Intersections.box(ray, box)?.let { animal to it } }
+        .minByOrNull { it.second }
+        ?.first
+
+    /** Rings around a tap that still reach a stand, in dp (the web's `SIGN_TAP_SLACK` in CSS pixels). */
+    val TAP_SLACK_DP = listOf(10.0, 20.0)
+    private const val SLACK_RAYS = 8
 }

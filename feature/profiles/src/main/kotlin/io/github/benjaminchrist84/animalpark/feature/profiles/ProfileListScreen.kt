@@ -5,15 +5,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -31,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -60,22 +65,18 @@ fun ProfileListRoute(
     val gate by viewModel.gate.collectAsStateWithLifecycle()
 
     val compactHeight = isCompactHeight()
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .safeDrawingPadding()
-            .padding(if (compactHeight || isCompactWidth()) Dimens.Spacing else Dimens.ScreenPadding),
-        verticalArrangement = Arrangement.spacedBy(Dimens.Spacing),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    val title: @Composable () -> Unit = {
         Text(
             stringResource(R.string.profiles_whoIsPlaying),
             style = if (compactHeight) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineLarge,
+            textAlign = TextAlign.Center,
         )
+    }
+    val grid: @Composable (Modifier) -> Unit = { gridModifier ->
         LazyVerticalGrid(
             // Wide enough cards that a name of about 15 letters fits next to the avatar and the delete button.
             columns = GridCells.Adaptive(minSize = if (isCompactWidth()) 280.dp else 360.dp),
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+            modifier = gridModifier,
             horizontalArrangement = Arrangement.spacedBy(Dimens.Spacing),
             verticalArrangement = Arrangement.spacedBy(Dimens.Spacing),
         ) {
@@ -87,6 +88,8 @@ fun ProfileListRoute(
                 )
             }
         }
+    }
+    val buttons: @Composable () -> Unit = {
         BigButton(
             text = "➕ " + stringResource(R.string.profiles_new),
             onClick = onNewProfile,
@@ -99,6 +102,39 @@ fun ProfileListRoute(
             modifier = Modifier.defaultMinSize(minHeight = 48.dp),
         ) {
             Text(stringResource(R.string.profiles_parents), style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
+        }
+    }
+
+    val screenModifier = modifier
+        .fillMaxSize()
+        .safeDrawingPadding()
+        .padding(if (compactHeight || isCompactWidth()) Dimens.Spacing else Dimens.ScreenPadding)
+    if (compactHeight) {
+        // Phones in landscape: the title and the buttons beside the list, so the list keeps the whole height and
+        // shows several profiles at once.
+        Row(screenModifier, horizontalArrangement = Arrangement.spacedBy(Dimens.Spacing)) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 260.dp)
+                    .fillMaxHeight()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(Dimens.Spacing, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                title()
+                buttons()
+            }
+            grid(Modifier.weight(1f).fillMaxHeight())
+        }
+    } else {
+        Column(
+            modifier = screenModifier,
+            verticalArrangement = Arrangement.spacedBy(Dimens.Spacing),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            title()
+            grid(Modifier.weight(1f).fillMaxWidth())
+            buttons()
         }
     }
 
