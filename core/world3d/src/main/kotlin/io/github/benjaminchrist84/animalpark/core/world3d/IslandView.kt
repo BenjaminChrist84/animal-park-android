@@ -31,8 +31,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
-import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -48,6 +48,7 @@ import io.github.benjaminchrist84.animalpark.core.model.Avatar
 import io.github.benjaminchrist84.animalpark.core.world3d.filament.IslandRenderer
 import io.github.benjaminchrist84.animalpark.core.world3d.filament.IslandWorld
 import io.github.benjaminchrist84.animalpark.core.world3d.math.CameraPose
+import io.github.benjaminchrist84.animalpark.core.world3d.math.CameraZoom
 import io.github.benjaminchrist84.animalpark.core.world3d.math.IslandPicker
 import io.github.benjaminchrist84.animalpark.core.world3d.math.Pick
 import kotlinx.coroutines.delay
@@ -160,6 +161,11 @@ private fun IslandSurface(
         }
     }
 
+    // Phones in portrait start nearer (Android only, see CameraZoom); the child's own zoom stays when turning the device.
+    val configuration = LocalConfiguration.current
+    val startDistance = CameraZoom.startDistance(configuration.screenWidthDp, configuration.screenHeightDp)
+    SideEffect { renderer.startDistance = startDistance }
+
     val density = LocalDensity.current
     val coveredPx = with(density) { coveredTop.toPx() }
     // The HUD is placed after the first layout, so this is updated on every change, not only when the size changes.
@@ -172,7 +178,7 @@ private fun IslandSurface(
             .pointerInput(renderer) {
                 val slack = IslandPicker.TAP_SLACK_DP.map { it.dp.toPx().toDouble() }
                 awaitEachGesture {
-                    val tap = awaitTap(TapClassifier(viewConfiguration.touchSlop)) { renderer.shownCamera } ?: return@awaitEachGesture
+                    val tap = awaitGesture(IslandGesture(viewConfiguration.touchSlop), renderer) ?: return@awaitEachGesture
                     when (val pick = renderer.pick(tap.x, tap.y, slack, tap.camera)) {
                         is Pick.Stand -> standTapped(pick.animal)
                         is Pick.Ground -> groundTapped(pick.point)
@@ -200,30 +206,27 @@ private class StandsState(
 private class Tap(val x: Float, val y: Float, val camera: CameraPose?)
 
 /**
- * Waits for one press on the island and returns it if it was a tap ([TapClassifier]), else `null`. A drag, a long
- * press or a second finger is no tap. The tap picks where the finger touched down, with the camera shown then, so a
- * stand tapped while the camera is still turning is the stand that was under the finger.
+ * Follows one touch gesture on the island ([IslandGesture]): a one-finger drag turns the camera, two fingers zoom
+ * it (Android only). Returns the gesture if it was a tap, else `null`; a drag, a pinch, a long press or a second
+ * finger is no tap. The tap picks where the finger touched down, with the camera shown then, so a stand tapped
+ * while the camera is still turning is the stand that was under the finger.
  */
-private suspend fun AwaitPointerEventScope.awaitTap(classifier: TapClassifier, shownCamera: () -> CameraPose?): Tap? {
+private suspend fun AwaitPointerEventScope.awaitGesture(gesture: IslandGesture, renderer: IslandRenderer): Tap? {
     val down = awaitFirstDown(requireUnconsumed = false)
-    val camera = shownCamera()
-    classifier.down(down.position.x, down.position.y, down.uptimeMillis)
-    var lifted: PointerInputChange? = null
-    while (true) {
+    val camera = renderer.shownCamera
+    gesture.down(down.id.value, down.position.x, down.position.y, down.uptimeMillis)
+    while (!gesture.isEnded) {
         val event = awaitPointerEvent()
-        for (change in event.changes) {
-            when {
-                change.id != down.id -> if (change.pressed) classifier.cancel()
-                change.pressed -> classifier.move(change.position.x, change.position.y)
-                else -> lifted = change
-            }
-            if (change.isConsumed) classifier.cancel()
-        }
+        if (event.changes.any { it.isConsumed }) gesture.cancel()
+        val samples = event.changes.map { PointerSample(it.id.value, it.position.x, it.position.y, it.pressed) }
+        val time = event.changes.maxOfOrNull { it.uptimeMillis } ?: down.uptimeMillis
+        val step = gesture.event(samples, time)
+        if (step.dragPx != 0f) renderer.turnBy(step.dragPx)
+        if (step.zoom != 1f) renderer.zoomBy(step.zoom)
         if (event.changes.none { it.pressed }) break
     }
-    val up = lifted ?: return null
-    if (!classifier.up(up.position.x, up.position.y, up.uptimeMillis)) return null
-    return Tap(down.position.x, down.position.y, camera)
+    if (!gesture.isTap) return null
+    return Tap(gesture.tapX, gesture.tapY, camera)
 }
 
 /** The sky with an island and a spinner, while the island is built; the spinner only shows if that takes a moment. */

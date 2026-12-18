@@ -79,7 +79,6 @@ import io.github.benjaminchrist84.animalpark.core.input.BackCommandHandler
 import io.github.benjaminchrist84.animalpark.core.input.Command
 import io.github.benjaminchrist84.animalpark.core.input.keyCommands
 import io.github.benjaminchrist84.animalpark.core.model.Animal
-import io.github.benjaminchrist84.animalpark.core.model.Language
 import io.github.benjaminchrist84.animalpark.core.world3d.IslandView
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -223,8 +222,13 @@ private fun HudRow(
         }
         val gap = if (compact) 4.dp else Dimens.SmallSpacing
         Row(Modifier.padding(start = gap), horizontalArrangement = Arrangement.spacedBy(gap)) {
-            val other = if (state.profile.language == Language.DE) Language.SV else Language.DE
-            HudButton(label = stringResource(R.string.hud_language), symbol = other.flag, size = buttonSize, onClick = onToggleLanguage)
+            // Android only: the flag shows the active language (the web shows the other one); a tap switches it.
+            HudButton(
+                label = stringResource(R.string.hud_language),
+                symbol = state.profile.language.flag,
+                size = buttonSize,
+                onClick = onToggleLanguage,
+            )
             HudButton(
                 label = stringResource(R.string.hud_sound),
                 symbol = if (state.muted) "🔇" else "🔊",
