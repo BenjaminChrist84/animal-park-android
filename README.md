@@ -40,7 +40,7 @@ Configuration cache and build cache are on (`gradle.properties`).
 :core:database        Room: profiles, difficulty steps, stars, worn medals (cascade delete); schema in core/database/schemas
 :core:data            ProfileRepository, ProgressRepository (= ProgressStore), active profile (DataStore), YearClock
 :core:designsystem    Theme (brand colours, no dynamic colour), big buttons, stars and medals, animal emoji and colours
-:core:ui              Shared quiz screens: QuizTaskLayout, FeedbackOverlay, RoundResultScreen
+:core:ui              Shared quiz screens: QuizTaskLayout, RoundResultScreen
 :core:i18n            All child-facing strings (values/ = German, values-sv/ = Swedish), ProvideLanguage, LocalizedStrings
 :core:speech          Speech interface + TextToSpeech implementation
 :core:sound           SoundEffects interface + generated tones via AudioTrack, persisted mute switch
