@@ -5,7 +5,7 @@ The code name of each term is in brackets.
 **Profile** (`profile`): A child who uses the app, with a name and an age. Profiles are stored only on the device, and one device can hold several. There is no login and no password. The age is entered as "How old are you?" and stored as a birth year, so it grows on its own.
 _Avoid: user, account._
 
-**Avatar** (`avatar`): The figure a profile controls on the island. An avatar can be a human or an animal. Animal avatars are always animal children. The first choices are girl, boy, cat and fox.
+**Avatar** (`avatar`): The figure a profile controls on the island. An avatar can be a human or an animal. Animal avatars are always animal children. The first choices are girl, boy, cat and fox. A child can switch its avatar at any time, from its profile card ("Avatar wechseln") or by tapping its name on the island; a new avatar starts at 0 stars.
 _Avoid: player, character._
 
 **Stand** (`stand`): The place of a grown-up animal on the island, where the child plays that animal's mini-game.

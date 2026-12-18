@@ -26,6 +26,7 @@ import io.github.benjaminchrist84.animalpark.feature.owl.OwlGameRoute
 import io.github.benjaminchrist84.animalpark.feature.parentarea.ParentAreaRoute
 import io.github.benjaminchrist84.animalpark.feature.parrot.ParrotGameRoute
 import io.github.benjaminchrist84.animalpark.feature.penguin.PenguinGameRoute
+import io.github.benjaminchrist84.animalpark.feature.profiles.AvatarChooserRoute
 import io.github.benjaminchrist84.animalpark.feature.profiles.MedalCollectionRoute
 import io.github.benjaminchrist84.animalpark.feature.profiles.ProfileFormRoute
 import io.github.benjaminchrist84.animalpark.feature.profiles.ProfileListRoute
@@ -57,6 +58,13 @@ data class MiniGame(val animalId: String) : NavKey {
 @Serializable
 data object MedalCollection : NavKey
 
+/**
+ * "Avatar wechseln" for the active profile; [fromIsland] when opened from the island's name badge (then it offers
+ * "Profil wechseln" and plays the island music), otherwise from a profile card.
+ */
+@Serializable
+data class AvatarChooser(val fromIsland: Boolean) : NavKey
+
 /** The parent area, behind the parent gate of the profile list. */
 @Serializable
 data object ParentArea : NavKey
@@ -69,6 +77,7 @@ internal fun Music.follow(screen: NavKey?) {
     when (screen) {
         null, Title, is MiniGame -> setActive(false)
         ProfileList, ProfileForm, ParentArea -> setActive(true, menu = true)
+        is AvatarChooser -> setActive(true, menu = !screen.fromIsland)
         else -> setActive(true)
     }
 }
@@ -96,6 +105,7 @@ fun AnimalParkNavDisplay(music: Music, modifier: Modifier = Modifier) {
                     onProfileChoose = { backStack.add(Island) },
                     onNewProfile = { backStack.add(ProfileForm) },
                     onOpenParentArea = { backStack.add(ParentArea) },
+                    onSwitchAvatar = { backStack.add(AvatarChooser(fromIsland = false)) },
                 )
             }
             entry<ProfileForm> {
@@ -108,7 +118,7 @@ fun AnimalParkNavDisplay(music: Music, modifier: Modifier = Modifier) {
                 IslandRoute(
                     onStartMiniGame = { animal -> backStack.add(MiniGame(animal.id)) },
                     onOpenMedals = { backStack.add(MedalCollection) },
-                    onSwitchProfile = { backStack.popTo(ProfileList) },
+                    onSwitchAvatar = { backStack.add(AvatarChooser(fromIsland = true)) },
                 )
             }
             entry<MiniGame> { key ->
@@ -133,6 +143,12 @@ fun AnimalParkNavDisplay(music: Music, modifier: Modifier = Modifier) {
             }
             entry<ParentArea> {
                 ParentAreaRoute(onBack = { backStack.removeLastOrNull() })
+            }
+            entry<AvatarChooser> { key ->
+                AvatarChooserRoute(
+                    onLeave = { backStack.removeLastOrNull() },
+                    onSwitchProfile = if (key.fromIsland) ({ backStack.popTo(ProfileList) }) else null,
+                )
             }
             entry<MedalCollection> {
                 MedalCollectionRoute(onBack = { backStack.removeLastOrNull() })

@@ -78,3 +78,5 @@ The app shows texts in the **profile's** language, not the device language. On t
 | stand.frog.greeting | Hallo {name}! Ich bin der Frosch. Quak! Hör gut zu und spiel meine Töne nach! | Hej {name}! Jag är grodan. Kvack! Lyssna noga och spela mina toner! |
 
 Animal names (for stand signs, new): fox Fuchs/Räv, owl Eule/Uggla, octopus Oktopus/Bläckfisk, bear Bär/Björn, chameleon Chamäleon/Kameleont, bee Biene/Bi, rooster Hahn/Tupp, rabbit Hase/Kanin, elephant Elefant/Elefant, frog Frosch/Groda, parrot Papagei/Papegoja.
+
+Avatar chooser (web d1b8655): `start.readAloud`, `profiles.switchAvatar` and all `avatars.*` keys, copied from the web's de.json/sv.json into `values/` and `values-sv/`. Android only: `avatars.starsLabel` and `avatars.medalsLabel` are `plurals` (one: "1 Stern"/"1 stjärna", "1 Medaille"/"1 medalj").

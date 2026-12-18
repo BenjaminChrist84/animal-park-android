@@ -134,4 +134,30 @@
     <string name="hud_nextStandSay">Sammle noch %1$d Sterne, dann wacht %2$s auf!</string>
     <string name="hud_nextStandSayOne">Sammle noch 1 Stern, dann wacht %1$s auf!</string>
     <string name="medals_closed">Stand noch geschlossen</string>
+    <string name="start_readAloud">Vorlesen</string>
+    <string name="profiles_switchAvatar">Avatar wechseln</string>
+    <string name="avatars_hint">Jede Figur sammelt ihre eigenen Sterne.</string>
+    <string name="avatars_current">Das bist du</string>
+    <plurals name="avatars_starsLabel">
+        <item quantity="one">%1$d Stern</item>
+        <item quantity="other">%1$d Sterne</item>
+    </plurals>
+    <plurals name="avatars_medalsLabel">
+        <item quantity="one">%1$d Medaille</item>
+        <item quantity="other">%1$d Medaillen</item>
+    </plurals>
+    <string name="avatars_startFresh_girl">Mit dem Mädchen fängst du bei 0 Sternen an.</string>
+    <string name="avatars_startFresh_boy">Mit dem Jungen fängst du bei 0 Sternen an.</string>
+    <string name="avatars_startFresh_cat">Mit der Katze fängst du bei 0 Sternen an.</string>
+    <string name="avatars_startFresh_fox">Mit dem Fuchs fängst du bei 0 Sternen an.</string>
+    <string name="avatars_keeps_girl">Das Mädchen behält seine Sterne</string>
+    <string name="avatars_keeps_boy">Der Junge behält seine Sterne</string>
+    <string name="avatars_keeps_cat">Deine Katze behält ihre Sterne</string>
+    <string name="avatars_keeps_fox">Dein Fuchs behält seine Sterne</string>
+    <string name="avatars_confirm">%1$s %2$s – du kannst jederzeit zurück!</string>
+    <string name="avatars_confirmNoStars">%1$s Du kannst jederzeit zurück!</string>
+    <string name="avatars_yes">Ja, los!</string>
+    <string name="avatars_newStart">Los geht\'s! Sammle neue Sterne!</string>
+    <string name="avatars_welcomeBack">Hurra, da bist du wieder! Deine %1$d Sterne sind noch da.</string>
+    <string name="avatars_welcomeBackOne">Hurra, da bist du wieder! Dein Stern ist noch da.</string>
 </resources>

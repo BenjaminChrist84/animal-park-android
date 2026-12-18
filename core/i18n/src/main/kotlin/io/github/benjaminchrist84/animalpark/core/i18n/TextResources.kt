@@ -98,6 +98,26 @@ val Avatar.labelRes: Int
         Avatar.FOX -> R.string.avatar_fox
     }
 
+/** "Mit der Katze fängst du bei 0 Sternen an." (avatar chooser, web `avatars.startFresh.*`). */
+@get:StringRes
+val Avatar.startFreshRes: Int
+    get() = when (this) {
+        Avatar.GIRL -> R.string.avatars_startFresh_girl
+        Avatar.BOY -> R.string.avatars_startFresh_boy
+        Avatar.CAT -> R.string.avatars_startFresh_cat
+        Avatar.FOX -> R.string.avatars_startFresh_fox
+    }
+
+/** "Deine Katze behält ihre Sterne" (avatar chooser, web `avatars.keeps.*`). */
+@get:StringRes
+val Avatar.keepsStarsRes: Int
+    get() = when (this) {
+        Avatar.GIRL -> R.string.avatars_keeps_girl
+        Avatar.BOY -> R.string.avatars_keeps_boy
+        Avatar.CAT -> R.string.avatars_keeps_cat
+        Avatar.FOX -> R.string.avatars_keeps_fox
+    }
+
 /** The language's own name, e.g. "Svenska". */
 @get:StringRes
 val Language.nameRes: Int

@@ -130,4 +130,30 @@
     <string name="hud_nextStandSay">Samla %1$d stjärnor till, så vaknar %2$s!</string>
     <string name="hud_nextStandSayOne">Samla 1 stjärna till, så vaknar %1$s!</string>
     <string name="medals_closed">Ståndet är fortfarande stängt</string>
+    <string name="start_readAloud">Läs upp</string>
+    <string name="profiles_switchAvatar">Byt avatar</string>
+    <string name="avatars_hint">Varje figur samlar sina egna stjärnor.</string>
+    <string name="avatars_current">Det är du</string>
+    <plurals name="avatars_starsLabel">
+        <item quantity="one">%1$d stjärna</item>
+        <item quantity="other">%1$d stjärnor</item>
+    </plurals>
+    <plurals name="avatars_medalsLabel">
+        <item quantity="one">%1$d medalj</item>
+        <item quantity="other">%1$d medaljer</item>
+    </plurals>
+    <string name="avatars_startFresh_girl">Med flickan börjar du på 0 stjärnor.</string>
+    <string name="avatars_startFresh_boy">Med pojken börjar du på 0 stjärnor.</string>
+    <string name="avatars_startFresh_cat">Med katten börjar du på 0 stjärnor.</string>
+    <string name="avatars_startFresh_fox">Med räven börjar du på 0 stjärnor.</string>
+    <string name="avatars_keeps_girl">Flickan behåller sina stjärnor</string>
+    <string name="avatars_keeps_boy">Pojken behåller sina stjärnor</string>
+    <string name="avatars_keeps_cat">Din katt behåller sina stjärnor</string>
+    <string name="avatars_keeps_fox">Din räv behåller sina stjärnor</string>
+    <string name="avatars_confirm">%1$s %2$s – du kan alltid byta tillbaka!</string>
+    <string name="avatars_confirmNoStars">%1$s Du kan alltid byta tillbaka!</string>
+    <string name="avatars_yes">Ja, kör!</string>
+    <string name="avatars_newStart">Nu kör vi! Samla nya stjärnor!</string>
+    <string name="avatars_welcomeBack">Hurra, där är du igen! Dina %1$d stjärnor finns kvar.</string>
+    <string name="avatars_welcomeBackOne">Hurra, där är du igen! Din stjärna finns kvar.</string>
 </resources>
