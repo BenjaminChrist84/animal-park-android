@@ -34,11 +34,13 @@ import io.github.benjaminchrist84.animalpark.core.world3d.daylight.DayNight
 import io.github.benjaminchrist84.animalpark.core.world3d.math.CameraHeading
 import io.github.benjaminchrist84.animalpark.core.world3d.math.CameraRig
 import io.github.benjaminchrist84.animalpark.core.world3d.math.StandGeometry
+import io.github.benjaminchrist84.animalpark.core.world3d.math.TreeFade
 import io.github.benjaminchrist84.animalpark.core.world3d.math.Vec3
 import io.github.benjaminchrist84.animalpark.core.world3d.math.Yaw
 import io.github.benjaminchrist84.animalpark.core.world3d.math.plus
 import io.github.benjaminchrist84.animalpark.core.world3d.math.times
 import io.github.benjaminchrist84.animalpark.core.world3d.mesh.Affine
+import io.github.benjaminchrist84.animalpark.core.world3d.mesh.AnimalChild
 import io.github.benjaminchrist84.animalpark.core.world3d.mesh.BearColors
 import io.github.benjaminchrist84.animalpark.core.world3d.mesh.ClosedStand
 import io.github.benjaminchrist84.animalpark.core.world3d.mesh.Fireworks
@@ -47,6 +49,7 @@ import io.github.benjaminchrist84.animalpark.core.world3d.mesh.GrownUpAnimals
 import io.github.benjaminchrist84.animalpark.core.world3d.mesh.IslandModel
 import io.github.benjaminchrist84.animalpark.core.world3d.mesh.Motion
 import io.github.benjaminchrist84.animalpark.core.world3d.mesh.StandLock
+import io.github.benjaminchrist84.animalpark.core.world3d.park.DecorationItem
 import io.github.benjaminchrist84.animalpark.core.world3d.park.IslandPlan
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -96,6 +99,9 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
     /** The materials whose colour changes (the chameleon's skin), by name. */
     private val animatedMaterials = HashMap<String, List<MaterialInstance>>()
 
+    /** The trees that turn see-through while they hide the avatar or a looked-at stand ([fadeTrees]). */
+    private val fadingTrees = mutableListOf<FadingTree>()
+
     /** Animals not in their resting pose at the moment, so they are put back once. */
     private val posed = HashSet<Animal>()
     private var lastTime = -1.0
@@ -109,6 +115,11 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
     private var avatarAsset: FilamentAsset? = null
     private var avatarModel: Model? = null
     private var currentAvatar: Avatar? = null
+
+    /** The code-built head and tail of an animal child avatar (cat, fox), hung onto the bones of its body. */
+    private var animalChildAsset: FilamentAsset? = null
+    private var animalChildTail = 0
+    private var tailPhase = 0.0
 
     private var warmedUp = false
 
@@ -150,9 +161,35 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
         if (avatar == currentAvatar) return
         currentAvatar = avatar
         avatarAsset?.let(::destroyAsset)
+        animalChildAsset?.let(::destroyAsset)
+        animalChildAsset = null
         val model = Model.forAvatar(avatar)
         avatarModel = model
         avatarAsset = loadModel(model)
+        if (AnimalChild.isAnimalChild(avatar)) avatarAsset?.let { dressAnimalChild(it, avatar) }
+    }
+
+    /**
+     * Turns the girl's body into an animal child (web `animalChild.js`): its atlas is already repainted
+     * ([Model.forAvatar]); the human head goes, the animal head sits on the head bone and the tail on the torso bone.
+     */
+    private fun dressAnimalChild(body: FilamentAsset, avatar: Avatar) {
+        body.getFirstEntityByName(AnimalChild.HUMAN_HEAD).takeIf { it != 0 }?.let(scene::remove)
+        val bytes = files.animalChildren[avatar] ?: return
+        val parts = assetLoader.createAsset(direct(bytes)) ?: return
+        finishLoading(parts, resourceLoader("generated"))
+        animalChildAsset = parts
+        val tm = engine.transformManager
+        for ((node, bone) in listOf(AnimalChild.HEAD_NODE to AnimalChild.HEAD_BONE, AnimalChild.TAIL_NODE to AnimalChild.TORSO_BONE)) {
+            val child = parts.getFirstEntityByName(node)
+            val parent = body.getFirstEntityByName(bone)
+            if (child == 0 || parent == 0) {
+                Log.e(TAG, "Animal child node $node or bone $bone not found")
+                continue
+            }
+            tm.setParent(tm.getInstance(child), tm.getInstance(parent))
+        }
+        animalChildTail = parts.getFirstEntityByName(AnimalChild.TAIL_NODE)
     }
 
     fun placeAvatar(position: GroundPoint, heading: Double) {
@@ -180,6 +217,12 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
             }
         }
         avatarAsset?.instance?.let { animate(it, if (walking) WALK else IDLE, time) }
+        if (animalChildAsset != null && animalChildTail != 0) {
+            // The tail sways slowly when standing and livelier when walking.
+            tailPhase += dt * (if (walking) AnimalChild.WALK_SWAY else 1.0)
+            AnimalChild.tailSway(tailPhase).columnMajorInto(matrix)
+            tm.setTransform(tm.getInstance(animalChildTail), matrix)
+        }
     }
 
     /**
@@ -213,6 +256,12 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
         camera.setProjection(pose.verticalFovDegrees, aspect, 0.5, 400.0, Camera.Fov.VERTICAL)
         camera.lookAt(pose.eye.x, pose.eye.y, pose.eye.z, pose.target.x, pose.target.y, pose.target.z, 0.0, 1.0, 0.0)
         view.viewport = Viewport(0, 0, WARM_UP_WIDTH, WARM_UP_HEIGHT)
+        // A blended tree copy in view, so the shader of fading trees is compiled too.
+        val probe = fadingTrees.firstOrNull()
+        probe?.let {
+            setTransform(it.blended.root, pose.target, 0.0, it.item.scale)
+            scene.addEntities(it.blended.entities)
+        }
         // Once with the evening lamps in view and once without, so the shaders of both cases are compiled.
         for (lamps in listOf(true, false)) {
             lights.setLampsInScene(lamps)
@@ -222,6 +271,10 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
             }
         }
         lights.setLampsInScene(true)
+        probe?.let {
+            scene.removeEntities(it.blended.entities)
+            setTransform(it.blended.root, it.item.position, it.item.rotation, it.item.scale)
+        }
         // Queued after the frame: the swap chain goes once the frame is done.
         engine.destroySwapChain(chain)
         Log.i(TAG, "Warm-up frame queued in ${SystemClock.elapsedRealtime() - start} ms")
@@ -410,6 +463,57 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
                     }
                 }
             }
+            loadFadingTrees(path, instances.zip(items).filter { it.second.fades })
+        }
+    }
+
+    /**
+     * Trees that may hide the avatar get a second, blended copy that is shown instead while they fade (gltfio's
+     * opaque materials cannot fade): see [fadeTrees].
+     */
+    private fun loadFadingTrees(path: String, trees: List<Pair<FilamentInstance?, DecorationItem>>) {
+        if (trees.isEmpty()) return
+        val bytes = files.blendedModels[path] ?: return
+        val copies = arrayOfNulls<FilamentInstance>(trees.size)
+        val asset = assetLoader.createInstancedAsset(direct(bytes), copies) ?: run {
+            Log.e(TAG, "Could not load the blended $path")
+            return
+        }
+        finishLoading(asset, resourceLoader(path.substringBeforeLast('/')))
+        for ((copy, tree) in copies.zip(trees)) {
+            val (opaque, item) = tree
+            if (copy == null || opaque == null) continue
+            scene.removeEntities(copy.entities)
+            setTransform(copy.root, item.position, item.rotation, item.scale)
+            recolorNature(copy, alpha = 1f)
+            fadingTrees += FadingTree(opaque, copy, item)
+        }
+    }
+
+    /** A tree that turns see-through while it hides what the camera looks at, by showing its [blended] copy. */
+    private class FadingTree(val opaque: FilamentInstance, val blended: FilamentInstance, val item: DecorationItem) {
+        val position = GroundPoint(item.position.x, item.position.z)
+        var opacity = 1.0
+        var showsBlended = false
+    }
+
+    /**
+     * Fades the trees that stand between the camera at [camera] and [target] (the avatar, or the stand of a
+     * look-over) over [dt] seconds, like the web's `fadeTrees` ([TreeFade]).
+     */
+    fun fadeTrees(camera: Vec3, target: GroundPoint, dt: Double) {
+        val eye = GroundPoint(camera.x, camera.z)
+        for (tree in fadingTrees) {
+            val opacity = TreeFade.next(tree.opacity, TreeFade.hides(eye, target, tree.position), dt)
+            if (opacity == tree.opacity) continue
+            tree.opacity = opacity
+            val blended = opacity < 1.0
+            if (blended != tree.showsBlended) {
+                tree.showsBlended = blended
+                scene.removeEntities(if (blended) tree.opaque.entities else tree.blended.entities)
+                scene.addEntities(if (blended) tree.blended.entities else tree.opaque.entities)
+            }
+            if (blended) recolorNature(tree.blended, alpha = opacity.toFloat())
         }
     }
 
@@ -472,15 +576,17 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
         scene.removeEntities(asset.entities)
         assetLoader.destroyAsset(asset)
         if (asset == avatarAsset) avatarAsset = null
+        if (asset == animalChildAsset) animalChildAsset = null
     }
 
-    private fun recolorNature(instance: FilamentInstance) {
+    /** [alpha] is set on the blended copies of fading trees, whose other materials are white in the files. */
+    private fun recolorNature(instance: FilamentInstance, alpha: Float? = null) {
         for (material in instance.materialInstances) {
             // The Nature Kit files say metallic 1, which looks dark without reflections around: make them matte.
             material.setParameter("metallicFactor", 0f)
             material.setParameter("roughnessFactor", 0.9f)
-            val color = NATURE_COLORS[material.name] ?: continue
-            material.setParameter("baseColorFactor", Colors.RgbaType.SRGB, color[0], color[1], color[2], 1f)
+            val color = NATURE_COLORS[material.name] ?: if (alpha != null) WHITE else continue
+            material.setParameter("baseColorFactor", Colors.RgbaType.SRGB, color[0], color[1], color[2], alpha ?: 1f)
         }
     }
 
@@ -549,11 +655,20 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
     ) {
         companion object {
             fun forAvatar(avatar: Avatar) = when (avatar) {
-                Avatar.GIRL -> Model("models/characters/character-female-b.glb", 1.45)
-                Avatar.BOY -> Model("models/characters/character-male-f.glb", 1.45)
-                Avatar.CAT -> Model("models/pets/animal-cat.glb", 1.15)
-                Avatar.FOX -> Model("models/pets/animal-fox.glb", 1.15)
+                Avatar.GIRL -> Model("models/characters/character-female-b.glb", HUMAN_HEIGHT)
+                Avatar.BOY -> Model("models/characters/character-male-f.glb", HUMAN_HEIGHT)
+                // Animal children walk upright on the girl's body, a little smaller (AnimalChild).
+                Avatar.CAT, Avatar.FOX -> Model(
+                    AnimalChild.BODY_PATH,
+                    HUMAN_HEIGHT * AnimalChild.SCALE / 2,
+                    atlas = animalChildAtlas(avatar),
+                )
             }
+
+            private const val HUMAN_HEIGHT = 1.45
+
+            /** The girl's colour atlas repainted for an animal child ([AnimalChild.repaintAtlas]). */
+            fun animalChildAtlas(avatar: Avatar) = "models/characters#${avatar.id}"
 
             /**
              * Grown-up animals with a Kenney model; the others are built in code ([GrownUpAnimals]). Like on the
@@ -582,7 +697,15 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
     }
 
     /** Everything read from the assets and built in memory before the Filament objects are made. */
-    private class ModelFiles(val island: IslandModel.Built, val models: Map<String, ByteArray>, val colormaps: Map<String, ByteArray>) {
+    private class ModelFiles(
+        val island: IslandModel.Built,
+        val models: Map<String, ByteArray>,
+        val colormaps: Map<String, ByteArray>,
+        /** The code-built head and tail of each animal child avatar ([AnimalChild.build]). */
+        val animalChildren: Map<Avatar, ByteArray>,
+        /** Blended copies of the trees that fade ([GlbFixes.blended]), by path. */
+        val blendedModels: Map<String, ByteArray>,
+    ) {
         companion object {
             fun read(assets: AssetManager): ModelFiles {
                 val start = SystemClock.elapsedRealtime()
@@ -602,6 +725,13 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
                     .toMap()
                     .toMutableMap()
                 colormaps[Model.BROWN_BEAR_ATLAS] = brownBearAtlas(colormaps.getValue("models/pets"))
+                val animalChildren = AnimalChild.looks.keys.associateWith { AnimalChild.build(it) }
+                colormaps["models/characters"]?.let { girl ->
+                    for ((avatar, look) in AnimalChild.looks) {
+                        colormaps[Model.animalChildAtlas(avatar)] =
+                            repainted(girl) { pixels, _, _ -> AnimalChild.repaintAtlas(pixels, look) }
+                    }
+                }
                 // The obstacle grid is needed by the first walk: build it here too, off the main thread.
                 IslandPlan.warmUp()
                 Log.i(
@@ -609,17 +739,23 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
                     "Model files read in ${SystemClock.elapsedRealtime() - start} ms " +
                         "(decoration atlas ${atlasDone - start} ms, island ${islandDone - atlasDone} ms)",
                 )
-                return ModelFiles(island, models, colormaps)
+                val blendedModels = IslandPlan.decoration.filter { it.fades }.map { it.path }.distinct()
+                    .mapNotNull { path -> models[path]?.let { path to GlbFixes.blended(it) } }
+                    .toMap()
+                return ModelFiles(island, models, colormaps, animalChildren, blendedModels)
             }
 
             /** The Cube Pets atlas with the bear's colour columns repainted brown ([BearColors]). */
-            private fun brownBearAtlas(colormap: ByteArray): ByteArray {
+            private fun brownBearAtlas(colormap: ByteArray): ByteArray = repainted(colormap, BearColors::paintBrown)
+
+            /** [colormap] (PNG) with its ARGB pixels changed by [paint] (pixels, width, height). */
+            private fun repainted(colormap: ByteArray, paint: (IntArray, Int, Int) -> Unit): ByteArray {
                 val decoded = BitmapFactory.decodeByteArray(colormap, 0, colormap.size)
                 val bitmap = decoded.copy(Bitmap.Config.ARGB_8888, true)
                 decoded.recycle()
                 val pixels = IntArray(bitmap.width * bitmap.height)
                 bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-                BearColors.paintBrown(pixels, bitmap.width, bitmap.height)
+                paint(pixels, bitmap.width, bitmap.height)
                 bitmap.setPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
                 val out = java.io.ByteArrayOutputStream()
                 bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
@@ -659,6 +795,7 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
             "leafsGreen" to floatArrayOf(0.36f, 0.74f, 0.24f),
             "woodBark" to floatArrayOf(0.58f, 0.38f, 0.22f),
         )
+        private val WHITE = floatArrayOf(1f, 1f, 1f)
 
         private val loadingScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         private var files: Deferred<ModelFiles>? = null

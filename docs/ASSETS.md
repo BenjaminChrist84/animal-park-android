@@ -5,8 +5,7 @@ In the web app, the rabbit's jump-and-run art and everything else in the 3D worl
 
 | File(s) | Used for | Source | Licence |
 | --- | --- | --- | --- |
-| `pets/animal-fox.glb` | Fox avatar and grown-up fox | [Cube Pets 2.0 by Kenney](https://kenney.nl/assets/cube-pets) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| `pets/animal-cat.glb` | Cat avatar | [Cube Pets 2.0 by Kenney](https://kenney.nl/assets/cube-pets) | CC0 1.0 |
+| `pets/animal-fox.glb` | Grown-up fox | [Cube Pets 2.0 by Kenney](https://kenney.nl/assets/cube-pets) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `pets/animal-bee.glb` | Grown-up bee at the shapes stand (wings flap in code) | [Cube Pets 2.0 by Kenney](https://kenney.nl/assets/cube-pets) | CC0 1.0 |
 | `pets/animal-bunny.glb` | Grown-up rabbit at the jump-and-run stand (hops in code) | [Cube Pets 2.0 by Kenney](https://kenney.nl/assets/cube-pets) | CC0 1.0 |
 | `pets/animal-polar.glb` | Grown-up bear (recoloured brown in code, like on the web: `BearColors.kt` repaints the bear's own copy of the colour atlas) | [Cube Pets 2.0 by Kenney](https://kenney.nl/assets/cube-pets) | CC0 1.0 |
@@ -16,7 +15,7 @@ In the web app, the rabbit's jump-and-run art and everything else in the 3D worl
 | `pets/animal-penguin.glb` | Grown-up penguin at the directions stand | [Cube Pets 2.0 by Kenney](https://kenney.nl/assets/cube-pets) | CC0 1.0 |
 | `pets/animal-dog.glb` | Grown-up dog at the feelings stand | [Cube Pets 2.0 by Kenney](https://kenney.nl/assets/cube-pets) | CC0 1.0 |
 | `pets/Textures/colormap.png` | Colour atlas of the Cube Pets models | [Cube Pets 2.0 by Kenney](https://kenney.nl/assets/cube-pets) | CC0 1.0 |
-| `characters/character-female-b.glb` | Girl avatar | [Mini Characters by Kenney](https://kenney.nl/assets/mini-characters) | CC0 1.0 |
+| `characters/character-female-b.glb` | Girl avatar, and the body of the cat and fox avatars (repainted in code to fur, paws and their own shirt colour, `AnimalChild.kt`; the human head is hidden) | [Mini Characters by Kenney](https://kenney.nl/assets/mini-characters) | CC0 1.0 |
 | `characters/character-male-f.glb` | Boy avatar | [Mini Characters by Kenney](https://kenney.nl/assets/mini-characters) | CC0 1.0 |
 | `characters/Textures/colormap.png` | Colour atlas of the Mini Characters models | [Mini Characters by Kenney](https://kenney.nl/assets/mini-characters) | CC0 1.0 |
 | `nature/tree_*.glb` (default, oak, fat, detailed, palmDetailedTall, palmShort) | Trees and palms (Android: on the grass outside the round path and on the beach) | [Nature Kit 2.1 by Kenney](https://kenney.nl/assets/nature-kit) | CC0 1.0 |
@@ -27,7 +26,9 @@ The web app replaces the Nature Kit colours in code (`NATURE_COLORS` in `src/wor
 Notes for Android (gltfio):
 - The Nature Kit files list node 1 (a child of `tmpParent`) as the scene root, which gltfio rejects. `GlbFixes.sceneRootFromParent` patches this in memory when loading; the files stay unchanged.
 - Cube Pets and Mini Characters both reference `Textures/colormap.png`; each model folder gets its own gltfio `ResourceLoader`, so the two atlases do not mix.
-- The stands, the island ground and the fountain are built in code (`IslandModel.kt`). The grown-up owl, octopus, chameleon, rooster and frog are built in code like the web's `models.js` (`Owl.kt`, `Octopus.kt`, `Chameleon.kt`, `Rooster.kt`, `Frog.kt`), and so is the squirrel, which has no Cube Pets model, like the web's `animals/squirrel.js` (`Squirrel.kt`); `GrownUpAnimals.kt` places them. The elephant, the parrot, the beaver, the penguin and the dog have a simple code-built stand-in (two spheres) that is hidden once their Cube Pets model has loaded, like the web's model slots; it only shows if the model file cannot be loaded.
+- The stands, the island ground and the fountain are built in code (`IslandModel.kt`). The grown-up owl, octopus, chameleon, rooster, frog and squirrel (Cube Pets has none of them) are built in code in the Cube Pets style like the web's `animals/<animal>.js` (`Owl.kt`, `Octopus.kt`, `Chameleon.kt`, `Rooster.kt`, `Frog.kt`, `Squirrel.kt`); `GrownUpAnimals.kt` places them. The elephant, the parrot, the beaver, the penguin and the dog have a simple code-built stand-in (two spheres) that is hidden once their Cube Pets model has loaded, like the web's model slots; it only shows if the model file cannot be loaded.
+- The heads and tails of the cat and fox avatars are built in code (`AnimalChild.kt`, like the web's `animals/animalChild.js`) and hang on the bones of the girl's body; the Cube Pets cat is no longer bundled.
+- The trees that fade (see spec/island.md) are loaded a second time with their materials patched to blend in memory (`GlbFixes.blended`); the files stay unchanged.
 - The pictures of the stand decoration (roof signs, counter tiles of the squirrel, beaver, penguin and dog) are painted in code with Android's `Canvas` (`DecorAtlasPainter.kt`, emoji from the system font, like the web's canvas) into one atlas, which goes into the island `.glb` as a JPEG. No image file is bundled for them.
 
 ## Fonts

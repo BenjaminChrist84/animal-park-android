@@ -244,13 +244,18 @@ internal class IslandRenderer(private val world: IslandWorld, private val sceneS
             val pose = lookOver?.takeIf { blend > 0 }?.let { tour ->
                 val stand = IslandLayout.stands.first { it.animal == tour.stand }
                 val eye = StandLookOver.eye(stand.position, stand.visitPoint - stand.position, aspect)
-                follow.copy(eye = lerp(follow.eye, eye, blend), target = lerp(follow.target, StandLookOver.target(stand.position), blend))
+                // On its way the camera climbs in an arc, so it flies over the trees.
+                val flying = lerp(follow.eye, eye, blend) + Vec3(0.0, StandLookOver.arc(tour.time), 0.0)
+                follow.copy(eye = flying, target = lerp(follow.target, StandLookOver.target(stand.position), blend))
             } ?: follow
             cameraPose = pose
             val camera = world.camera
             camera.setProjection(pose.verticalFovDegrees, pose.aspect, NEAR, FAR, Camera.Fov.VERTICAL)
             camera.setShift(0.0, pose.filamentShiftY)
             camera.lookAt(pose.eye.x, pose.eye.y, pose.eye.z, pose.target.x, pose.target.y, pose.target.z, 0.0, 1.0, 0.0)
+            // Trees between the camera and what it looks at turn see-through: the avatar, or the stand on a look-over.
+            val looked = lookOver?.let { tour -> IslandLayout.stands.first { it.animal == tour.stand }.position } ?: walker.position
+            world.fadeTrees(pose.eye, looked, dt)
         }
         world.animate(time, walker.isWalking)
         world.updateDaylight(dt, walker.position)

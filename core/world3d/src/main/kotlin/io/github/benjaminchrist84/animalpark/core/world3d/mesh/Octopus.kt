@@ -5,59 +5,75 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * The grown-up octopus in its tub, built in code like the web's `createOctopus` (`src/world/models.js`): a big
- * purple head with light spots, cartoon eyes, pink cheeks and a smile, and eight tentacles of three segments each
- * (children like to count them). It bobs, its head breathes and the tentacles curl and wave. Faces +z.
+ * The grown-up octopus in its tub, built in code in the chunky style of Kenney's Cube Pets like the web's
+ * `src/world/animals/octopus.js`: a big block head with spots, big eyes and a smile, and eight tentacles (children
+ * like to count them) of tapering blocks with suckers, which curl and wave. It bobs in the water and its head
+ * breathes. Faces +z.
  */
 object Octopus {
     private const val PURPLE = 0xb06ad9
     private const val LIGHT = 0xd8a8f0
+    private const val SUCKER = 0xf3d6ff
+    private const val PINK = 0xf47fb0
 
     const val ROOT = "octopus"
     const val BODY = "octopus-body"
     const val HEAD = "octopus-head"
     const val ARMS = 8
-    private val SEGMENT_RADII = listOf(0.13, 0.1, 0.075)
+
+    /** Three blocks from a tentacle's root to its tip, each smaller: width and length. */
+    private val SEGMENTS = listOf(0.24 to 0.3, 0.19 to 0.28, 0.14 to 0.26)
 
     fun joint(arm: Int, segment: Int) = "octopus-arm-$arm-$segment"
 
-    private val HEAD_AT = v(0.0, 1.05, 0.0)
+    private val HEAD_AT = v(0.0, 0.6, 0.0)
 
     private fun armAngle(arm: Int) = arm.toDouble() / ARMS * PI * 2 + PI / 8
 
     /** The octopus's nodes under [parent], the root placed by [rootAt] (stand space to its base). */
     fun nodes(rootAt: Affine, parent: String?): List<MovingNode> {
-        val body = Parts().apply {
+        val head = Parts().apply {
+            // A big block with a rounder top.
+            chunkyBox(PURPLE, 1.12, 0.9, 1.0, 0.16, v(0.0, 0.45, 0.0))
+            chunkyBox(PURPLE, 0.98, 0.3, 0.88, 0.14, v(0.0, 0.88, -0.03))
+            // Light spots on the top and the sides.
             for ((x, y, z, r) in listOf(
-                listOf(-0.32, 1.45, 0.3, 0.08),
-                listOf(0.25, 1.55, 0.35, 0.06),
-                listOf(0.4, 1.25, 0.38, 0.07),
-                listOf(0.05, 1.65, 0.2, 0.05),
+                listOf(-0.3, 0.86, 0.505, 0.07),
+                listOf(0.33, 0.78, 0.505, 0.05),
+                listOf(0.12, 0.95, 0.505, 0.04),
             )) {
-                sphere(LIGHT, r, v(x, y, z), segments = 8, rings = 6)
+                disc(LIGHT, r, 0.03, 8, v(x, y, z))
             }
-            for (side in listOf(-1.0, 1.0)) {
-                cartoonEye(0.17, v(side * 0.22, 1.02, 0.5))
-                sphere(0xf47fb0, 0.08, v(side * 0.42, 0.82, 0.42), scale = v(1.0, 1.0, 0.4), segments = 8, rings = 6)
+            for (side in SIDES) {
+                for ((y, z, r) in listOf(Triple(0.7, 0.15, 0.09), Triple(0.45, -0.2, 0.06), Triple(0.82, -0.25, 0.05))) {
+                    disc(LIGHT, r, 0.03, 8, v(side * 0.565, y, z), rotation = v(0.0, PI / 2, 0.0))
+                }
+                petEye(0.18, v(side * 0.25, 0.42, 0.51), look = -side * 0.1 to -0.08)
+                disc(PINK, 0.08, 0.02, 8, v(side * 0.42, 0.2, 0.51))
             }
             // A small smile.
-            torus(0x5b2a6e, 0.1, 0.022, 6, 12, v(0.0, 0.8, 0.58), rotation = v(0.0, 0.0, PI), arc = PI)
+            torus(0x5b2a6e, 0.1, 0.025, 4, 8, v(0.0, 0.2, 0.51), rotation = v(0.0, 0.0, PI), arc = PI)
         }
-        val head = Parts().apply { sphere(PURPLE, 0.62, Affine.ZERO, segments = 16, rings = 12) }
         val pose = OctopusMotion.rest()
         return buildList {
             add(MovingNode(ROOT, parent, rootAt, Parts()))
-            add(MovingNode(BODY, ROOT, pose.getValue(BODY), body))
+            add(MovingNode(BODY, ROOT, pose.getValue(BODY), Parts()))
             add(MovingNode(HEAD, BODY, pose.getValue(HEAD), head))
+            // Eight tentacles, each of three blocks on joints, with suckers on the inside of the curl.
             for (arm in 0 until ARMS) {
-                SEGMENT_RADII.forEachIndexed { i, radius ->
-                    val segment = Parts().apply { capsule(PURPLE, radius, 0.22, v(0.0, -0.13, 0.0)) }
+                SEGMENTS.forEachIndexed { i, (width, length) ->
+                    val segment = Parts().apply {
+                        chunkyBox(PURPLE, width, length + 0.04, width * 0.9, 0.04, v(0.0, -length / 2, 0.0))
+                        for (t in listOf(0.3, 0.72)) disc(SUCKER, width * 0.22, 0.03, 6, v(0.0, -length * t, width * 0.46))
+                    }
                     val name = joint(arm, i)
                     add(MovingNode(name, if (i == 0) BODY else joint(arm, i - 1), pose.getValue(name), segment))
                 }
             }
         }
     }
+
+    private val SIDES = listOf(-1.0, 1.0)
 
     /** The octopus's idle movement, as in the web's `update(dt, time)`. */
     class OctopusMotion : Motion {
@@ -66,18 +82,18 @@ object Octopus {
         companion object {
             fun pose(time: Double, set: (String, Affine) -> Unit) {
                 set(BODY, Affine.translation(0.0, sin(time * 1.6) * 0.06, 0.0))
-                set(HEAD, Affine.compose(HEAD_AT, scale = v(1.0, 1.08 + sin(time * 1.6 + 1) * 0.03, 0.95)))
+                set(HEAD, Affine.compose(HEAD_AT, scale = v(1.0, 1 + sin(time * 1.6 + 1) * 0.03, 1.0)))
                 for (arm in 0 until ARMS) {
                     val angle = armAngle(arm)
                     val phase = arm * 0.8
-                    for (i in SEGMENT_RADII.indices) {
-                        // Curl, more at the tip, and wave gently.
-                        val curl = Affine.rotationX(0.55 + i * 0.25 + sin(time * 2 + phase + i * 0.7) * 0.25)
+                    for (i in SEGMENTS.indices) {
+                        // Curl outwards, more at the tip, and wave gently.
+                        val curl = Affine.rotationX(-(0.3 + i * 0.32 + sin(time * 2 + phase + i * 0.7) * 0.25))
                         val at = if (i == 0) {
                             // The first joint sits on the tentacle's root, turned to point away from the middle.
-                            Affine.compose(v(sin(angle) * 0.4, 0.6, cos(angle) * 0.4), v(0.0, angle, 0.0))
+                            Affine.compose(v(sin(angle) * 0.36, 0.66, cos(angle) * 0.36), v(0.0, angle, 0.0))
                         } else {
-                            Affine.translation(0.0, -0.27, 0.0)
+                            Affine.translation(0.0, -SEGMENTS[i - 1].second, 0.0)
                         }
                         set(joint(arm, i), at * curl)
                     }

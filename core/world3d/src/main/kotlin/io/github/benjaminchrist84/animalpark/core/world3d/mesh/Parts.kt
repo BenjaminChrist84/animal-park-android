@@ -98,6 +98,54 @@ class Parts {
         scale: Vec3 = Affine.ONE,
     ) = shape(color, at, rotation, scale) { roundedBox(width, height, depth, radius) }
 
+    /**
+     * The web's `chunkyBox` (`modelKit.js`): a box with one small chamfer on every edge, like the blocks of Kenney's
+     * Cube Pets (`RoundedBoxGeometry` with one segment), centred on [at].
+     */
+    fun chunkyBox(
+        color: Int,
+        width: Double,
+        height: Double,
+        depth: Double,
+        bevel: Double,
+        at: Vec3,
+        rotation: Vec3 = Affine.ZERO,
+        scale: Vec3 = Affine.ONE,
+    ) = shape(color, at, rotation, scale) {
+        roundedBox(width, height, depth, minOf(bevel, width / 2.5, height / 2.5, depth / 2.5), steps = 1)
+    }
+
+    /**
+     * The web's `disc(radius, depth, sides)`: a flat cylinder facing +z, for eyes, cheeks and spots, placed like a
+     * three.js mesh (so [rotation] turns the disc after it was stood up to face +z).
+     */
+    fun disc(color: Int, radius: Double, depth: Double, sides: Int, at: Vec3, rotation: Vec3 = Affine.ZERO, scale: Vec3 = Affine.ONE) =
+        group(at, rotation, scale) {
+            cylinder(
+                color, radius, radius, depth, sides, Affine.ZERO, rotation = v(Math.PI / 2, 0.0, 0.0), bottomCap = true,
+                phase =
+                    Math.PI / 2,
+            )
+        }
+
+    /**
+     * The web's `petEye(size, options)`: an eye in the Cube Pets style facing +z, a flat oval with a big dark pupil
+     * shifted by [look] (x, y in eye radii). [extra] adds more shapes in the eye's own space (the owl's highlight).
+     */
+    fun petEye(
+        size: Double,
+        at: Vec3,
+        white: Int = PET_EYE_WHITE,
+        pupil: Int = PET_EYE_PUPIL,
+        look: Pair<Double, Double> = 0.0 to -0.1,
+        pupilSize: Double = 0.64,
+        extra: Parts.() -> Unit = {},
+    ) = group(at) {
+        disc(white, size, 0.04, 12, Affine.ZERO, scale = v(1.0, 1.12, 1.0))
+        disc(pupil, size * pupilSize, 0.04, 10, v(look.first * size, look.second * size, 0.025))
+        extra()
+    }
+
     /** three.js `TorusGeometry`: around the z axis, so `rotation.x = PI / 2` lays it flat. */
     fun torus(
         color: Int,
@@ -178,6 +226,8 @@ class Parts {
     companion object {
         const val WHITE = 0xffffff
         const val INK = 0x1d1d1d
+        const val PET_EYE_WHITE = 0xf4f1e8
+        const val PET_EYE_PUPIL = 0x383c4a
     }
 }
 

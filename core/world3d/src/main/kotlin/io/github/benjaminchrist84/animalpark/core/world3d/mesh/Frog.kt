@@ -8,82 +8,82 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * The grown-up frog, the park's musician, built in code like the web's `createFrog` (`src/world/models.js`): it sits
- * on a stump with a lily pad, with folded back legs, a pale tummy, a red bow tie and a wide head with the eyes on
- * bumps on top. It breathes, blinks, turns its head, and now and then it croaks: its throat puffs up twice and it
- * gives a little bob. Faces +z.
+ * The grown-up frog, the park's musician, built in code in the chunky style of Kenney's Cube Pets like the web's
+ * `src/world/animals/frog.js`: it sits on a stump with a lily pad, so it looks over the counter: a wide block head
+ * with big eyes on top and a wide smile, folded legs with webbed feet and a red bow tie. It breathes, blinks, turns
+ * its head, and now and then it croaks: its throat puffs up twice and it gives a little bob. Faces +z.
  */
 object Frog {
     private const val GREEN = 0x4fae45
     private const val DARK = 0x3a8a3a
     private const val BELLY = 0xdff2b0
     private const val PAD = 0x5cbf4a
+    private const val MOUTH = 0x2a3a2a
 
     const val ROOT = "frog"
     const val BODY = "frog-body"
     const val HEAD = "frog-head"
+    const val EYES = "frog-eyes"
     const val THROAT = "frog-throat"
-    val LIDS = listOf("frog-lid-left", "frog-lid-right")
 
     private const val BODY_Y = 0.36
-    private val HEAD_AT = v(0.0, 0.72, 0.04)
-    private val THROAT_AT = v(0.0, 0.62, 0.26)
-    private fun lidAt(side: Double) = v(side * 0.22, 0.3, 0.14)
+    private val HEAD_AT = v(0.0, 0.56, 0.02)
+    private val EYES_AT = v(0.0, 0.38, 0.255)
+    private val THROAT_AT = v(0.0, 0.5, 0.3)
+
+    /** A flat foot with three round toe pads, pointing forward. */
+    private fun Parts.foot(x: Double, y: Double, z: Double, turn: Double) = group(v(x, y, z), v(0.0, turn, 0.0)) {
+        chunkyBox(DARK, 0.18, 0.05, 0.24, 0.02, v(0.0, 0.025, 0.0))
+        for (toe in listOf(-1, 0, 1)) chunkyBox(DARK, 0.06, 0.05, 0.08, 0.02, v(toe * 0.065, 0.025, 0.14 - abs(toe) * 0.02))
+    }
 
     /** The frog's nodes under [parent], the root placed by [rootAt] (stand space to the foot of its stump). */
     fun nodes(rootAt: Affine, parent: String?): List<MovingNode> {
-        // The seat: a stump with a lily pad on top.
+        // The seat: a stump with a lily pad on top (the notch faces the back).
         val seat = Parts().apply {
-            cylinder(0x8a5a33, 0.36, 0.42, 0.32, 10, v(0.0, 0.16, 0.0), phase = PI / 2)
+            cylinder(0x8a5a33, 0.36, 0.42, 0.32, 10, v(0.0, 0.16, 0.0), bottomCap = true, phase = PI / 2)
             shape(PAD, v(0.0, 0.34, 0.0)) { sector(0.5, 0.04, 16, PI * 0.12, PI * 1.76) }
         }
+        // Everything above the seat: it bobs when the frog croaks.
         val body = Parts().apply {
-            // Folded back legs on both sides, with big flat feet pointing forward.
+            // Folded back legs on both sides with big webbed feet, and short front arms.
             for (side in SIDES) {
-                sphere(DARK, 0.2, v(side * 0.3, 0.16, -0.06), scale = v(0.8, 0.85, 1.25), segments = 10, rings = 8)
-                roundedBox(DARK, 0.16, 0.05, 0.3, 0.025, v(side * 0.36, 0.03, 0.16), rotation = v(0.0, side * 0.25, 0.0))
-                // Front arms with little round toes.
-                cylinder(GREEN, 0.05, 0.06, 0.3, 6, v(side * 0.18, 0.15, 0.22), phase = PI / 2)
-                for (toe in listOf(-1, 0, 1)) sphere(DARK, 0.035, v(side * 0.18 + toe * 0.045, 0.02, 0.3), segments = 6, rings = 4)
+                chunkyBox(DARK, 0.22, 0.26, 0.42, 0.07, v(side * 0.36, 0.14, -0.04))
+                foot(side * 0.38, 0.0, 0.2, side * 0.25)
+                chunkyBox(GREEN, 0.1, 0.26, 0.1, 0.03, v(side * 0.2, 0.15, 0.26))
+                foot(side * 0.2, 0.0, 0.3, side * 0.1)
             }
-            sphere(GREEN, 0.4, v(0.0, 0.38, 0.0), scale = v(1.05, 0.95, 0.9), segments = 14, rings = 10)
-            sphere(BELLY, 0.3, v(0.0, 0.33, 0.13), scale = v(0.95, 0.95, 0.8), segments = 12, rings = 8)
+            chunkyBox(GREEN, 0.68, 0.48, 0.56, 0.1, v(0.0, 0.3, 0.0))
+            chunkyBox(BELLY, 0.46, 0.34, 0.06, 0.03, v(0.0, 0.27, 0.28))
             // A red bow tie.
-            sphere(0xd63a3a, 0.035, v(0.0, 0.5, 0.36), segments = 6, rings = 4)
+            chunkyBox(0xb8231c, 0.07, 0.07, 0.05, 0.02, v(0.0, 0.4, 0.33))
+            for (side in SIDES) chunkyBox(0xe2362b, 0.12, 0.11, 0.04, 0.02, v(side * 0.08, 0.4, 0.32), rotation = v(0.0, 0.0, side * 0.2))
+        }
+        // The head: wide, with a big smile, pink cheeks and two nostrils.
+        val head = Parts().apply {
+            chunkyBox(GREEN, 0.92, 0.38, 0.66, 0.12, v(0.0, 0.14, 0.0))
+            chunkyBox(MOUTH, 0.56, 0.04, 0.03, 0.01, v(0.0, 0.04, 0.335))
             for (side in SIDES) {
-                cone(
-                    0xe2362b,
-                    0.07,
-                    0.13,
-                    4,
-                    v(side * 0.075, 0.5, 0.35),
-                    rotation = v(0.0, 0.0, side * PI / 2),
-                    phase =
-                        PI / 2,
-                )
+                chunkyBox(MOUTH, 0.12, 0.04, 0.03, 0.01, v(side * 0.32, 0.07, 0.335), rotation = v(0.0, 0.0, side * 0.45))
+                disc(0xff8fa3, 0.065, 0.02, 8, v(side * 0.34, 0.15, 0.335))
+                chunkyBox(MOUTH, 0.04, 0.03, 0.03, 0.01, v(side * 0.06, 0.24, 0.335))
+                // The bumps on top that carry the eyes.
+                chunkyBox(GREEN, 0.32, 0.26, 0.3, 0.08, v(side * 0.25, 0.36, 0.1))
             }
         }
-        val head = Parts().apply {
-            roundedBox(GREEN, 0.8, 0.36, 0.58, 0.17, v(0.0, 0.08, 0.0))
-            for (side in SIDES) {
-                sphere(GREEN, 0.15, v(side * 0.22, 0.28, 0.06), segments = 12, rings = 8)
-                cartoonEye(0.11, lidAt(side))
-                sphere(0xff8fa3, 0.05, v(side * 0.3, 0.02, 0.27), segments = 6, rings = 4)
-            }
-            // A wide smile.
-            torus(0x2a3a2a, 0.2, 0.018, 4, 16, v(0.0, 0.1, 0.29), rotation = v(0.0, 0.0, PI + PI * 0.1), arc = PI * 0.8)
+        // Big eyes on the bumps; they shut for a moment when the frog blinks.
+        val eyes = Parts().apply {
+            for (side in SIDES) petEye(0.12, v(side * 0.25, 0.0, 0.0), look = -side * 0.1 to -0.05)
         }
         // The throat sac, small until the frog croaks.
-        val throat = Parts().apply { sphere(0xf1f8cf, 0.13, Affine.ZERO, segments = 12, rings = 8) }
-        val lid = Parts().apply { dome(GREEN, 0.118, Affine.ZERO, segments = 12, rings = 4) }
+        val throat = Parts().apply { chunkyBox(0xf1f8cf, 0.3, 0.16, 0.14, 0.06, Affine.ZERO) }
         val pose = FrogMotion.rest()
         return listOf(
             MovingNode(ROOT, parent, rootAt, seat),
             MovingNode(BODY, ROOT, pose.getValue(BODY), body),
             MovingNode(THROAT, BODY, pose.getValue(THROAT), throat),
             MovingNode(HEAD, BODY, pose.getValue(HEAD), head),
-            MovingNode(LIDS[0], HEAD, pose.getValue(LIDS[0]), lid),
-            MovingNode(LIDS[1], HEAD, pose.getValue(LIDS[1]), lid),
+            MovingNode(EYES, HEAD, pose.getValue(EYES), eyes),
         )
     }
 
@@ -127,12 +127,9 @@ object Frog {
             /** The local transform of every moving node at [time], the throat puffed by [puff] (0..1), eyes [closed] or open. */
             fun pose(time: Double, puff: Double, closed: Boolean, set: (String, Affine) -> Unit) {
                 set(BODY, Affine.compose(v(0.0, BODY_Y + puff * 0.04, 0.0), scale = v(1.0, 1 + sin(time * 2.2) * 0.012, 1.0)))
-                set(THROAT, Affine.compose(THROAT_AT, scale = v(1 + puff * 0.9, 0.6 + puff * 0.9, 0.5 + puff * 0.9)))
+                set(THROAT, Affine.compose(THROAT_AT, scale = v(1 + puff * 0.6, 0.5 + puff * 1.2, 0.5 + puff * 1.4)))
                 set(HEAD, Affine.compose(HEAD_AT, v(-puff * 0.12, (1 - puff) * sin(time * 0.5) * 0.25, 0.0)))
-                for ((i, side) in SIDES.withIndex()) {
-                    // The web flattens an open lid to 0.01, which leaves its rim showing around the eye: hide it instead.
-                    set(LIDS[i], if (closed) Affine.compose(lidAt(side), v(0.25, 0.0, 0.0)) else HIDDEN)
-                }
+                set(EYES, Affine.compose(EYES_AT, scale = v(1.0, if (closed) 0.1 else 1.0, 1.0)))
             }
 
             fun rest(): Map<String, Affine> = buildMap { pose(0.0, 0.0, false) { name, local -> put(name, local) } }

@@ -237,6 +237,23 @@ object StandLookOver {
         else -> ease((LENGTH - time) / FLY)
     }
 
+    /** How high the camera climbs above the straight line at its highest, halfway through a flight. */
+    const val ARC_HEIGHT = 7.0
+
+    /**
+     * How high the camera climbs above the straight line at [time] seconds into the look-over, so that it flies over
+     * the trees: highest halfway through each flight, none while it stays at the stand.
+     */
+    fun arc(time: Double): Double {
+        if (time <= 0 || time >= LENGTH) return 0.0
+        val flight = when {
+            time < FLY -> time / FLY
+            time > FLY + STAY -> (LENGTH - time) / FLY
+            else -> return 0.0
+        }
+        return sin(PI * flight) * ARC_HEIGHT
+    }
+
     /** Where the camera looks at a stand at [stand] from, its front (towards the plaza) along [front]. */
     fun eye(stand: GroundPoint, front: GroundPoint, aspect: Double): Vec3 {
         val length = hypot(front.x, front.z)
