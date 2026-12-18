@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -294,6 +295,34 @@ class PenguinGameViewModelTest {
         assertEquals(2, vm.playing.number)
         assertEquals(text(R.string.penguin_path_next), vm.playing.prompt)
         assertEquals(emptyList(), vm.path.cards)
+    }
+
+    @Test
+    fun `go works when the main dispatcher starts coroutines right away, as on a device`() = runTest(dispatcher) {
+        // Dispatchers.Main.immediate runs a launched block in place, so the first step (no delay) runs inside go().
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val vm = pathViewModel()
+        val level = vm.path.level
+        vm.lay(level.shortest)
+        vm.onCommand(Command.Confirm)
+        assertTrue(vm.path.running)
+        assertEquals(0, vm.path.activeCard)
+        assertEquals(listOf(PenguinGameViewModel.STEP_NOTES[0]), notes)
+        advanceTimeBy(level.shortest.size * STEP_MS + 1)
+        assertEquals(level.goal, vm.path.walker)
+        assertTrue(vm.path.eaten)
+        advanceTimeBy(PAUSE_AFTER_GOAL_MS + 1)
+        assertEquals(2, vm.playing.number)
+        vm.quit()
+    }
+
+    @Test
+    fun `a right thing goes on when the main dispatcher starts coroutines right away`() = runTest(dispatcher) {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val vm = viewModel(step = 1, age = 4)
+        vm.tapItem(vm.where.task.answer)
+        advanceTimeBy(PAUSE_AFTER_RIGHT_MS + SPEECH_BREATH_MS + SPEECH_POLL_MS + 1)
+        assertEquals(2, vm.playing.number)
     }
 
     @Test
