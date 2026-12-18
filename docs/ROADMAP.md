@@ -8,11 +8,11 @@ Settled terms are in [GLOSSARY.md](../GLOSSARY.md), settled decisions in [adr/](
 - Profiles (create, choose, delete behind the parent gate), avatar, age, language per profile
 - German and Swedish texts, read aloud with TextToSpeech; short sound effects
 - Stars, difficulty steps, medals and the medal collection (ADR 0002)
-- Switching the avatar from the profile card or the island's name badge, each avatar with its own stars and medals (web d1b8655); the medal collection moves to a 🏅 HUD button
+- Switching the avatar from the profile card or the island's name badge, each avatar with its own stars and medals (web d1b8655); the medal collection moves to a 🏅 HUD button; a 👥 button beside the name badge goes back to the profile list (web e512d4b)
 - The parent area behind the parent gate: per child each animal's stars, medal, step (changeable) and when it was last played
 - Challenge mode (web 7517f1d): stands open one by one with the stars of all avatars, closed stands on the island, the opening celebration, the HUD's next stand, locks in the medal collection and the switch in the parent area
 - The island in 3D with Filament (spec/island.md); Android only: pinch to zoom and drag to turn the camera, the language flag shows the active language
-- The island's models like the web (web e619cb5, 0f85b1f, 7d308bb): the owl, octopus, chameleon, rooster, frog and squirrel built in code in the Cube Pets style; the cat and fox avatars walk upright on the girl's body with code-built heads and tails; trees in front of the avatar or a looked-at stand turn see-through and the look-over flies in an arc over the trees
+- The island's models like the web (web e619cb5, 0f85b1f, 7d308bb): the owl, octopus, chameleon, rooster, frog and squirrel built in code in the Cube Pets style; the cat and fox avatars walk upright on the girl's body with code-built heads and tails; trees in front of the avatar or a looked-at stand turn see-through and the look-over flies in an arc over the trees; the octopus stands behind its counter instead of in a tub (web e512d4b)
 - The fox's maths mini-game (spec/fox.md)
 - Island music: the web's background music, synthesized in code, softer on the start screens, silent in mini-games and in the background, quieter while the voice speaks (spec/music.md)
 - Day and night on the island after the device's clock: sun, moon, ambient light, glowing lamps and stand lights, the music's night arrangement (spec/island.md)

@@ -95,6 +95,7 @@ fun IslandRoute(
     onStartMiniGame: (Animal) -> Unit,
     onOpenMedals: () -> Unit,
     onSwitchAvatar: () -> Unit,
+    onSwitchProfile: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: IslandViewModel = koinViewModel(),
 ) {
@@ -147,6 +148,7 @@ fun IslandRoute(
             onToggleLanguage = viewModel::toggleLanguage,
             onToggleMute = viewModel::toggleMute,
             onSwitchAvatar = onSwitchAvatar,
+            onSwitchProfile = onSwitchProfile,
             onSpeakNextStand = viewModel::speakNextStand,
             modifier = Modifier
                 .safeDrawingPadding()
@@ -172,6 +174,7 @@ internal fun Hud(
     onToggleLanguage: () -> Unit,
     onToggleMute: () -> Unit,
     onSwitchAvatar: () -> Unit,
+    onSwitchProfile: () -> Unit,
     onSpeakNextStand: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -179,7 +182,16 @@ internal fun Hud(
     val next = state.nextStand
     // Phones: the next stand goes below the profile card, so the name keeps its room.
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Dimens.SmallSpacing)) {
-        HudRow(state, onOpenMedals, onToggleLanguage, onToggleMute, onSwitchAvatar, if (compact) null else next, onSpeakNextStand)
+        HudRow(
+            state = state,
+            onOpenMedals = onOpenMedals,
+            onToggleLanguage = onToggleLanguage,
+            onToggleMute = onToggleMute,
+            onSwitchAvatar = onSwitchAvatar,
+            onSwitchProfile = onSwitchProfile,
+            next = if (compact) null else next,
+            onSpeakNextStand = onSpeakNextStand,
+        )
         if (compact && next != null) NextStandButton(next, onSpeakNextStand)
     }
 }
@@ -194,14 +206,17 @@ private fun HudRow(
     onToggleLanguage: () -> Unit,
     onToggleMute: () -> Unit,
     onSwitchAvatar: () -> Unit,
+    onSwitchProfile: () -> Unit,
     next: NextStand?,
     onSpeakNextStand: () -> Unit,
 ) {
     // The name badge gives way (the name shrinks, then is shortened) so the buttons always fit, also on small phones.
     // On compact widths the round buttons shrink to 48dp so the name stays readable. A tap on the badge opens the
-    // avatar chooser, which also leads to the profile list (web `hud-profile`).
+    // avatar chooser, which also leads to the profile list (web `hud-profile`); the 👥 button beside it goes straight
+    // back to the profile list (web `hud-switch-profile`).
     val compact = isCompactWidth()
     val buttonSize = if (compact) 48.dp else Dimens.MinTouchTarget
+    val gap = if (compact) 4.dp else Dimens.SmallSpacing
     val switchAvatar = stringResource(R.string.profiles_switchAvatar) + ": " + state.profile.name
     Row(
         Modifier.fillMaxWidth(),
@@ -235,13 +250,17 @@ private fun HudRow(
                     state.wornMedal?.let { Text("🏅${it.emoji}", fontSize = with(density) { (if (compact) 24.dp else 30.dp).toSp() }) }
                 }
             }
+            // Back to the list of children, e.g. when a brother or sister takes a turn (web `hud-switch-profile`): a small
+            // round button, 48dp like on the web on every screen, so the name keeps its room.
+            Box(Modifier.padding(start = gap)) {
+                HudButton(label = stringResource(R.string.hud_switchProfile), symbol = "👥", size = 48.dp, onClick = onSwitchProfile)
+            }
             next?.let {
                 Box(Modifier.padding(start = Dimens.SmallSpacing).widthIn(max = NEXT_STAND_MAX_WIDTH)) {
                     NextStandButton(it, onSpeakNextStand)
                 }
             }
         }
-        val gap = if (compact) 4.dp else Dimens.SmallSpacing
         Row(Modifier.padding(start = gap), horizontalArrangement = Arrangement.spacedBy(gap)) {
             // Android only: the flag shows the active language (the web shows the other one); a tap switches it.
             HudButton(

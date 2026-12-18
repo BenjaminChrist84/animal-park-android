@@ -119,6 +119,7 @@ fun AnimalParkNavDisplay(music: Music, modifier: Modifier = Modifier) {
                     onStartMiniGame = { animal -> backStack.add(MiniGame(animal.id)) },
                     onOpenMedals = { backStack.add(MedalCollection) },
                     onSwitchAvatar = { backStack.add(AvatarChooser(fromIsland = true)) },
+                    onSwitchProfile = { backStack.popTo(ProfileList) },
                 )
             }
             entry<MiniGame> { key ->

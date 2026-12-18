@@ -93,14 +93,20 @@ class GrownUpAnimalsTest {
     }
 
     @Test
-    fun `the octopus has eight tentacles that curl out over the rim of its tub`() {
+    fun `the octopus stands on the step behind its counter and waves its eight tentacles`() {
         val octopus = stand(Animal.OCTOPUS)
         assertEquals(8 * 3, GrownUpAnimals.nodes(octopus).count { it.name.startsWith("octopus-arm-") })
+        assertEquals(0.5, octopus.animalHeight)
+        val reaches = mutableSetOf<Double>()
         for (time in listOf(0.0, 0.4, 1.1, 2.5)) {
-            // Like on the web, the block tentacles hang out over the rim (radius 0.85 around z ANIMAL_Z - 0.05).
-            val reach = points(octopus, time).maxOf { hypot(it.x, it.z - (StandGeometry.ANIMAL_Z - 0.05)) }
-            assertTrue(reach > 0.85, "reach $reach at $time")
+            val points = points(octopus, time)
+            // Like the web since e512d4b: no tub any more, the octopus stands on the step (0.35) like the other animals,
+            // its tentacles neither sinking into it nor floating high above it.
+            val lowest = points.minOf { it.y }
+            assertTrue(lowest in IslandModel.STEP_HEIGHT..IslandModel.STEP_HEIGHT + 0.3, "lowest $lowest at $time")
+            reaches += points.maxOf { hypot(it.x, it.z - StandGeometry.ANIMAL_Z) }
         }
+        assertTrue(reaches.size > 1, "the tentacles do not wave")
     }
 
     @Test
