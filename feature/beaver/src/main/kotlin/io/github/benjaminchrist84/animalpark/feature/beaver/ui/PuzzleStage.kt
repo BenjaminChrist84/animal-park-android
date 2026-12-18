@@ -8,6 +8,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,12 +19,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -73,6 +74,12 @@ private val Gap = 14.dp
 /** Places smaller than this would be hard to hit with a finger (Android's touch target size). */
 private val MinCell = 48.dp
 
+/** Pieces in the tray narrower than this would be hard to tell apart and to hit. */
+private val MinPiece = 40.dp
+
+/** Room above and below the tray for a lifted piece and the focus ring, so neither is cut off by its scrolling. */
+private val TrayPadding = 10.dp
+
 /**
  * The frame and the tray of pieces (web `.bv-play`): side by side on wide screens, the tray under the frame on narrow
  * ones, as big as both fit in the room there is.
@@ -96,6 +103,8 @@ internal fun PuzzleStage(
                 rows = playing.rows,
                 count = playing.cols * playing.rows,
                 minCell = MinCell.value,
+                minPiece = MinPiece.value,
+                trayPadding = TrayPadding.value,
                 gap = Gap.value,
             )
         }
@@ -106,7 +115,7 @@ internal fun PuzzleStage(
         val pieceHeight = fit.pieceHeight.dp
         val board: @Composable () -> Unit = { Board(playing, picture, boardWidth, focus, onSelect) }
         val tray: @Composable (Dp, Modifier) -> Unit = { width, trayModifier ->
-            Tray(playing, picture, width, pieceWidth, pieceHeight, focus, onSelect, play.scrollTray, trayModifier)
+            Tray(playing, picture, width, pieceWidth, pieceHeight, play.trayGap.dp, focus, onSelect, trayModifier)
         }
         if (fit.side) {
             Row(horizontalArrangement = Arrangement.spacedBy(Gap), verticalAlignment = Alignment.Top) {
@@ -116,7 +125,7 @@ internal fun PuzzleStage(
         } else {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap)) {
                 board()
-                tray(available, Modifier.weight(1f, fill = false))
+                tray(available - frame, Modifier.weight(1f, fill = false))
             }
         }
     }
@@ -260,7 +269,10 @@ private fun Place(
     }
 }
 
-/** The pieces not placed yet (web `.bv-tray`), a little tilted as if tipped out of the box. */
+/**
+ * The pieces not placed yet (web `.bv-tray`), a little tilted as if tipped out of the box. A placed piece leaves a
+ * gap, so the others stay where the child last saw them. The tray scrolls when it holds more than fits.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Tray(
@@ -269,9 +281,9 @@ private fun Tray(
     width: Dp,
     pieceWidth: Dp,
     pieceHeight: Dp,
+    gap: Dp,
     focus: TargetFocus,
     onSelect: (BeaverTarget) -> Unit,
-    scroll: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val nudge = replay(playing.nudgeTick, 500)
@@ -279,16 +291,20 @@ private fun Tray(
     FlowRow(
         modifier
             .width(width)
-            .then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
-            // Room for a lifted piece and the focus ring, so neither is cut off at the edge.
-            .padding(vertical = if (scroll) 10.dp else 0.dp)
+            // A new picture starts with the tray scrolled to the top.
+            .verticalScroll(remember(playing.picture, playing.current) { ScrollState(0) })
+            .padding(vertical = TrayPadding)
             .graphicsLayer { translationY = keyframe(nudge, NudgeY) * density },
-        horizontalArrangement = Arrangement.spacedBy(Gap, Alignment.CenterHorizontally),
-        verticalArrangement = Arrangement.spacedBy(Gap),
+        horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(gap),
     ) {
-        for (id in playing.tray) {
+        for (id in playing.order) {
             key(playing.picture, id) {
-                TrayPiece(id, playing, picture, pieceWidth, pieceHeight, focus, onSelect)
+                if (id in playing.tray) {
+                    TrayPiece(id, playing, picture, pieceWidth, pieceHeight, focus, onSelect)
+                } else {
+                    Spacer(Modifier.size(pieceWidth, pieceHeight))
+                }
             }
         }
     }
