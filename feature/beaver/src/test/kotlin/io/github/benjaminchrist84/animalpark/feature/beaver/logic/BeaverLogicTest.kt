@@ -330,7 +330,37 @@ class BeaverLogicTest {
             }
         }
         // Where the web's layout keeps places big enough, nothing changes.
-        assertEquals(PlayLayout(fitLayout(1000f, 560f, 4, 3, 12), scrollTray = false), fitPlay(1000f, 560f, 4, 3, 12, minCell = 48f))
+        val wide = fitPlay(1000f, 560f, 4, 3, 12, minCell = 48f)
+        assertEquals(PlayLayout(fitLayout(1000f, 560f, 4, 3, 12), scrollTray = false, trayGap = 14f), wide)
+    }
+
+    @Test
+    fun `on an upright phone a big puzzle's frame takes the whole width and the tray shows every piece`() {
+        // Step 8 (6 x 4) on a 411 x 914 phone: the room the frame and the tray get there.
+        val play = fitPlay(355f, 567f, 6, 4, 24, minCell = 48f, minPiece = 40f, trayPadding = 10f)
+        val layout = play.layout
+        assertFalse(layout.side)
+        assertFalse(play.scrollTray)
+        assertEquals(355f, layout.boardWidth)
+        assertTrue(layout.pieceWidth >= 40f)
+        val perRow = ((355f + play.trayGap) / (layout.pieceWidth + play.trayGap)).toInt()
+        val rows = (24 + perRow - 1) / perRow
+        assertTrue(layout.boardWidth * PICTURE_ASPECT + 14f + rows * (layout.pieceHeight + play.trayGap) - play.trayGap <= 567f - 20f)
+    }
+
+    @Test
+    fun `where the tray cannot show every piece it scrolls and lets the next row peek out`() {
+        // Step 8 on a 360 x 720 phone.
+        val play = fitPlay(304f, 373f, 6, 4, 24, minCell = 48f, minPiece = 40f, trayPadding = 10f)
+        val layout = play.layout
+        assertFalse(layout.side)
+        assertTrue(play.scrollTray)
+        assertEquals(288f, layout.boardWidth)
+        assertTrue(layout.pieceWidth >= 40f)
+        val room = 373f - layout.boardWidth * PICTURE_ASPECT - 14f - 10f
+        val rowHeight = layout.pieceHeight + play.trayGap
+        val lastRow = (room + play.trayGap) % rowHeight
+        assertTrue(lastRow > play.trayGap + 0.2f * layout.pieceHeight, "the last row in view shows only in part")
     }
 
     private class MemoryStore : ProgressStore {

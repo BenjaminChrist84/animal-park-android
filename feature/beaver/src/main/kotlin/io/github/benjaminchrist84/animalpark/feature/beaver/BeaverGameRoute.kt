@@ -189,6 +189,8 @@ internal fun BeaverGameScreen(
                         maxLines = 1,
                         softWrap = false,
                     )
+                    // Upright phones: the box lid waits up here, so the prompt below gets the card's whole width.
+                    if (compact && playing.preview <= 0f) BoxLid(playing.picture, width = 76.dp, border = 3.dp)
                 }
                 QuitButton(onQuit = { onCommand(Command.Back) })
             }
@@ -258,10 +260,14 @@ private fun QuitButton(onQuit: () -> Unit) {
     }
 }
 
-/** The beaver, the prompt, the box lid (without a preview in the frame) and "hear again". */
+/**
+ * The beaver, the prompt, the box lid (without a preview in the frame; on upright phones it sits in the header instead)
+ * and "hear again".
+ */
 @Composable
 private fun Prompt(playing: BeaverUiState.Playing, compact: Boolean, onHearAgain: () -> Unit) {
     val compactHeight = isCompactHeight()
+    val upright = compact && !compactHeight
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp)) {
         Text(
             Animal.BEAVER.emoji,
@@ -279,11 +285,11 @@ private fun Prompt(playing: BeaverUiState.Playing, compact: Boolean, onHearAgain
         }.merge(TextStyle(fontWeight = FontWeight.Bold, color = PromptInk, textAlign = TextAlign.Center))
         // Every prompt the beaver may show lies invisibly underneath, so the row keeps one size when it changes.
         val lines = listOf(stringResource(R.string.beaver_intro), stringResource(R.string.beaver_next))
-        Box(Modifier.weight(1f, fill = false), contentAlignment = Alignment.Center) {
+        Box(Modifier.weight(1f, fill = upright), contentAlignment = Alignment.Center) {
             for (line in lines) Text(line, style = style, modifier = Modifier.alpha(0f).clearAndSetSemantics {})
             Text(playing.prompt, style = style)
         }
-        if (playing.preview <= 0f) {
+        if (playing.preview <= 0f && !upright) {
             BoxLid(
                 playing.picture,
                 width = when {
