@@ -328,13 +328,17 @@ class GlbBuilder {
     private val nodes = ArrayList<Node>()
     private var image: Pair<ByteArray, String>? = null
 
-    /** A matte material; [srgb] is a colour like 0xc0392b, converted to linear for glTF. */
-    fun material(name: String, srgb: Int, roughness: Double = 0.9): Int {
+    /**
+     * A matte material; [srgb] is a colour like 0xc0392b, converted to linear for glTF. An [emissive] one starts
+     * without glow, which the renderer sets later.
+     */
+    fun material(name: String, srgb: Int, roughness: Double = 0.9, emissive: Boolean = false): Int {
         val r = linear((srgb shr 16) and 0xff)
         val g = linear((srgb shr 8) and 0xff)
         val b = linear(srgb and 0xff)
+        val glow = if (emissive) ""","emissiveFactor":[0,0,0]""" else ""
         materials += """{"name":"$name","pbrMetallicRoughness":{"baseColorFactor":[${f(r)},${f(g)},${f(b)},1],""" +
-            """"metallicFactor":0,"roughnessFactor":${f(roughness)}}}"""
+            """"metallicFactor":0,"roughnessFactor":${f(roughness)}}$glow}"""
         return materials.lastIndex
     }
 
@@ -344,6 +348,17 @@ class GlbBuilder {
         image = bytes to mimeType
         materials += """{"name":"$name","pbrMetallicRoughness":{"baseColorTexture":{"index":0},""" +
             """"metallicFactor":0,"roughnessFactor":${f(roughness)}}}"""
+        return materials.lastIndex
+    }
+
+    /**
+     * A second material with the picture of [pictureMaterial], which also glows with it (its emissive texture); it
+     * starts without glow, which the renderer sets later.
+     */
+    fun litPictureMaterial(name: String, roughness: Double = 0.85): Int {
+        check(image != null) { "The picture comes first" }
+        materials += """{"name":"$name","pbrMetallicRoughness":{"baseColorTexture":{"index":0},""" +
+            """"metallicFactor":0,"roughnessFactor":${f(roughness)}},"emissiveTexture":{"index":0},"emissiveFactor":[0,0,0]}"""
         return materials.lastIndex
     }
 

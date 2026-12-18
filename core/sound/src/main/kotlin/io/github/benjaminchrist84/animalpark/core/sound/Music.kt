@@ -20,7 +20,8 @@ interface Music {
 
 /**
  * The app's [Music]. [isSpeaking] tells whether the read-aloud voice speaks (`Speech.isSpeaking`); [isNight] switches
- * to the night arrangement (the island has no night yet). Both are asked on the audio thread about 30 times a second.
+ * to the night arrangement (`:app` passes the island's `IslandDaylight.isNight`). Both are asked on the audio thread
+ * about 30 times a second.
  */
 fun createMusic(context: Context, sound: SoundEffects, isSpeaking: () -> Boolean, isNight: () -> Boolean = { false }): Music =
     AndroidMusic(context.applicationContext, sound, isSpeaking, isNight, CoroutineScope(SupervisorJob() + Dispatchers.Default))

@@ -10,6 +10,7 @@ import io.github.benjaminchrist84.animalpark.core.sound.createMusic
 import io.github.benjaminchrist84.animalpark.core.sound.soundModule
 import io.github.benjaminchrist84.animalpark.core.speech.Speech
 import io.github.benjaminchrist84.animalpark.core.speech.speechModule
+import io.github.benjaminchrist84.animalpark.core.world3d.IslandDaylight
 import io.github.benjaminchrist84.animalpark.feature.bear.bearModule
 import io.github.benjaminchrist84.animalpark.feature.beaver.beaverModule
 import io.github.benjaminchrist84.animalpark.feature.bee.beeModule
@@ -40,7 +41,8 @@ val coreAppModule = module {
     viewModelOf(::MainViewModel)
     single<Music> {
         val speech = get<Speech>()
-        createMusic(androidContext(), get(), isSpeaking = { speech.isSpeaking })
+        // The night arrangement plays while the island's lamps are on (web `world.isNight`).
+        createMusic(androidContext(), get(), isSpeaking = { speech.isSpeaking }, isNight = IslandDaylight::isNight)
     }
 }
 

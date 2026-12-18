@@ -11,7 +11,6 @@ import com.google.android.filament.Colors
 import com.google.android.filament.Engine
 import com.google.android.filament.EntityManager
 import com.google.android.filament.Filament
-import com.google.android.filament.IndirectLight
 import com.google.android.filament.LightManager
 import com.google.android.filament.PBRNeutralToneMapper
 import com.google.android.filament.Renderer
@@ -27,8 +26,10 @@ import com.google.android.filament.gltfio.UbershaderProvider
 import io.github.benjaminchrist84.animalpark.core.model.Animal
 import io.github.benjaminchrist84.animalpark.core.model.Avatar
 import io.github.benjaminchrist84.animalpark.core.world3d.GroundPoint
+import io.github.benjaminchrist84.animalpark.core.world3d.IslandDaylight
 import io.github.benjaminchrist84.animalpark.core.world3d.IslandLayout
 import io.github.benjaminchrist84.animalpark.core.world3d.StandPlacement
+import io.github.benjaminchrist84.animalpark.core.world3d.daylight.DayNight
 import io.github.benjaminchrist84.animalpark.core.world3d.math.CameraHeading
 import io.github.benjaminchrist84.animalpark.core.world3d.math.CameraRig
 import io.github.benjaminchrist84.animalpark.core.world3d.math.StandGeometry
@@ -103,6 +104,10 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
 
     private var warmedUp = false
 
+    /** Sun, moon, ambient light, lamps and glow by the time of day (web `daynight.js`). */
+    private val lights = IslandLights(engine, scene, renderer, view, sun)
+    private var dayNight = DayNight(IslandDaylight.clock)
+
     /** The [IslandRenderer] that draws the world at the moment; a new one takes over from an old one. */
     var owner: Any? = null
 
@@ -115,14 +120,12 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
         view.colorGrading = ColorGrading.Builder().toneMapper(PBRNeutralToneMapper()).build(engine)
         camera.setExposure(APERTURE, SHUTTER_SPEED, ISO)
 
-        renderer.clearOptions = Renderer.ClearOptions().apply {
-            clearColor = doubleArrayOf(SKY[0].toDouble(), SKY[1].toDouble(), SKY[2].toDouble(), 1.0)
-            clear = true
-        }
+        renderer.clearOptions = Renderer.ClearOptions().apply { clear = true }
 
+        // The sun by day, the moon by night; colour, direction and intensity follow the clock (IslandLights).
         LightManager.Builder(LightManager.Type.SUN)
             .color(1.0f, 0.96f, 0.88f)
-            .intensity(SUN_LUX)
+            .intensity(IslandLights.SUN_LUX.toFloat())
             .direction(-0.35f, -1.0f, -0.55f)
             .sunAngularRadius(1.5f)
             .castShadows(true)
@@ -130,13 +133,8 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
             .build(engine, sun)
         scene.addEntity(sun)
 
-        // Ambient light from two spherical-harmonics bands: bright blue sky above, warmer green below.
-        scene.indirectLight = IndirectLight.Builder()
-            .irradiance(2, ambientHarmonics())
-            .intensity(AMBIENT_LUX)
-            .build(engine)
-
         loadIsland()
+        updateDaylight(0.0, IslandLayout.AVATAR_START)
         Log.i(TAG, "World built in ${SystemClock.elapsedRealtime() - start} ms")
     }
 
@@ -177,6 +175,23 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
     }
 
     /**
+     * Moves the light of the time of day on by [dt] seconds and shows it; the stand light hangs at the stand the
+     * avatar at [avatar] is near.
+     */
+    fun updateDaylight(dt: Double, avatar: GroundPoint) {
+        // A debug build may have set another clock (IslandDaylight.useDebugClock).
+        if (dayNight.clock !== IslandDaylight.clock) dayNight = DayNight(IslandDaylight.clock)
+        dayNight.update(dt)
+        lights.apply(dayNight.state, avatar, dt)
+    }
+
+    /** Jumps to the light of the current time, for example after a mini-game. */
+    fun snapDaylight(avatar: GroundPoint) {
+        dayNight.snap()
+        lights.apply(dayNight.state, avatar, 0.0)
+    }
+
+    /**
      * Draws one frame into an off-screen swap chain, so the GPU compiles the shaders before the island is shown.
      * Does nothing once a renderer draws the world.
      */
@@ -190,10 +205,15 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
         camera.setProjection(pose.verticalFovDegrees, aspect, 0.5, 400.0, Camera.Fov.VERTICAL)
         camera.lookAt(pose.eye.x, pose.eye.y, pose.eye.z, pose.target.x, pose.target.y, pose.target.z, 0.0, 1.0, 0.0)
         view.viewport = Viewport(0, 0, WARM_UP_WIDTH, WARM_UP_HEIGHT)
-        if (renderer.beginFrame(chain, System.nanoTime())) {
-            renderer.render(view)
-            renderer.endFrame()
+        // Once with the evening lamps in view and once without, so the shaders of both cases are compiled.
+        for (lamps in listOf(true, false)) {
+            lights.setLampsInScene(lamps)
+            if (renderer.beginFrame(chain, System.nanoTime())) {
+                renderer.render(view)
+                renderer.endFrame()
+            }
         }
+        lights.setLampsInScene(true)
         // Queued after the frame: the swap chain goes once the frame is done.
         engine.destroySwapChain(chain)
         Log.i(TAG, "Warm-up frame queued in ${SystemClock.elapsedRealtime() - start} ms")
@@ -208,6 +228,7 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
         } else {
             finishLoading(island, resourceLoader("generated"))
             findMovingNodes(island)
+            lights.findGlowing(island.instance.materialInstances)
         }
 
         for (stand in IslandLayout.stands) {
@@ -602,15 +623,10 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
         private const val IDLE = "idle"
         private const val WALK = "walk"
 
-        // Sunny-day exposure (EV100 ≈ 15) with a matching sun and sky.
+        // Sunny-day exposure (EV100 ≈ 15), kept at night: the night is darker, but stays readable for children.
         private const val APERTURE = 16f
         private const val SHUTTER_SPEED = 1f / 125f
         private const val ISO = 100f
-        private const val SUN_LUX = 100_000f
-        private const val AMBIENT_LUX = 35_000f
-
-        /** Clear colour (linear) behind the sea's horizon. */
-        private val SKY = floatArrayOf(0.28f, 0.65f, 1.0f)
 
         /** Kenney Nature Kit colours replaced for a sunny island (sRGB). */
         private val NATURE_COLORS = mapOf(
@@ -637,18 +653,6 @@ internal class IslandWorld private constructor(private val files: ModelFiles) {
                 current = it
                 files = null
             }
-        }
-
-        /** Two SH bands in Filament's pre-scaled form: constant term and the y (up/down) term. */
-        private fun ambientHarmonics(): FloatArray {
-            val sky = floatArrayOf(0.62f, 0.78f, 1.0f)
-            val ground = floatArrayOf(0.55f, 0.6f, 0.42f)
-            val sh = FloatArray(4 * 3)
-            for (i in 0..2) {
-                sh[i] = (sky[i] + ground[i]) / 2f
-                sh[3 + i] = (sky[i] - ground[i]) / 2f
-            }
-            return sh
         }
     }
 }
