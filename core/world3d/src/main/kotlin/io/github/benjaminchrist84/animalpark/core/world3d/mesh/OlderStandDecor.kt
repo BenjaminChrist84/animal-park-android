@@ -31,7 +31,7 @@ import kotlin.math.sin
  * Differences from the web besides those of [StandDecor]:
  * - The grown-up animals of these stands still stand on the ground on Android, so the chameleon's branch, the
  *   rooster's straw bale and the rabbit's carrot crate that lift them on the web are left out.
- * - The rooster's clock does not glow in the evening (no night yet) and the hourglass has no glass, only its sand.
+ * - The hourglass has no glass, only its sand.
  * - The weather-vane rooster is a few flat pieces, a lily pad's notch is cut as a wedge, round counter pictures are
  *   discs, Connect Four discs go through the board.
  * - The elephant's two left memory cards lie 5 cm further in than on the web, clear of the Android stand's front post.
@@ -456,7 +456,8 @@ internal object OlderStandDecor {
     private fun Parts.rooster(movers: MutableList<Mover>, now: () -> LocalTime) {
         // A big round clock on the roof instead of a sign. Its hands show the real time.
         cylinder(WOOD_DARK, CLOCK_RADIUS, CLOCK_RADIUS, 0.1, 28, CLOCK, rotation = v(PI / 2, 0.0, 0.0), bottomCap = true)
-        pictureDisc(DecorAtlas.clockFace, 0.62, CLOCK + v(0.0, 0.0, 0.055))
+        // Lit from inside in the evening, like a station clock.
+        pictureDisc(DecorAtlas.clockFace, 0.62, CLOCK + v(0.0, 0.0, 0.055), lit = true)
         val pivot = CLOCK + v(0.0, 0.0, 0.06)
         cylinder(0xe2362b, 0.045, 0.045, 0.06, 10, pivot + v(0.0, 0.0, 0.04), rotation = v(PI / 2, 0.0, 0.0))
         fun hand(parts: Parts, angle: (LocalTime) -> Double) = Mover(parts) { Affine.compose(pivot, v(0.0, 0.0, -angle(now()))) }

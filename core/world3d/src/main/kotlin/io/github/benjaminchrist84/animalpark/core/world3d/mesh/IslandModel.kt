@@ -120,6 +120,7 @@ object IslandModel {
         val glb = GlbBuilder()
         val m = Materials(glb)
         val pictures = atlas?.let { glb.pictureMaterial("decorAtlas", it, "image/jpeg") } ?: m[SIGN]
+        val litPictures = atlas?.let { glb.litPictureMaterial(Glow.LIT_PICTURES) } ?: m[SIGN]
         val motions = mutableListOf<Motion>()
         val stands = IslandLayout.stands
         val furniture = placeFurniture(stands)
@@ -139,12 +140,12 @@ object IslandModel {
         glb.node("fountain", glb.mesh("fountain", fountain(m)))
 
         for (stand in stands) {
-            val roof = m[roofColors.getValue(stand.animal)]
+            val roof = m[Glow.awning(roofColors.getValue(stand.animal))]
             val stripe = m[stripeColors[stand.animal] ?: roofColors.getValue(stand.animal)]
             val parts = stall(m, roof, stripe).toMutableList()
             val animal = stand.animal
             val decor = StandDecor.build(animal)
-            if (decor != null) parts += decor.parts.build(m::get, pictures)
+            if (decor != null) parts += decor.parts.build(m::get, pictures, litPictures)
             if (animal == Animal.SQUIRREL || animal in cubePetAnimals) parts += step(m)
             val standNode = glb.node(
                 "stand-${animal.id}",
@@ -171,7 +172,8 @@ object IslandModel {
             val indices = HashMap<String, Int>()
             for (node in moving) {
                 val parent = node.parent?.let(indices::getValue) ?: standNode
-                indices[node.name] = glb.node(node.name, glb.mesh(node.name, node.parts.build(m::get, pictures)), node.rest, parent)
+                indices[node.name] =
+                    glb.node(node.name, glb.mesh(node.name, node.parts.build(m::get, pictures, litPictures)), node.rest, parent)
             }
         }
 
@@ -558,7 +560,7 @@ object IslandModel {
             sphere(Vec3(0.0, 1.98 * s, 0.0), 0.05 * s, 6, 4)
         }.build()
         val glass = MeshBuilder().apply { cylinder(0.12 * s, 1.47 * s, 1.77 * s, 6, topRadius = 0.14 * s) }.build()
-        return listOf(wood to m[DARK_WOOD], metal to m[METAL], glass to m[LAMP_GLASS])
+        return listOf(wood to m[DARK_WOOD], metal to m[METAL], glass to m[Glow.lamp(LAMP_GLASS)])
     }
 
     /** The wooden jetty in its own frame: planks along −z, posts into the water. */
@@ -581,8 +583,15 @@ object IslandModel {
     private class Materials(private val glb: GlbBuilder) {
         private val byColor = HashMap<Int, Int>()
 
+        /** [srgb] may be marked by [Glow]: then it gets a material of its own that can glow. */
         operator fun get(srgb: Int): Int = byColor.getOrPut(srgb) {
-            glb.material(String.format(Locale.ROOT, "c%06x", srgb), srgb, roughness = if (srgb == WATER || srgb == SEA) 0.35 else 0.9)
+            val color = Glow.colorOf(srgb)
+            val roughness = when {
+                srgb and Glow.LAMP != 0 -> 0.4
+                color == WATER || color == SEA -> 0.35
+                else -> 0.9
+            }
+            glb.material(Glow.materialName(srgb), color, roughness = roughness, emissive = color != srgb)
         }
     }
 }

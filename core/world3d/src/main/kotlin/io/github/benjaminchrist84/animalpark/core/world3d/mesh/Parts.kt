@@ -13,6 +13,9 @@ import io.github.benjaminchrist84.animalpark.core.world3d.math.Vec3
 class Parts {
     private val builders = LinkedHashMap<Int, MeshBuilder>()
     private val pictureBuilder = MeshBuilder()
+
+    /** Pictures that glow in the evening (the rooster's big clock). */
+    private val litPictureBuilder = MeshBuilder()
     private var frame: Affine = Affine.IDENTITY
 
     /** Adds shapes under the extra transform of a three.js group placed at [position], turned and scaled. */
@@ -114,12 +117,23 @@ class Parts {
         pictureBuilder.transform = null
     }
 
-    /** A round picture of [radius] facing +z, showing the square atlas [region] (three.js `CircleGeometry`). */
-    fun pictureDisc(region: DecorAtlas.Region, radius: Double, at: Vec3, rotation: Vec3 = Affine.ZERO, segments: Int = 32) {
-        pictureBuilder.transform = frame * Affine.compose(at, rotation)
+    /**
+     * A round picture of [radius] facing +z, showing the square atlas [region] (three.js `CircleGeometry`); a [lit]
+     * one glows in the evening.
+     */
+    fun pictureDisc(
+        region: DecorAtlas.Region,
+        radius: Double,
+        at: Vec3,
+        rotation: Vec3 = Affine.ZERO,
+        segments: Int = 32,
+        lit: Boolean = false,
+    ) {
+        val builder = if (lit) litPictureBuilder else pictureBuilder
+        builder.transform = frame * Affine.compose(at, rotation)
         val (u0, v0, u1, v1) = region.uv()
-        pictureBuilder.pictureDisc(radius, segments, u0, v0, u1, v1)
-        pictureBuilder.transform = null
+        builder.pictureDisc(radius, segments, u0, v0, u1, v1)
+        builder.transform = null
     }
 
     /** A pennant or other thin triangle, visible from both sides. */
@@ -130,9 +144,13 @@ class Parts {
         builder.transform = null
     }
 
-    /** The collected triangles, one part per colour ([material] maps a colour to a material index). */
-    fun build(material: (Int) -> Int, pictureMaterial: Int): List<Pair<MeshData, Int>> =
-        builders.map { (color, builder) -> builder.build() to material(color) } + (pictureBuilder.build() to pictureMaterial)
+    /**
+     * The collected triangles, one part per colour ([material] maps a colour, maybe marked by [Glow], to a material
+     * index); the pictures with [pictureMaterial], the lit ones with [litPictureMaterial].
+     */
+    fun build(material: (Int) -> Int, pictureMaterial: Int, litPictureMaterial: Int = pictureMaterial): List<Pair<MeshData, Int>> =
+        builders.map { (color, builder) -> builder.build() to material(color) } +
+            (pictureBuilder.build() to pictureMaterial) + (litPictureBuilder.build() to litPictureMaterial)
 
     companion object {
         const val WHITE = 0xffffff

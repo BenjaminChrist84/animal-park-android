@@ -20,6 +20,7 @@ class IslandDecorationTest {
 
     private companion object {
         const val PICTURES = -1
+        const val LIT_PICTURES = -2
     }
 
     @Test
@@ -52,13 +53,15 @@ class IslandDecorationTest {
 
     /** The world positions of all still parts of [animal]'s decoration in stand space, and its picture texture coordinates. */
     private fun decorGeometry(animal: Animal): Pair<List<Vec3>, FloatArray> {
-        val built = StandDecor.build(animal)!!.parts.build({ it }, PICTURES)
+        val built = StandDecor.build(animal)!!.parts.build({ it }, PICTURES, LIT_PICTURES)
         val points = built.flatMap { (mesh, _) ->
             List(mesh.vertexCount) { i ->
                 Vec3(mesh.positions[i * 3].toDouble(), mesh.positions[i * 3 + 1].toDouble(), mesh.positions[i * 3 + 2].toDouble())
             }
         }
-        return points to built.last().first.uvs!!
+        // The pictures, plain and lit (the rooster's big clock).
+        val uvs = built.filter { it.second == PICTURES || it.second == LIT_PICTURES }.mapNotNull { it.first.uvs }
+        return points to uvs.fold(FloatArray(0)) { all, more -> all + more }
     }
 
     @Test

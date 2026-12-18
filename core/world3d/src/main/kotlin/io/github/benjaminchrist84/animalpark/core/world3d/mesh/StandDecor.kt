@@ -22,7 +22,7 @@ import kotlin.math.sin
  * - The Android stand has a pyramid roof instead of the striped awning, so the sign (and the rooster's clock) sits on
  *   the roof's front edge without posts, the fairy lights hang under it and the bunting starts at the sign's top
  *   corners.
- * - Bunting and fairy lights hang still (no swaying, no glowing at night: the island has no night yet).
+ * - Bunting and fairy lights hang still (no swaying); the lanterns and fairy lights glow at night without halos.
  * - Puzzle pieces are boxes with round tabs (no holes), extruded outlines are simpler, rounded boxes are boxes.
  * - The moving parts (falling leaves, hovering puzzle piece, jumping fish, bouncing ball, flying bees, floating
  *   notes, waving flags, the clock hands and the weather vane) move like on the web.
@@ -92,7 +92,7 @@ object StandDecor {
         val z = 0.75
         rod(0x3d3d46, 0.012, 0.16, v(x, y + 0.08, z))
         box(METAL, 0.2, 0.04, 0.2, v(x, y - 0.02, z))
-        box(0xfff1c8, 0.15, 0.2, 0.15, v(x, y - 0.14, z))
+        box(Glow.lamp(0xfff1c8), 0.15, 0.2, 0.15, v(x, y - 0.14, z))
         box(METAL, 0.18, 0.03, 0.18, v(x, y - 0.255, z))
     }
 
@@ -107,7 +107,7 @@ object StandDecor {
         for (i in 0 until 40) wire(0x2e4a2e, at(i / 40.0), at((i + 1) / 40.0), 0.016)
         for (i in 0 until 17) {
             val t = (i + 0.5) / 17
-            sphere(colors[i % colors.size], 0.04, at(t) + v(0.0, -0.05, 0.0), scale = v(1.0, 1.35, 1.0), segments = 6, rings = 4)
+            sphere(Glow.bulb(colors[i % colors.size]), 0.04, at(t) + v(0.0, -0.05, 0.0), scale = v(1.0, 1.35, 1.0), segments = 6, rings = 4)
         }
     }
 

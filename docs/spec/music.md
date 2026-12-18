@@ -7,7 +7,7 @@ The island's background music, ported from the web's `src/music/` (`music.js`, `
 - An original, relaxed piece in D major, form A A' B A'' with 8 bars each (32 bars, about 77 s at 100 bpm, swing 0.4). Every second pass changes the lead (marimba / kalimba), the strumming, the congas, adds a vibraphone colour in the A parts and, in B, a kalimba harmony and a clave. Same notes, chords, rhythm and instruments as the web.
 - Plays on the island and the medal collection at full background level, on the start screens (profile list, new profile, parent area) at 0.6, while the read-aloud voice speaks at 0.35 (`Speech.isSpeaking`). Silent in a mini-game (including its result screen), in the background, and while muted. It shares the mute switch of the sound effects (`SoundEffects.muted`, the island HUD's speaker button).
 - Fades like the web (`MusicLevel.fadeConstant`): in slowly (0.8 s time constant), duck quickly (0.12 s), out gently (0.35 s), mute almost at once (0.05 s). After fading out it stops and later continues at the next 4-bar phrase.
-- A night arrangement exists (80 bpm, vibraphone lead, pad instead of strums, softer drums), behind an `isNight` hook that is always false until the island has day and night.
+- At night it plays the night arrangement (80 bpm, vibraphone lead, pad instead of strums, softer drums): while the island's lamps are on, around sunset to sunrise by the device's clock (`IslandDaylight.isNight`, wired in `:app`; see island.md, Day and night).
 
 ## Code
 

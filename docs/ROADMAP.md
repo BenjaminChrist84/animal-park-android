@@ -13,6 +13,7 @@ Settled terms are in [GLOSSARY.md](../GLOSSARY.md), settled decisions in [adr/](
 - The island in 3D with Filament (spec/island.md); Android only: pinch to zoom and drag to turn the camera, the language flag shows the active language
 - The fox's maths mini-game (spec/fox.md)
 - Island music: the web's background music, synthesized in code, softer on the start screens, silent in mini-games and in the background, quieter while the voice speaks (spec/music.md)
+- Day and night on the island after the device's clock: sun, moon, ambient light, glowing lamps and stand lights, the music's night arrangement (spec/island.md)
 
 ## Later
 
@@ -22,7 +23,6 @@ Settled terms are in [GLOSSARY.md](../GLOSSARY.md), settled decisions in [adr/](
 - Catch up with later web changes:
   - The web's code-built owl, octopus, chameleon, rooster and frog (`models.js`) instead of the simple block and sphere figures, and the grown-up animals of the older stands lifted like on the web (`animalHeight`), with the chameleon's branch, the rooster's straw bale and the rabbit's carrot crate under them (left out of the stand decoration until then; all stands are decorated, see spec/island.md).
 - Milestone 1b: the grown island (outer round path, elephant, frog and parrot stands, web path finding and obstacles); see spec/island.md.
-- Day and night on the island (the music's night arrangement is ported and waits for it, spec/music.md), more decoration (benches, signposts, lamps, arch, jetty).
 - More input: keyboard, gamepad, later speech and gestures (ADR 0001).
 - Google Play release: store listing (title, descriptions, screenshots) in German and Swedish, data-safety form, Families policy / Designed for Families compliance.
 - Accounts and sync across devices: deliberately postponed.

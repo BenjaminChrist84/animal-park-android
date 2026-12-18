@@ -99,6 +99,8 @@ internal class IslandRenderer(private val world: IslandWorld, private val sceneS
         if (destroyed || run == running) return
         running = run
         if (run) {
+            // After a mini-game or a while in the background, the time of day may have moved on (web `setPaused`).
+            world.snapDaylight(walker.position)
             lastFrameNanos = 0L
             choreographer.postFrameCallback(this)
         } else {
@@ -251,6 +253,7 @@ internal class IslandRenderer(private val world: IslandWorld, private val sceneS
             camera.lookAt(pose.eye.x, pose.eye.y, pose.eye.z, pose.target.x, pose.target.y, pose.target.z, 0.0, 1.0, 0.0)
         }
         world.animate(time, walker.isWalking)
+        world.updateDaylight(dt, walker.position)
     }
 
     private fun cameraGoal(avatar: GroundPoint, distance: Double) = avatar * CameraZoom.followFraction(distance)
