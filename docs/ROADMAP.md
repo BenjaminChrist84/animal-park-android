@@ -10,7 +10,7 @@ Settled terms are in [GLOSSARY.md](../GLOSSARY.md), settled decisions in [adr/](
 - Stars, difficulty steps, medals and the medal collection (ADR 0002)
 - The parent area behind the parent gate: per child each animal's stars, medal, step (changeable) and when it was last played
 - Challenge mode (web 7517f1d): stands open one by one with the stars of all avatars, closed stands on the island, the opening celebration, the HUD's next stand, locks in the medal collection and the switch in the parent area
-- The island in 3D with Filament (spec/island.md)
+- The island in 3D with Filament (spec/island.md); Android only: pinch to zoom and drag to turn the camera, the language flag shows the active language
 - The fox's maths mini-game (spec/fox.md)
 
 ## Later

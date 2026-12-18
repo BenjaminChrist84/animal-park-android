@@ -64,4 +64,34 @@ class CameraHeadingTest {
         val up = CameraHeading.screenToGround(0.0, -1.0, PI / 2)
         assertTrue(near(up.x, 1.0) && near(up.z, 0.0))
     }
+
+    // --- Android only: the child turns the camera by hand ---------------------------------------------------------
+
+    @Test
+    fun `dragging across the whole view turns half around, the near side moving with the finger`() {
+        assertTrue(near(CameraHeading.dragged(PI, 1080.0, 1080.0), 0.0))
+        assertTrue(near(CameraHeading.dragged(PI, -540.0, 1080.0), PI * 1.5))
+        assertTrue(near(CameraHeading.dragged(1.0, 50.0, 0.0), 1.0))
+        // Dragging right moves a point just in front of the camera's focus to the right on the screen.
+        val heading = CameraHeading.dragged(PI, 20.0, 1080.0)
+        val pose = CameraRig().pose(GroundPoint(0.0, 0.0), heading, 0.5)
+        val forward = (pose.target - pose.eye).normalized()
+        val right = (forward cross Vec3.UP).normalized()
+        assertTrue((Vec3(0.0, 0.0, 2.0) dot right) > 0.0)
+    }
+
+    @Test
+    fun `a heading turned by hand stays while the avatar stands`() {
+        val away = GroundPoint(0.0, 14.0)
+        assertEquals(2.0, CameraHeading.next(2.0, away, 1.0, manual = true, walking = false))
+        assertEquals(CameraHeading.next(2.0, away, 1.0), CameraHeading.next(2.0, away, 1.0, manual = false, walking = false))
+    }
+
+    @Test
+    fun `walking hands the heading back to the automatic one, which turns smoothly`() {
+        val away = GroundPoint(0.0, 14.0)
+        val walking = CameraHeading.next(2.0, away, 1.0 / 60, manual = true, walking = true)
+        assertEquals(CameraHeading.next(2.0, away, 1.0 / 60), walking)
+        assertTrue(abs(walking - 2.0) <= CameraHeading.MAX_TURN_SPEED / 60 + 1e-12)
+    }
 }

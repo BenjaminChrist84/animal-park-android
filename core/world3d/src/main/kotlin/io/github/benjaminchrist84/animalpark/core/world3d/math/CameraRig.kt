@@ -54,8 +54,9 @@ class CameraRig(private val distance: Double = DISTANCE, private val pitchDegree
      * @param heading The camera's heading (see [CameraHeading]).
      * @param aspect Width / height of the viewport.
      * @param coveredTop The fraction (0..1) of the viewport's height that the HUD covers at the top.
+     * @param distance How far the camera is from the focus; the child zooms it (see [CameraZoom]).
      */
-    fun pose(focus: GroundPoint, heading: Double, aspect: Double, coveredTop: Double = 0.0): CameraPose {
+    fun pose(focus: GroundPoint, heading: Double, aspect: Double, coveredTop: Double = 0.0, distance: Double = this.distance): CameraPose {
         val pitch = pitchDegrees * PI / 180.0
         val target = Vec3(focus.x, 0.0, focus.z)
         val back = cos(pitch) * distance
@@ -84,8 +85,49 @@ class CameraRig(private val distance: Double = DISTANCE, private val pitchDegree
         /** How quickly the camera catches up with the avatar (1/s). */
         const val FOLLOW_SHARPNESS = 2.5
 
-        /** The camera looks at this fraction of the avatar's distance from the plaza ("follows loosely"). */
+        /**
+         * The camera looks at this fraction of the avatar's distance from the plaza ("follows loosely"), at the
+         * camera's farthest distance; nearer, it follows more closely (see [CameraZoom.followFraction]).
+         */
         const val FOLLOW_FRACTION = 0.75
+    }
+}
+
+/**
+ * Android only, not on the web: the child zooms the island with two fingers, between [NEAR] and [FAR] units from
+ * the focus. The zoom is kept while the app runs (also across walks and mini-games), not per profile; a new island
+ * (after switching the profile or restarting the app) starts at [startDistance].
+ */
+object CameraZoom {
+    const val NEAR = 15.0
+    const val FAR = CameraRig.DISTANCE
+
+    /** Phones in portrait start nearer: the island would be small across their narrow screen. */
+    const val PHONE_PORTRAIT_START = 24.0
+
+    /** Below this smallest width (dp) a device counts as a phone, like Material's compact/medium breakpoint. */
+    const val PHONE_MAX_WIDTH_DP = 600
+
+    /**
+     * The distance a new island starts at, for a window of [widthDp] × [heightDp]: [PHONE_PORTRAIT_START] on a phone
+     * in portrait (taller than wide and narrower than [PHONE_MAX_WIDTH_DP]), else [FAR] (tablets and landscape).
+     */
+    fun startDistance(widthDp: Int, heightDp: Int): Double =
+        if (heightDp > widthDp && widthDp < PHONE_MAX_WIDTH_DP) PHONE_PORTRAIT_START else FAR
+
+    /** The distance after the fingers spread by [scale] (> 1 apart, < 1 together), kept within [NEAR]..[FAR]. */
+    fun zoomed(distance: Double, scale: Double): Double {
+        if (scale <= 0.0 || scale.isNaN()) return distance.coerceIn(NEAR, FAR)
+        return (distance / scale).coerceIn(NEAR, FAR)
+    }
+
+    /**
+     * How closely the camera follows the avatar at [distance]: loosely ([CameraRig.FOLLOW_FRACTION]) from afar, fully
+     * at [NEAR], so the avatar stays in the picture when the child zooms in at an outer stand.
+     */
+    fun followFraction(distance: Double): Double {
+        val t = ((distance - NEAR) / (FAR - NEAR)).coerceIn(0.0, 1.0)
+        return 1.0 + (CameraRig.FOLLOW_FRACTION - 1.0) * t
     }
 }
 
@@ -117,6 +159,25 @@ object CameraHeading {
 
     /** How strongly the camera follows the target heading at [position] (0..1). */
     fun followWeight(position: GroundPoint): Double = smoothstep(FOLLOW_START, FOLLOW_FULL, hypot(position.x, position.z))
+
+    /**
+     * Android only: how far one finger dragged across the whole width of the view turns the camera (radians). Dragging
+     * to the right turns the island with the finger: the part near the viewer moves right.
+     */
+    const val DRAG_TURN = PI
+
+    /** The heading after the child dragged [dxPx] pixels to the right on a view [widthPx] wide. */
+    fun dragged(current: Double, dxPx: Double, widthPx: Double): Double {
+        if (widthPx <= 0.0) return current
+        return current - dxPx / widthPx * DRAG_TURN
+    }
+
+    /**
+     * Like [next], but a heading the child turned by hand ([manual]) stays while the avatar stands; walking hands
+     * the camera back to the automatic heading.
+     */
+    fun next(current: Double, position: GroundPoint, dt: Double, manual: Boolean, walking: Boolean): Double =
+        if (manual && !walking) current else next(current, position, dt)
 
     /** The camera's next heading after [dt] seconds, with the avatar at [position]. */
     fun next(current: Double, position: GroundPoint, dt: Double): Double {

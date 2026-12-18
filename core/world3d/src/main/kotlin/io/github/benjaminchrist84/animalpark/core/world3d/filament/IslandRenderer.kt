@@ -19,6 +19,7 @@ import io.github.benjaminchrist84.animalpark.core.world3d.WalkTarget
 import io.github.benjaminchrist84.animalpark.core.world3d.math.CameraHeading
 import io.github.benjaminchrist84.animalpark.core.world3d.math.CameraPose
 import io.github.benjaminchrist84.animalpark.core.world3d.math.CameraRig
+import io.github.benjaminchrist84.animalpark.core.world3d.math.CameraZoom
 import io.github.benjaminchrist84.animalpark.core.world3d.math.IslandPicker
 import io.github.benjaminchrist84.animalpark.core.world3d.math.KEY_STEP_DISTANCE
 import io.github.benjaminchrist84.animalpark.core.world3d.math.Pick
@@ -57,6 +58,9 @@ internal class IslandRenderer(private val world: IslandWorld, private val sceneS
     /** Whether the system asks for less motion: then the camera does not look over to a stand that opens. */
     var reducedMotion: Boolean = false
 
+    /** The camera distance while the child has not zoomed (see [CameraZoom.startDistance]). */
+    var startDistance: Double = CameraZoom.FAR
+
     private val engine = world.engine
     private val uiHelper = UiHelper(UiHelper.ContextErrorPolicy.DONT_CHECK)
     private var swapChain: SwapChain? = null
@@ -64,7 +68,7 @@ internal class IslandRenderer(private val world: IslandWorld, private val sceneS
     private val walker = Walker(sceneState.avatarPose.position, sceneState.avatarPose.heading)
     private var currentOrder: WalkOrder? = null
     private val rig = CameraRig()
-    private var focus = cameraGoal(walker.position)
+    private var focus = cameraGoal(walker.position, cameraDistance)
     private var heading = sceneState.cameraHeading
     private var cameraPose: CameraPose? = null
     private var lookOver: LookOver? = null
@@ -108,10 +112,29 @@ internal class IslandRenderer(private val world: IslandWorld, private val sceneS
         world.placeAvatar(walker.position, walker.heading)
     }
 
+    /** The camera distance shown: the child's zoom, else the start distance. */
+    private val cameraDistance: Double get() = sceneState.cameraDistance ?: startDistance
+
+    /** The child dragged one finger [dxPx] pixels to the right: the camera turns, and stays turned while the avatar stands. */
+    fun turnBy(dxPx: Float) {
+        if (destroyed || width == 0) return
+        heading = CameraHeading.dragged(heading, dxPx.toDouble(), width.toDouble())
+        sceneState.cameraHeading = heading
+        sceneState.manualHeading = true
+    }
+
+    /** The child spread two fingers by [scale] (< 1 when pinching them together). */
+    fun zoomBy(scale: Float) {
+        if (destroyed) return
+        sceneState.cameraDistance = CameraZoom.zoomed(cameraDistance, scale.toDouble())
+    }
+
     /** Starts walking for a new [order]; an order already being walked is ignored. */
     fun walk(order: WalkOrder) {
         if (order.id == currentOrder?.id) return
         currentOrder = order
+        // Walking hands the camera's heading back to the automatic one.
+        sceneState.manualHeading = false
         val from = walker.position
         val route = when (val target = order.target) {
             is WalkTarget.Stand -> IslandPlan.routeToStand(from, target.animal)
@@ -208,13 +231,14 @@ internal class IslandRenderer(private val world: IslandWorld, private val sceneS
         sceneState.avatarPose = AvatarPose(walker.position, walker.heading)
         world.placeAvatar(walker.position, walker.heading)
 
-        heading = CameraHeading.next(heading, walker.position, dt)
+        heading = CameraHeading.next(heading, walker.position, dt, sceneState.manualHeading, walker.isWalking)
         sceneState.cameraHeading = heading
-        focus = follow(focus, cameraGoal(walker.position), dt, CameraRig.FOLLOW_SHARPNESS)
+        val distance = cameraDistance
+        focus = follow(focus, cameraGoal(walker.position, distance), dt, CameraRig.FOLLOW_SHARPNESS)
         val blend = lookOver(dt)
         if (width > 0 && height > 0) {
             val aspect = width.toDouble() / height
-            val follow = rig.pose(focus, heading, aspect, coveredTopPx / height.toDouble())
+            val follow = rig.pose(focus, heading, aspect, coveredTopPx / height.toDouble(), distance)
             val pose = lookOver?.takeIf { blend > 0 }?.let { tour ->
                 val stand = IslandLayout.stands.first { it.animal == tour.stand }
                 val eye = StandLookOver.eye(stand.position, stand.visitPoint - stand.position, aspect)
@@ -229,7 +253,7 @@ internal class IslandRenderer(private val world: IslandWorld, private val sceneS
         world.animate(time, walker.isWalking)
     }
 
-    private fun cameraGoal(avatar: GroundPoint) = avatar * CameraRig.FOLLOW_FRACTION
+    private fun cameraGoal(avatar: GroundPoint, distance: Double) = avatar * CameraZoom.followFraction(distance)
 
     // --- Look-over to a stand that just opened (web `world.js`) ---------------------------------------------------
 
