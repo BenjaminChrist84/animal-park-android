@@ -59,10 +59,10 @@ object Squirrel {
     }
 
     /**
-     * The squirrel's nodes, the root placed by [rootAt] (the stand's frame to the squirrel's feet, without the
-     * squirrel's own scale, which is added here).
+     * The squirrel's nodes under [parent], the root placed by [rootAt] (the stand's frame to the squirrel's feet,
+     * without the squirrel's own scale, which is added here).
      */
-    fun nodes(rootAt: Affine): List<MovingNode> {
+    fun nodes(rootAt: Affine, parent: String? = null): List<MovingNode> {
         val root = Parts().apply {
             // The seat: a tree stump with its cut face and rings on top. Its foot reaches a bit below 0.
             cylinder(WOOD, 0.3, 0.36, 0.42, 10, v(0.0, 0.08, 0.0))
@@ -136,7 +136,7 @@ object Squirrel {
         }
         val pose = SquirrelMotion.rest()
         return listOf(
-            MovingNode(ROOT, null, rootAt * Affine.scale(SCALE, SCALE, SCALE), root),
+            MovingNode(ROOT, parent, rootAt * Affine.scale(SCALE, SCALE, SCALE), root),
             MovingNode(BODY, ROOT, pose.getValue(BODY), body),
             MovingNode(ARMS, BODY, pose.getValue(ARMS), arms),
             MovingNode(HEAD, BODY, pose.getValue(HEAD), head),

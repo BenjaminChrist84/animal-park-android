@@ -84,8 +84,11 @@ class ClosedStandTest {
             for (node in ClosedStand.nodes(stand)) assertTrue(json.contains("\"name\":\"${node.name}\""), node.name)
         }
         for (node in Fireworks.nodes()) assertTrue(json.contains("\"name\":\"${node.name}\""), node.name)
-        for (animal in IslandModel.placeholderAnimals) {
+        for (animal in IslandModel.cubePetAnimals) {
             assertTrue(json.contains("\"name\":\"${IslandModel.placeholderNode(animal)}\""), animal.id)
+        }
+        for (animal in GrownUpAnimals.codeBuilt) {
+            assertTrue(json.contains("\"name\":\"${GrownUpAnimals.sleeperNode(animal)}\""), animal.id)
         }
     }
 }

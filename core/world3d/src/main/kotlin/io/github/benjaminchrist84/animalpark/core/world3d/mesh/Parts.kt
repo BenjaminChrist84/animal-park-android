@@ -7,8 +7,8 @@ import io.github.benjaminchrist84.animalpark.core.world3d.math.Vec3
  * the web's three.js models read like the original: every shape is centred like its three.js geometry and placed
  * with a position, an Euler rotation (XYZ) and a scale. Pictures from the decoration atlas go to their own builder.
  *
- * Simplifications against three.js: rounded boxes are plain boxes, cylinders and cones have no bottom cap unless
- * asked for.
+ * Simplifications against three.js: [box] has no rounding ([roundedBox] has), cylinders and cones have no bottom
+ * cap unless asked for.
  */
 class Parts {
     private val builders = LinkedHashMap<Int, MeshBuilder>()
@@ -67,13 +67,36 @@ class Parts {
         rotation: Vec3 = Affine.ZERO,
         scale: Vec3 = Affine.ONE,
         bottomCap: Boolean = false,
+        phase: Double = 0.0,
     ) = shape(color, at, rotation, scale) {
-        cylinder(radiusBottom, -height / 2, height / 2, segments, topRadius = radiusTop, bottomCap = bottomCap)
+        cylinder(radiusBottom, -height / 2, height / 2, segments, topRadius = radiusTop, bottomCap = bottomCap, phase = phase)
     }
 
     /** three.js `ConeGeometry(radius, height, segments)`: the tip at +y, centred on [at]. */
-    fun cone(color: Int, radius: Double, height: Double, segments: Int, at: Vec3, rotation: Vec3 = Affine.ZERO, scale: Vec3 = Affine.ONE) =
-        shape(color, at, rotation, scale) { cylinder(radius, -height / 2, height / 2, segments, topRadius = 0.0, bottomCap = true) }
+    fun cone(
+        color: Int,
+        radius: Double,
+        height: Double,
+        segments: Int,
+        at: Vec3,
+        rotation: Vec3 = Affine.ZERO,
+        scale: Vec3 = Affine.ONE,
+        phase: Double = 0.0,
+    ) = shape(color, at, rotation, scale) {
+        cylinder(radius, -height / 2, height / 2, segments, topRadius = 0.0, bottomCap = true, phase = phase)
+    }
+
+    /** three.js `RoundedBoxGeometry(width, height, depth, 2, radius)` (the web's `roundedBox`), centred on [at]. */
+    fun roundedBox(
+        color: Int,
+        width: Double,
+        height: Double,
+        depth: Double,
+        radius: Double,
+        at: Vec3,
+        rotation: Vec3 = Affine.ZERO,
+        scale: Vec3 = Affine.ONE,
+    ) = shape(color, at, rotation, scale) { roundedBox(width, height, depth, radius) }
 
     /** three.js `TorusGeometry`: around the z axis, so `rotation.x = PI / 2` lays it flat. */
     fun torus(
